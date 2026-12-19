@@ -343,7 +343,7 @@
       <button class="sm" onclick="closeSettingsModal()">✕</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Fuel आणि Trip एंट्री आपोआप Google Sheet मध्ये Sync होतील.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Fuel आणि Trip एंट्री (तसेच Edit आणि Delete) आपोआप Google Sheet मध्ये Sync होतील.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -407,7 +407,7 @@ function closeSettingsModal() {
 function updateScriptUrlStatus() {
   const el = document.getElementById('scriptUrlStatus');
   el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन Fuel आणि Trip एंट्री आपोआप Google Sheet मध्ये Sync होतील.</div>'
+    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन, Edit आणि Delete केलेल्या Fuel/Trip एंट्री आपोआप Google Sheet मध्ये Sync होतील.</div>'
     : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
 }
 
@@ -692,8 +692,9 @@ function renderCharts(monthly) {
 
 function addFuelEntry(e) {
   e.preventDefault();
+  const newId = 'f-' + Date.now();
   state.fuelEntries.push({
-    id: 'f-' + Date.now(),
+    id: newId,
     date: document.getElementById('fuelDate').value,
     odometer: Number(document.getElementById('fuelOdo').value) || 0,
     liters: Number(document.getElementById('fuelLiters').value) || 0,
@@ -704,22 +705,22 @@ function addFuelEntry(e) {
   document.getElementById('fuelDate').value = new Date().toISOString().slice(0, 10);
   saveState();
 
-  // Auto-sync to Google Sheets if link is saved in Settings
   const m = computeFuelMetrics();
-  const lastRow = m.rows[m.rows.length - 1];
-  if (lastRow) {
+  const row = m.rows.find(r => r.id === newId);
+  if (row) {
     syncCarDataToSheet({
       action: 'addFuel',
-      date: lastRow.date,
-      odometer: lastRow.odometer,
-      distance: lastRow.dist,
-      liters: lastRow.liters,
-      cost: lastRow.cost,
-      mileage: lastRow.mileage,
-      cumFuel: lastRow.cumFuel,
-      cumCost: lastRow.cumCost,
-      avgMileage: lastRow.avgMileage,
-      note: lastRow.note
+      id: row.id,
+      date: row.date,
+      odometer: row.odometer,
+      distance: row.dist ?? '',
+      liters: row.liters,
+      cost: row.cost,
+      mileage: row.mileage !== null ? Number(row.mileage.toFixed(2)) : '',
+      cumFuel: Number(row.cumFuel.toFixed(2)),
+      cumCost: Number(row.cumCost.toFixed(2)),
+      avgMileage: row.avgMileage !== null ? Number(row.avgMileage.toFixed(2)) : '',
+      note: row.note
     });
   }
 }
@@ -732,33 +733,32 @@ function addTrip(e) {
     alert('End Odometer cannot be less than Start Odometer.');
     return;
   }
-  state.trips.push({
-    id: 't-' + Date.now(),
+  const newId = 't-' + Date.now();
+  const newTrip = {
+    id: newId,
     date: document.getElementById('tripDate').value,
     from: document.getElementById('tripFrom').value.trim(),
     to: document.getElementById('tripTo').value.trim(),
     startOdo,
     endOdo,
     note: document.getElementById('tripNote').value.trim()
-  });
+  };
+  state.trips.push(newTrip);
   e.target.reset();
   document.getElementById('tripDate').value = new Date().toISOString().slice(0, 10);
   saveState();
 
-  // Auto-sync to Google Sheets if link is saved in Settings
-  const latestTrip = state.trips[state.trips.length - 1];
-  if (latestTrip) {
-    syncCarDataToSheet({
-      action: 'addTrip',
-      date: latestTrip.date,
-      from: latestTrip.from,
-      to: latestTrip.to,
-      startOdo: latestTrip.startOdo,
-      endOdo: latestTrip.endOdo,
-      distance: Math.max(0, latestTrip.endOdo - latestTrip.startOdo),
-      note: latestTrip.note
-    });
-  }
+  syncCarDataToSheet({
+    action: 'addTrip',
+    id: newTrip.id,
+    date: newTrip.date,
+    from: newTrip.from,
+    to: newTrip.to,
+    startOdo: newTrip.startOdo,
+    endOdo: newTrip.endOdo,
+    distance: Math.max(0, newTrip.endOdo - newTrip.startOdo),
+    note: newTrip.note
+  });
 }
 
 function openEdit(kind, id) {
@@ -799,8 +799,10 @@ function closeModal() {
 function saveModalEdit(e) {
   e.preventDefault();
   if (!modalCtx) return;
-  if (modalCtx.kind === 'fuel') {
-    const item = state.fuelEntries.find(x => x.id === modalCtx.id);
+  const { kind, id } = modalCtx;
+
+  if (kind === 'fuel') {
+    const item = state.fuelEntries.find(x => x.id === id);
     if (item) {
       item.date = document.getElementById('ed_date').value;
       item.odometer = Number(document.getElementById('ed_odo').value) || 0;
@@ -808,8 +810,30 @@ function saveModalEdit(e) {
       item.cost = Number(document.getElementById('ed_cost').value) || 0;
       item.note = document.getElementById('ed_note').value.trim();
     }
+    closeModal();
+    saveState();
+
+    // Google Sheet मध्ये देखील अपडेट करा
+    const m = computeFuelMetrics();
+    const row = m.rows.find(r => r.id === id);
+    if (row) {
+      syncCarDataToSheet({
+        action: 'editFuel',
+        id: row.id,
+        date: row.date,
+        odometer: row.odometer,
+        distance: row.dist ?? '',
+        liters: row.liters,
+        cost: row.cost,
+        mileage: row.mileage !== null ? Number(row.mileage.toFixed(2)) : '',
+        cumFuel: Number(row.cumFuel.toFixed(2)),
+        cumCost: Number(row.cumCost.toFixed(2)),
+        avgMileage: row.avgMileage !== null ? Number(row.avgMileage.toFixed(2)) : '',
+        note: row.note
+      });
+    }
   } else {
-    const item = state.trips.find(x => x.id === modalCtx.id);
+    const item = state.trips.find(x => x.id === id);
     if (item) {
       item.date = document.getElementById('ed_date').value;
       item.from = document.getElementById('ed_from').value.trim();
@@ -817,16 +841,37 @@ function saveModalEdit(e) {
       item.startOdo = Number(document.getElementById('ed_start').value) || 0;
       item.endOdo = Number(document.getElementById('ed_end').value) || 0;
       item.note = document.getElementById('ed_note').value.trim();
+
+      closeModal();
+      saveState();
+
+      // Google Sheet मध्ये देखील अपडेट करा
+      syncCarDataToSheet({
+        action: 'editTrip',
+        id: item.id,
+        date: item.date,
+        from: item.from,
+        to: item.to,
+        startOdo: item.startOdo,
+        endOdo: item.endOdo,
+        distance: Math.max(0, item.endOdo - item.startOdo),
+        note: item.note
+      });
+      return;
     }
+    closeModal();
   }
-  closeModal();
-  saveState();
 }
 
 function deleteItem(kind, id) {
   if (!confirm('Delete this entry?')) return;
-  if (kind === 'fuel') state.fuelEntries = state.fuelEntries.filter(x => x.id !== id);
-  else state.trips = state.trips.filter(x => x.id !== id);
+  if (kind === 'fuel') {
+    state.fuelEntries = state.fuelEntries.filter(x => x.id !== id);
+    syncCarDataToSheet({ action: 'deleteFuel', id: id });
+  } else {
+    state.trips = state.trips.filter(x => x.id !== id);
+    syncCarDataToSheet({ action: 'deleteTrip', id: id });
+  }
   saveState();
 }
 

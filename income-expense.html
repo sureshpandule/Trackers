@@ -622,7 +622,7 @@
       <button class="sm" onclick="closeSettingsModal()">X</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास प्रत्येक नवीन Entries, Accounts, Persons व Categories आपोआप Google Sheet मध्येही पाठवले जातील.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास प्रत्येक नवीन Entries, Accounts, Persons व Categories आपोआप Google Sheet मध्येही पाठवले जातील, आणि एन्ट्री डिलीट केल्यावर Google Sheet मधूनही डिलीट होईल.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -707,7 +707,7 @@ function updateScriptUrlStatus() {
   const statusEl = document.getElementById('scriptUrlStatus');
   const saved = localStorage.getItem(SCRIPT_URL_KEY);
   if (saved) {
-    statusEl.innerHTML = `<div class="status-msg status-ok">Google Apps Script लिंक या डिव्हाइसवर सुरक्षितपणे सेव्ह आहे. नवीन Entries, Accounts, Persons व Categories आपोआप Sync होतील.</div>`;
+    statusEl.innerHTML = `<div class="status-msg status-ok">Google Apps Script लिंक या डिव्हाइसवर सुरक्षितपणे सेव्ह आहे. नवीन Entries, Accounts, Persons व Categories आपोआप Sync होतील आणि एन्ट्री डिलीट केल्यावर Sheet मधूनही डिलीट होईल.</div>`;
   } else {
     statusEl.innerHTML = `<div class="status-msg status-err">कोणतीही लिंक सेव्ह नाही. Google Sheets Sync साठी वर लिंक पेस्ट करून Save Link दाबा.</div>`;
   }
@@ -787,6 +787,17 @@ function syncCategoryToSheet(category) {
     name: category.name,
     type: category.type,
     opening: category.opening
+  });
+}
+
+function deleteEntryFromSheet(entry) {
+  postToSheet({
+    action: 'deleteEntry',
+    date: entry.date,
+    type: entry.type,
+    account: entry.account,
+    amount: Number(entry.amount) || 0,
+    note: entry.note || ''
   });
 }
 
@@ -1628,7 +1639,13 @@ function saveModalEdit(e) {
 
 function deleteItem(kind, id) {
   if (!confirm('Are you sure you want to delete this record?')) return;
-  if (kind === 'entry') state.entries = state.entries.filter(x => x.id !== id);
+  if (kind === 'entry') {
+    const entryToDelete = state.entries.find(x => x.id === id);
+    if (entryToDelete) {
+      deleteEntryFromSheet(entryToDelete);
+    }
+    state.entries = state.entries.filter(x => x.id !== id);
+  }
   if (kind === 'account') state.accounts = state.accounts.filter(x => x.id !== id);
   if (kind === 'person') state.persons = state.persons.filter(x => x.id !== id);
   if (kind === 'category') state.categories = state.categories.filter(x => x.id !== id);

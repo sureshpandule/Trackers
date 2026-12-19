@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tenants & Room Rent Tracker</title>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <title>Tenants & Room Rent Tracker (Offline + Sheet Sync)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -157,14 +156,17 @@
       <p>Room Rent, Electricity Sub-Meter, Deposit & WhatsApp Receipt Manager</p>
     </div>
     <div class="top-actions no-print">
-      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
-      <button class="blue" onclick="exportJSON()">💾 JSON Backup</button>
-      <button onclick="document.getElementById('restoreInput').click()">♻️ Restore JSON</button>
+      <button class="warning" onclick="openSettingsModal()">Settings</button>
+      <button class="success" onclick="backupToGoogleSheet()">Sheet Backup</button>
+      <button class="blue" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
+      <button onclick="exportJSON()">JSON Backup</button>
+      <button onclick="document.getElementById('restoreInput').click()">JSON Restore</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
-      <button onclick="window.print()">🖨️ Print</button>
+      <button onclick="window.print()">Print</button>
     </div>
   </header>
+
+  <div id="syncStatusBar"></div>
 
   <div class="tabs no-print">
     <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Overview & Rooms</button>
@@ -223,7 +225,7 @@
           <span>Total Payable: <strong id="prevTotal" style="font-size:1.1rem;color:#38bdf8;">₹0.00</strong></span>
         </div>
         <div style="margin-top:12px;">
-          <button type="submit" class="primary">💾 Save Monthly Bill</button>
+          <button type="submit" class="primary">Save Monthly Bill</button>
         </div>
       </form>
     </div>
@@ -267,11 +269,11 @@
 <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>⚙️ Settings (Google Apps Script Link)</h3>
-      <button class="sm" onclick="closeSettingsModal()">✕</button>
+      <h3>Settings (Google Apps Script Link)</h3>
+      <button class="sm" onclick="closeSettingsModal()">X</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Room, Bill आणि Payment नोंदी आपोआप Google Sheet मध्ये Sync होतील.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -279,9 +281,9 @@
     </div>
     <div id="scriptUrlStatus"></div>
     <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" class="danger" onclick="clearScriptUrl()">Clear Link</button>
       <button type="button" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="primary" onclick="saveScriptUrl()">💾 Save Link</button>
+      <button type="button" class="primary" onclick="saveScriptUrl()">Save Link</button>
     </div>
   </div>
 </div>
@@ -291,7 +293,7 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="roomModalTitle">Edit Room / Tenant</h3>
-      <button class="sm" onclick="closeRoomModal()">✕</button>
+      <button class="sm" onclick="closeRoomModal()">X</button>
     </div>
     <form onsubmit="saveRoom(event)">
       <input type="hidden" id="r_id" />
@@ -324,7 +326,7 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="payModalTitle">Record Payment</h3>
-      <button class="sm" onclick="closePayModal()">✕</button>
+      <button class="sm" onclick="closePayModal()">X</button>
     </div>
     <form onsubmit="savePayment(event)">
       <input type="hidden" id="p_billId" />
@@ -343,7 +345,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'tenants_tracker_clean_v1';
+const STORAGE_KEY = 'tenants_tracker_clean_v2';
 const SCRIPT_URL_KEY = 'tenants_tracker_apps_script_url';
 
 const DEFAULT_DATA = {
@@ -353,7 +355,7 @@ const DEFAULT_DATA = {
 
 let state = loadState();
 
-// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
+// ===== SETTINGS & GOOGLE SHEETS SYNC =====
 function openSettingsModal() {
   updateScriptUrlStatus();
   document.getElementById('scriptUrlInput').value = '';
@@ -364,11 +366,17 @@ function closeSettingsModal() {
   document.getElementById('settingsModal').classList.remove('open');
 }
 
+function setSyncStatus(msg, isError = false) {
+  const el = document.getElementById('syncStatusBar');
+  if (!el) return;
+  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:12px;">${esc(msg)}</div>`;
+}
+
 function updateScriptUrlStatus() {
   const el = document.getElementById('scriptUrlStatus');
   el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन Room, Bill आणि Payment नोंदी आपोआप Google Sheet मध्ये Sync होतील.</div>'
-    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
+    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
+    : '<div class="status-msg status-err">लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
 }
 
 function saveScriptUrl() {
@@ -389,8 +397,12 @@ function clearScriptUrl() {
   }
 }
 
+function getScriptUrl() {
+  return localStorage.getItem(SCRIPT_URL_KEY) || '';
+}
+
 function syncTenantDataToSheet(payload) {
-  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  const url = getScriptUrl();
   if (!url) return;
   fetch(url, {
     method: 'POST',
@@ -398,6 +410,67 @@ function syncTenantDataToSheet(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
+}
+
+async function backupToGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('Please save your Google Apps Script URL in Settings first.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('Backup all Rooms, Tenants, Bills & Payments to Google Sheet? This will overwrite the sheet tabs with current data.')) return;
+
+  setSyncStatus('Uploading backup to Google Sheet...');
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'fullBackup',
+        rooms: state.rooms,
+        bills: state.bills
+      })
+    });
+    setSyncStatus('Backup sent to Google Sheet successfully!');
+    alert('Backup sent to Google Sheet successfully!');
+  } catch (err) {
+    setSyncStatus('Backup failed: ' + err.message, true);
+    alert('Failed to backup to Google Sheet.');
+  }
+}
+
+async function restoreFromGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('Please save your Google Apps Script URL in Settings first.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('Restore all Rooms & Bills from Google Sheet? This will replace your current local data.')) return;
+
+  setSyncStatus('Fetching data from Google Sheet...');
+  try {
+    const res = await fetch(`${url}?action=restore`);
+    if (!res.ok) throw new Error('Network response was not ok');
+    const data = await res.json();
+
+    if (!data || !Array.isArray(data.rooms) || !Array.isArray(data.bills)) {
+      throw new Error('Invalid data format received from Google Sheet.');
+    }
+
+    state = {
+      rooms: data.rooms,
+      bills: data.bills
+    };
+    saveState();
+    setSyncStatus(`Restored successfully! (${state.rooms.length} rooms, ${state.bills.length} bills)`);
+    alert('Data restored from Google Sheet successfully!');
+  } catch (err) {
+    setSyncStatus('Restore failed: ' + err.message, true);
+    alert('Restore failed. Please check your Apps Script deployment (Anyone).');
+  }
 }
 
 // ===== CORE APP FUNCTIONS =====
@@ -450,22 +523,10 @@ function renderAll() {
   const totalDue = Math.max(0, totalBilled - totalPaid);
 
   document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi-card">
-      <div class="kpi-label">Occupied Rooms</div>
-      <div class="kpi-value">${occCount} / ${state.rooms.length}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Total Billed</div>
-      <div class="kpi-value amber">${fmtINR(totalBilled)}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Total Collected</div>
-      <div class="kpi-value green">${fmtINR(totalPaid)}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Pending Due</div>
-      <div class="kpi-value ${totalDue > 0 ? 'red' : 'green'}">${fmtINR(totalDue)}</div>
-    </div>
+    <div class="kpi-card"><div class="kpi-label">Occupied Rooms</div><div class="kpi-value">${occCount} / ${state.rooms.length}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Billed</div><div class="kpi-value amber">${fmtINR(totalBilled)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Collected</div><div class="kpi-value green">${fmtINR(totalPaid)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Pending Due</div><div class="kpi-value ${totalDue > 0 ? 'red' : 'green'}">${fmtINR(totalDue)}</div></div>
   `;
 
   if (state.rooms.length === 0) {
@@ -488,7 +549,7 @@ function renderAll() {
             </div>
             <div class="tenant-name">${esc(r.tenant || (isOcc ? 'Tenant' : 'Vacant'))}</div>
             <div class="room-meta">
-              ${r.phone ? `📞 ${esc(r.phone)}<br/>` : ''}
+              ${r.phone ? `Mobile: ${esc(r.phone)}<br/>` : ''}
               Rent: <strong>${fmtINR(r.rent)}</strong> / month<br/>
               Deposit: ${fmtINR(r.deposit || 0)}<br/>
               Last Meter: <strong>${Number(r.lastMeter) || 0}</strong> units<br/>
@@ -497,10 +558,10 @@ function renderAll() {
             </div>
           </div>
           <div class="room-actions no-print">
-            <button class="sm" onclick="openRoomModal('${r.id}')">✏️ Edit</button>
-            <button class="sm blue" onclick="quickBill('${r.id}')">🧾 New Bill</button>
-            ${r.phone ? `<button class="sm success" onclick="window.open('https://wa.me/91${esc(r.phone.replace(/\D/g,'').slice(-10))}', '_blank')">💬 WhatsApp</button>` : ''}
-            <button class="sm danger" onclick="deleteRoom('${r.id}')">🗑️</button>
+            <button class="sm" onclick="openRoomModal('${r.id}')">Edit</button>
+            <button class="sm blue" onclick="quickBill('${r.id}')">New Bill</button>
+            ${r.phone ? `<button class="sm success" onclick="window.open('https://wa.me/91${esc(r.phone.replace(/\D/g,'').slice(-10))}', '_blank')">WhatsApp</button>` : ''}
+            <button class="sm danger" onclick="deleteRoom('${r.id}')">Del</button>
           </div>
         </div>
       `;
@@ -539,7 +600,7 @@ function renderHistory() {
       : (paid > 0 ? '<span class="badge badge-partial">Partial</span>' : '<span class="badge badge-due">Due</span>');
     const paysHtml = (b.payments || []).length === 0
       ? '<span style="color:var(--muted);font-size:0.78rem;">—</span>'
-      : b.payments.map((p, idx) => `<div style="font-size:0.76rem;">${fmtDateIN(p.date)}: <strong>${fmtINR(p.amount)}</strong> (${esc(p.note)}) <button class="sm danger" style="padding:0 5px;font-size:0.7rem;" onclick="deletePayment('${b.id}', ${idx})">×</button></div>`).join('');
+      : b.payments.map((p, idx) => `<div style="font-size:0.76rem;">${fmtDateIN(p.date)}: <strong>${fmtINR(p.amount)}</strong> (${esc(p.note)}) <button class="sm danger" style="padding:0 5px;font-size:0.7rem;" onclick="deletePayment('${b.id}', ${idx})">x</button></div>`).join('');
 
     return `
       <tr>
@@ -554,9 +615,9 @@ function renderHistory() {
         <td>${paysHtml}</td>
         <td class="no-print" style="display:flex; gap:4px; flex-wrap:nowrap;">
           ${balance > 0 ? `<button class="sm primary" onclick="openPayModal('${b.id}')">+ Pay</button>` : ''}
-          <button class="sm blue" title="Print this entry" onclick="printBill('${b.id}')">🖨️ Print</button>
-          <button class="sm success" onclick="shareBillWA('${b.id}')">📲 WA</button>
-          <button class="sm danger" onclick="deleteBill('${b.id}')">🗑️</button>
+          <button class="sm blue" title="Print this entry" onclick="printBill('${b.id}')">Print</button>
+          <button class="sm success" onclick="shareBillWA('${b.id}')">WA</button>
+          <button class="sm danger" onclick="deleteBill('${b.id}')">Del</button>
         </td>
       </tr>
     `;
@@ -582,10 +643,7 @@ function printBill(billId) {
       `).join('');
 
   const printWin = window.open('', '_blank', 'width=760,height=860');
-  if (!printWin) {
-    alert('Please allow pop-ups in your browser to print this bill.');
-    return;
-  }
+  if (!printWin) { alert('Please allow pop-ups in your browser to print this bill.'); return; }
 
   printWin.document.write(`
     <!DOCTYPE html>
@@ -617,84 +675,32 @@ function printBill(billId) {
     <body>
       <div class="receipt">
         <div class="header">
-          <div class="title">
-            <h1>🏠 Room Rent & Electricity Bill</h1>
-            <p>Printed on: ${new Date().toLocaleDateString('en-IN')}</p>
-          </div>
+          <div class="title"><h1>Room Rent & Electricity Bill</h1><p>Printed on: ${new Date().toLocaleDateString('en-IN')}</p></div>
           <div class="status">${statusText}</div>
         </div>
-
         <div class="info-grid">
           <div><strong>Room:</strong> ${esc(b.roomLabel)}</div>
           <div><strong>Billing Month:</strong> ${esc(b.month)}</div>
           <div><strong>Tenant:</strong> ${esc(b.tenant || '-')}</div>
           <div><strong>Mobile:</strong> ${esc(room?.phone || '-')}</div>
         </div>
-
         <h3>Bill Breakdown</h3>
         <table>
-          <thead>
-            <tr>
-              <th>Description</th>
-              <th class="num">Details</th>
-              <th class="num">Amount</th>
-            </tr>
-          </thead>
+          <thead><tr><th>Description</th><th class="num">Details</th><th class="num">Amount</th></tr></thead>
           <tbody>
-            <tr>
-              <td>Monthly Room Rent</td>
-              <td class="num">${esc(b.month)}</td>
-              <td class="num">${fmtINR(b.rent)}</td>
-            </tr>
-            <tr>
-              <td>Electricity Charges</td>
-              <td class="num">${b.prevM} → ${b.currM} (${Number(b.units).toFixed(1)} u × ₹${b.rate})</td>
-              <td class="num">${fmtINR(b.elecCost)}</td>
-            </tr>
-            <tr class="total-row">
-              <td colspan="2">Total Bill Amount</td>
-              <td class="num">${fmtINR(b.total)}</td>
-            </tr>
-            <tr>
-              <td colspan="2">Total Paid</td>
-              <td class="num" style="color:#15803d;font-weight:700;">${fmtINR(paid)}</td>
-            </tr>
-            <tr class="balance-row">
-              <td colspan="2">Balance Due</td>
-              <td class="num">${fmtINR(balance)}</td>
-            </tr>
+            <tr><td>Monthly Room Rent</td><td class="num">${esc(b.month)}</td><td class="num">${fmtINR(b.rent)}</td></tr>
+            <tr><td>Electricity Charges</td><td class="num">${b.prevM} → ${b.currM} (${Number(b.units).toFixed(1)} u × ₹${b.rate})</td><td class="num">${fmtINR(b.elecCost)}</td></tr>
+            <tr class="total-row"><td colspan="2">Total Bill Amount</td><td class="num">${fmtINR(b.total)}</td></tr>
+            <tr><td colspan="2">Total Paid</td><td class="num" style="color:#15803d;font-weight:700;">${fmtINR(paid)}</td></tr>
+            <tr class="balance-row"><td colspan="2">Balance Due</td><td class="num">${fmtINR(balance)}</td></tr>
           </tbody>
         </table>
-
         <h3>Payment / Installment History</h3>
-        <table>
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Mode / Note</th>
-              <th class="num">Amount Paid</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${paymentsRows}
-          </tbody>
-        </table>
-
-        <div class="footer">
-          <div>Tenant Signature: ______________________</div>
-          <div>Owner Signature: ______________________</div>
-        </div>
+        <table><thead><tr><th>Date</th><th>Mode / Note</th><th class="num">Amount Paid</th></tr></thead><tbody>${paymentsRows}</tbody></table>
+        <div class="footer"><div>Tenant Signature: ______________________</div><div>Owner Signature: ______________________</div></div>
       </div>
-
-      <div class="no-print" style="text-align:center;margin-top:16px;">
-        <button onclick="window.print()" style="padding:8px 18px;font-size:0.95rem;cursor:pointer;">🖨️ Print Now</button>
-      </div>
-
-      <script>
-        window.onload = function() {
-          window.print();
-        };
-      <\/script>
+      <div class="no-print" style="text-align:center;margin-top:16px;"><button onclick="window.print()" style="padding:8px 18px;font-size:0.95rem;cursor:pointer;">Print Now</button></div>
+      <script>window.onload = function() { window.print(); };<\/script>
     </body>
     </html>
   `);
@@ -749,6 +755,7 @@ function saveRoom(e) {
     state.rooms.push(obj);
     syncTenantDataToSheet({
       action: 'addRoom',
+      id: obj.id,
       room: obj.label,
       status: obj.status,
       tenant: obj.tenant,
@@ -856,6 +863,8 @@ function saveBill(e) {
 
   syncTenantDataToSheet({
     action: 'addBill',
+    id: billObj.id,
+    roomId: billObj.roomId,
     month: billObj.month,
     room: billObj.roomLabel,
     tenant: billObj.tenant,
@@ -865,9 +874,7 @@ function saveBill(e) {
     rate: billObj.rate,
     electricity: billObj.elecCost,
     rent: billObj.rent,
-    total: billObj.total,
-    paid: 0,
-    balance: billObj.total
+    total: billObj.total
   });
 
   document.getElementById('b_month').value = getNextMonth(month);
@@ -902,17 +909,14 @@ function savePayment(e) {
   const pAmt = Number(document.getElementById('p_amount').value) || 0;
   const pNote = document.getElementById('p_note').value.trim() || 'PhonePe';
 
-  bill.payments.push({
-    date: pDate,
-    amount: pAmt,
-    note: pNote
-  });
+  bill.payments.push({ date: pDate, amount: pAmt, note: pNote });
   closePayModal();
   saveState();
 
   const { paid, balance } = getBillTotals(bill);
   syncTenantDataToSheet({
     action: 'addPayment',
+    billId: bill.id,
     date: pDate,
     month: bill.month,
     room: bill.roomLabel,
@@ -985,26 +989,6 @@ function importJSON(event) {
     event.target.value = '';
   };
   reader.readAsText(file);
-}
-
-function exportExcel() {
-  if (typeof XLSX === 'undefined') { alert('Excel library failed to load.'); return; }
-  const wb = XLSX.utils.book_new();
-  const wsRooms = XLSX.utils.json_to_sheet(state.rooms.map(r => ({
-    Room: r.label, Status: r.status, Tenant: r.tenant, Phone: r.phone,
-    Rent: r.rent, Deposit: r.deposit, Last_Meter: r.lastMeter, Move_In: r.checkIn, Notes: r.notes
-  })));
-  const wsBills = XLSX.utils.json_to_sheet(state.bills.map(b => {
-    const { paid, balance } = getBillTotals(b);
-    return {
-      Month: b.month, Room: b.roomLabel, Tenant: b.tenant,
-      Prev_Meter: b.prevM, Curr_Meter: b.currM, Units: b.units,
-      Electricity: b.elecCost, Rent: b.rent, Total: b.total, Paid: paid, Balance: balance
-    };
-  }));
-  XLSX.utils.book_append_sheet(wb, wsRooms, 'Rooms & Tenants');
-  XLSX.utils.book_append_sheet(wb, wsBills, 'Bills & Payments');
-  XLSX.writeFile(wb, `Tenants_Tracker_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
 
 document.getElementById('b_month').value = new Date().toISOString().slice(0, 7);

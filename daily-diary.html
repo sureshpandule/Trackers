@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>माझी दैनंदिनी (Daily Diary)</title>
+  <title>माझी दैनंदिनी (Daily Diary - Offline + Sheet Sync)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif; }
     :root {
@@ -14,6 +14,7 @@
       --border: #e2e8f0;
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
+      --success: #15803d;
       --danger: #dc2626;
       --warning: #b45309;
       --plan-bg: #f5f3ff;
@@ -56,6 +57,8 @@
     }
     .btn-white { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
     .btn-white:hover { background: rgba(255,255,255,0.28); }
+    .btn-success { background: #16a34a; color: #fff; border: 1px solid #22c55e; }
+    .btn-success:hover { background: #15803d; }
     .btn-warning { background: #d97706; color: #fff; border: 1px solid #f59e0b; }
     .btn-warning:hover { background: #b45309; }
     .btn-primary { background: var(--primary); color: #fff; }
@@ -217,13 +220,17 @@
     </div>
     <div class="header-actions no-print">
       <button class="btn-warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="btn-white" onclick="printAll()">🖨️ प्रिंट / PDF</button>
-      <button class="btn-white" onclick="exportJSON()">⬇️ बॅकअप (JSON)</button>
-      <button class="btn-white" onclick="document.getElementById('importFile').click()">⬆️ रिस्टोअर</button>
-      <button class="btn-white" onclick="exportCSV()">📄 CSV</button>
+      <button class="btn-success" onclick="backupToGoogleSheet()">Sheet Backup</button>
+      <button class="btn-white" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
+      <button class="btn-white" onclick="printAll()">प्रिंट / PDF</button>
+      <button class="btn-white" onclick="exportJSON()">JSON बॅकअप</button>
+      <button class="btn-white" onclick="document.getElementById('importFile').click()">JSON रिस्टोअर</button>
+      <button class="btn-white" onclick="exportCSV()">CSV</button>
       <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
     </div>
   </header>
+
+  <div id="syncStatusBar"></div>
 
   <!-- Add / Edit Form -->
   <div class="card no-print" id="entryFormCard">
@@ -265,7 +272,7 @@
       <button class="btn-secondary btn-sm" onclick="closeSettingsModal()">✕</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन दैनंदिनी नोंदी आपोआप Google Sheet मध्ये Sync होतील.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
     </p>
     <div class="form-group">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -273,9 +280,9 @@
     </div>
     <div id="scriptUrlStatus"></div>
     <div class="modal-footer">
-      <button type="button" class="btn-danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" class="btn-danger" onclick="clearScriptUrl()">Clear Link</button>
       <button type="button" class="btn-secondary" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="btn-primary" onclick="saveScriptUrl()">💾 Save Link</button>
+      <button type="button" class="btn-primary" onclick="saveScriptUrl()">Save Link</button>
     </div>
   </div>
 </div>
@@ -283,7 +290,7 @@
 <div id="toast" class="toast"></div>
 
 <script>
-const STORAGE_KEY = 'marathi_daily_diary_clean_v1';
+const STORAGE_KEY = 'marathi_daily_diary_clean_v2';
 const SCRIPT_URL_KEY = 'daily_diary_apps_script_url';
 
 // GitHub वर अपलोड करण्यासाठी पूर्णपणे स्वच्छ (रिकामी) यादी
@@ -291,7 +298,7 @@ const DEFAULT_ENTRIES = [];
 
 let entries = loadEntries();
 
-// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
+// ===== SETTINGS & GOOGLE SHEETS SYNC =====
 function openSettingsModal() {
   updateScriptUrlStatus();
   document.getElementById('scriptUrlInput').value = '';
@@ -302,11 +309,17 @@ function closeSettingsModal() {
   document.getElementById('settingsModal').classList.remove('open');
 }
 
+function setSyncStatus(msg, isError = false) {
+  const el = document.getElementById('syncStatusBar');
+  if (!el) return;
+  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:14px;">${escapeHtml(msg)}</div>`;
+}
+
 function updateScriptUrlStatus() {
   const el = document.getElementById('scriptUrlStatus');
   el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन नोंदी आपोआप Google Sheet मध्ये Sync होतील.</div>'
-    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
+    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
+    : '<div class="status-msg status-err">लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
 }
 
 function saveScriptUrl() {
@@ -328,8 +341,12 @@ function clearScriptUrl() {
   }
 }
 
+function getScriptUrl() {
+  return localStorage.getItem(SCRIPT_URL_KEY) || '';
+}
+
 function syncDiaryToSheet(entry) {
-  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  const url = getScriptUrl();
   if (!url) return;
   fetch(url, {
     method: 'POST',
@@ -337,11 +354,70 @@ function syncDiaryToSheet(entry) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       action: 'addDiary',
+      id: entry.id,
       date: entry.date,
       note: entry.note,
       plan: entry.plan
     })
   }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
+}
+
+async function backupToGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('सर्व दैनंदिनी नोंदी Google Sheet मध्ये बॅकअप करायच्या का? (सध्याचा Sheet मधील डेटा अपडेट होईल)')) return;
+
+  setSyncStatus('Google Sheet वर बॅकअप सुरू आहे...');
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'fullBackup',
+        entries: entries
+      })
+    });
+    setSyncStatus('Google Sheet वर बॅकअप यशस्वीरित्या पाठवला!');
+    showToast('Sheet Backup यशस्वी!');
+  } catch (err) {
+    setSyncStatus('बॅकअप फेल झाला: ' + err.message, true);
+    alert('Failed to backup to Google Sheet.');
+  }
+}
+
+async function restoreFromGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('Google Sheet मधून दैनंदिनी नोंदी Restore करायच्या का? (यामुळे या ब्राउझरमधील सध्याच्या नोंदी रिप्लेस होतील)')) return;
+
+  setSyncStatus('Google Sheet मधून नोंदी आणत आहे...');
+  try {
+    const res = await fetch(`${url}?action=restore`);
+    if (!res.ok) throw new Error('Network error');
+    const data = await res.json();
+
+    if (!data || !Array.isArray(data.entries)) {
+      throw new Error('Google Sheet मधून योग्य डेटा मिळाला नाही.');
+    }
+
+    entries = data.entries.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+    persist();
+    renderEntries();
+    setSyncStatus(`Restore यशस्वी! (${entries.length} नोंदी)`);
+    showToast('Sheet Restore यशस्वी!');
+  } catch (err) {
+    setSyncStatus('Restore फेल झाला: ' + err.message, true);
+    alert('Restore failed. Please check Apps Script deployment (Anyone).');
+  }
 }
 
 // ===== CORE APP FUNCTIONS =====
@@ -412,7 +488,6 @@ function saveEntry() {
   } else {
     entries.push(entryObj);
     showToast('नवीन नोंद सेव्ह झाली!');
-    // Auto-sync new entry to Google Sheets if link is configured
     syncDiaryToSheet(entryObj);
   }
 
@@ -468,7 +543,7 @@ function renderEntries() {
   const container = document.getElementById('entriesList');
 
   if (filtered.length === 0) {
-    container.innerHTML = '<div class="card" style="text-align:center;color:#64748b;padding:30px;">अजून कोणतीही नोंद नाही. नवीन नोंद करा किंवा JSON बॅकअप रिस्टोअर करा.</div>';
+    container.innerHTML = '<div class="card" style="text-align:center;color:#64748b;padding:30px;">अजून कोणतीही नोंद नाही. नवीन नोंद करा किंवा Sheet / JSON मधून रिस्टोअर करा.</div>';
     return;
   }
 
@@ -477,9 +552,9 @@ function renderEntries() {
       <div class="entry-header">
         <div class="entry-date">📅 ${formatMarathiDate(e.date)}</div>
         <div class="entry-actions no-print">
-          <button class="btn-secondary btn-sm" onclick="printSingle('${e.id}')" title="ही नोंद प्रिंट करा">🖨️</button>
-          <button class="btn-secondary btn-sm" onclick="editEntry('${e.id}')" title="संपादित करा">✏️</button>
-          <button class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')" title="काढून टाका">🗑️</button>
+          <button class="btn-secondary btn-sm" onclick="printSingle('${e.id}')" title="ही नोंद प्रिंट करा">प्रिंट</button>
+          <button class="btn-secondary btn-sm" onclick="editEntry('${e.id}')" title="संपादित करा">Edit</button>
+          <button class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')" title="काढून टाका">Del</button>
         </div>
       </div>
       ${e.note ? `

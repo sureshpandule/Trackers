@@ -160,17 +160,17 @@
   <header>
     <div>
       <h1>
-        📊 Income & Expense Dashboard
+        Income & Expense Dashboard
       </h1>
       <p>Manage Accounts, Persons, Categories, Entries & Self Transfers — Offline + Google Sheets Sync</p>
     </div>
     <div class="top-actions no-print">
-      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
-      <button class="primary" onclick="exportJSON()">💾 JSON Backup</button>
-      <button onclick="document.getElementById('restoreFileInput').click()">♻️ Restore JSON</button>
+      <button class="warning" onclick="openSettingsModal()">Settings</button>
+      <button class="success" onclick="exportExcel()">Excel (.xlsx)</button>
+      <button class="primary" onclick="exportJSON()">JSON Backup</button>
+      <button onclick="document.getElementById('restoreFileInput').click()">Restore JSON</button>
       <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none" onchange="handleRestoreFile(event)" />
-      <button onclick="window.print()">🖨️ Print</button>
+      <button onclick="window.print()">Print</button>
     </div>
   </header>
 
@@ -245,9 +245,9 @@
       <div class="card-header">
         <span class="card-title">Account & Person Statement</span>
         <div class="toolbar">
-          <button id="btnAllTransactions" class="active-filter" onclick="showAllTransactions()">📋 All Transactions</button>
-          <button id="btnStmtWhatsApp" class="success" style="display:none;" onclick="sendPersonStatementWA()">💬 Send Statement on WhatsApp</button>
-          <button onclick="window.print()">🖨️ Print Statement</button>
+          <button id="btnAllTransactions" class="active-filter" onclick="showAllTransactions()">All Transactions</button>
+          <button id="btnStmtWhatsApp" class="success" style="display:none;" onclick="sendPersonStatementWA()">Send Statement on WhatsApp</button>
+          <button onclick="window.print()">Print Statement</button>
         </div>
       </div>
       <div class="form-grid">
@@ -309,7 +309,7 @@
   <section id="tab-transfer" class="tab-content">
     <div class="card transfer-card no-print">
       <div class="card-header">
-        <span class="card-title">⇄ Self Transfer (Account to Account)</span>
+        <span class="card-title">Self Transfer (Account to Account)</span>
         <span style="font-size:0.8rem; color:var(--muted);">Automatically records Debit (Out) & Credit (In) between two accounts</span>
       </div>
       <form id="selfTransferForm" class="form-grid" onsubmit="addSelfTransfer(event)">
@@ -326,7 +326,7 @@
           <select id="trfToAccount" required></select>
         </div>
         <div class="field">
-          <label>Amount (₹)</label>
+          <label>Amount (Rs)</label>
           <input type="number" step="0.01" min="0.01" id="trfAmount" required placeholder="0.00" />
         </div>
         <div class="field">
@@ -334,7 +334,7 @@
           <input type="text" id="trfNote" placeholder="e.g. Card payment / Bank transfer" />
         </div>
         <div class="field" style="justify-content:flex-end;">
-          <button type="submit" class="transfer">⇄ Transfer Funds</button>
+          <button type="submit" class="transfer">Transfer Funds</button>
         </div>
       </form>
     </div>
@@ -391,7 +391,7 @@
           <select id="entryCategory"></select>
         </div>
         <div class="field">
-          <label>Amount (₹)</label>
+          <label>Amount (Rs)</label>
           <input type="number" step="0.01" min="0.01" id="entryAmount" required placeholder="0.00" />
         </div>
         <div class="field">
@@ -409,7 +409,7 @@
         <span class="card-title">All Entries</span>
         <div class="toolbar no-print">
           <input type="text" id="entrySearch" placeholder="Search entries..." oninput="renderEntries()" style="width:190px;" />
-          <button onclick="exportEntriesCSV()">📄 Export CSV</button>
+          <button onclick="exportEntriesCSV()">Export CSV</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -452,7 +452,7 @@
           </select>
         </div>
         <div class="field">
-          <label>Opening Balance (₹)</label>
+          <label>Opening Balance (Rs)</label>
           <input type="number" step="0.01" id="newAccOpening" value="0" required />
         </div>
         <div class="field">
@@ -499,7 +499,7 @@
           <input type="text" id="newPerContact" placeholder="98XXXXXXXX" />
         </div>
         <div class="field">
-          <label>Opening Balance (₹)</label>
+          <label>Opening Balance (Rs)</label>
           <input type="number" step="0.01" id="newPerOpening" value="0" required />
         </div>
         <div class="field">
@@ -550,7 +550,7 @@
           </select>
         </div>
         <div class="field">
-          <label>Opening Balance (₹)</label>
+          <label>Opening Balance (Rs)</label>
           <input type="number" step="0.01" id="newCatOpening" value="0" required />
         </div>
         <div class="field" style="justify-content:flex-end;">
@@ -597,11 +597,11 @@
         Your data is automatically saved inside your browser (offline). You can download a backup anytime as <strong>JSON</strong> (for full restore), <strong>Excel (.xlsx)</strong> (ready to open in Excel or upload to Google Sheets), or <strong>CSV</strong>.
       </p>
       <div class="toolbar" style="margin-bottom:16px;">
-        <button class="primary" onclick="exportJSON()">💾 Download JSON Backup</button>
-        <button class="success" onclick="exportExcel()">📥 Download Excel (.xlsx)</button>
-        <button onclick="exportEntriesCSV()">📄 Download Entries CSV</button>
-        <button onclick="document.getElementById('restoreFileInput').click()">♻️ Restore JSON File</button>
-        <button class="danger" onclick="resetToDefault()">⚠️ Reset to Default Data</button>
+        <button class="primary" onclick="exportJSON()">Download JSON Backup</button>
+        <button class="success" onclick="exportExcel()">Download Excel (.xlsx)</button>
+        <button onclick="exportEntriesCSV()">Download Entries CSV</button>
+        <button onclick="document.getElementById('restoreFileInput').click()">Restore JSON File</button>
+        <button class="danger" onclick="resetToDefault()">Reset to Default Data</button>
       </div>
       <div class="field">
         <label>Or paste JSON backup text directly to restore:</label>
@@ -618,11 +618,11 @@
 <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>⚙️ Settings (Google Apps Script Link)</h3>
-      <button class="sm" onclick="closeSettingsModal()">✕</button>
+      <h3>Settings (Google Apps Script Link)</h3>
+      <button class="sm" onclick="closeSettingsModal()">X</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास प्रत्येक नवीन एंट्री आपोआप Google Sheet मध्येही पाठवली जाईल.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास प्रत्येक नवीन Entries, Accounts, Persons व Categories आपोआप Google Sheet मध्येही पाठवले जातील.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -630,9 +630,9 @@
     </div>
     <div id="scriptUrlStatus"></div>
     <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" class="danger" onclick="clearScriptUrl()">Clear Link</button>
       <button type="button" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="primary" onclick="saveScriptUrl()">💾 Save Link</button>
+      <button type="button" class="primary" onclick="saveScriptUrl()">Save Link</button>
     </div>
   </div>
 </div>
@@ -642,7 +642,7 @@
   <div class="modal">
     <div class="modal-header">
       <h3 id="modalTitle">Edit Record</h3>
-      <button class="sm" onclick="closeModal()">✕</button>
+      <button class="sm" onclick="closeModal()">X</button>
     </div>
     <form id="editForm" onsubmit="saveModalEdit(event)">
       <div id="modalFields" class="form-grid"></div>
@@ -658,7 +658,6 @@
 const STORAGE_KEY = 'income_expense_dashboard_clean_v2';
 const SCRIPT_URL_KEY = 'my_google_apps_script_url';
 
-// Clean, non-personal default template data safe for public GitHub repositories
 const DEFAULT_DATA = {
   accounts: [
     { id: 'acc-1', name: 'Cash', type: 'Cash', opening: 0, alert: '' },
@@ -708,9 +707,9 @@ function updateScriptUrlStatus() {
   const statusEl = document.getElementById('scriptUrlStatus');
   const saved = localStorage.getItem(SCRIPT_URL_KEY);
   if (saved) {
-    statusEl.innerHTML = `<div class="status-msg status-ok">✅ Google Apps Script लिंक या डिव्हाइसवर सुरक्षितपणे सेव्ह आहे. नवीन एंट्री आपोआप Sync होतील.</div>`;
+    statusEl.innerHTML = `<div class="status-msg status-ok">Google Apps Script लिंक या डिव्हाइसवर सुरक्षितपणे सेव्ह आहे. नवीन Entries, Accounts, Persons व Categories आपोआप Sync होतील.</div>`;
   } else {
-    statusEl.innerHTML = `<div class="status-msg status-err">⚠️ कोणतीही लिंक सेव्ह नाही. Google Sheets Sync साठी वर लिंक पेस्ट करून Save Link दाबा.</div>`;
+    statusEl.innerHTML = `<div class="status-msg status-err">कोणतीही लिंक सेव्ह नाही. Google Sheets Sync साठी वर लिंक पेस्ट करून Save Link दाबा.</div>`;
   }
 }
 
@@ -735,26 +734,59 @@ function getScriptUrl() {
   return localStorage.getItem(SCRIPT_URL_KEY) || '';
 }
 
-function syncEntryToSheet(entry) {
+function postToSheet(payload) {
   const url = getScriptUrl();
-  if (!url) return; // Offline-only mode if no URL is configured
+  if (!url) return;
 
   fetch(url, {
     method: 'POST',
     mode: 'no-cors',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      action: 'addEntry',
-      date: entry.date,
-      type: entry.type,
-      account: entry.account,
-      person: entry.person,
-      category: entry.category,
-      amount: entry.amount,
-      note: entry.note
-    })
+    body: JSON.stringify(payload)
   }).catch(err => {
-    console.warn('Google Sheets sync failed (entry saved locally):', err);
+    console.warn('Google Sheets sync failed (saved locally):', err);
+  });
+}
+
+function syncEntryToSheet(entry) {
+  postToSheet({
+    action: 'addEntry',
+    date: entry.date,
+    type: entry.type,
+    account: entry.account,
+    person: entry.person,
+    category: entry.category,
+    amount: entry.amount,
+    note: entry.note
+  });
+}
+
+function syncAccountToSheet(account) {
+  postToSheet({
+    action: 'addAccount',
+    name: account.name,
+    type: account.type,
+    opening: account.opening,
+    alert: account.alert
+  });
+}
+
+function syncPersonToSheet(person) {
+  postToSheet({
+    action: 'addPerson',
+    name: person.name,
+    contact: person.contact,
+    opening: person.opening,
+    notes: person.notes
+  });
+}
+
+function syncCategoryToSheet(category) {
+  postToSheet({
+    action: 'addCategory',
+    name: category.name,
+    type: category.type,
+    opening: category.opening
   });
 }
 
@@ -927,13 +959,13 @@ function getEntryWaUrl(entry) {
   const msgLines = [
     `नमस्कार ${entry.person},`,
     `तुमच्या खात्यात नवीन एन्ट्रीची नोंद झाली आहे:`,
-    `📅 दिनांक: ${entry.date}`,
-    `🔄 प्रकार: ${typeLabel}`,
-    `📂 कॅटेगरी: ${entry.category}`,
-    `💰 रक्कम: ${fmtINR(entry.amount)}`,
-    entry.note ? `📝 नोट: ${entry.note}` : '',
-    `────────────`,
-    `📊 एकूण शिल्लक रक्कम: ${fmtINR(currentBal)} (${statusText})`
+    `दिनांक: ${entry.date}`,
+    `प्रकार: ${typeLabel}`,
+    `कॅटेगरी: ${entry.category}`,
+    `रक्कम: ${fmtINR(entry.amount)}`,
+    entry.note ? `नोट: ${entry.note}` : '',
+    `------------`,
+    `एकूण शिल्लक रक्कम: ${fmtINR(currentBal)} (${statusText})`
   ].filter(Boolean).join('\n');
 
   return `https://wa.me/${waPhone}?text=${encodeURIComponent(msgLines)}`;
@@ -962,12 +994,12 @@ function sendPersonStatementWA() {
   const msgLines = [
     `नमस्कार ${perName},`,
     `तुमच्या खात्याचे स्टेटमेंट खालीलप्रमाणे आहे:`,
-    `• सुरुवातीची शिल्लक (Opening): ${fmtINR(opening)}`,
-    `• एकूण जमा (Credit): ${fmtINR(totalCredit)}`,
-    `• एकूण नावे (Debit): ${fmtINR(totalDebit)}`,
-    `────────────`,
-    `• सध्याची एकूण शिल्लक: ${fmtINR(current)} (${statusText})`,
-    `• एकूण व्यवहार: ${perEntries.length}`
+    `- सुरुवातीची शिल्लक (Opening): ${fmtINR(opening)}`,
+    `- एकूण जमा (Credit): ${fmtINR(totalCredit)}`,
+    `- एकूण नावे (Debit): ${fmtINR(totalDebit)}`,
+    `------------`,
+    `- सध्याची एकूण शिल्लक: ${fmtINR(current)} (${statusText})`,
+    `- एकूण व्यवहार: ${perEntries.length}`
   ].join('\n');
 
   window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msgLines)}`, '_blank');
@@ -994,7 +1026,7 @@ function renderDashboard() {
       ? 'style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.55);color:#fca5a5;"'
       : '';
     const textLabel = isCard ? (rawAlert || 'Card Bill Due') : (rawAlert || 'Balance < 0');
-    return `<div class="alert-chip" ${chipStyle}>⚠️ <strong>${esc(a.name)}</strong>: ${esc(textLabel)} (${fmtINR(bal)})</div>`;
+    return `<div class="alert-chip" ${chipStyle}><strong>${esc(a.name)}</strong>: ${esc(textLabel)} (${fmtINR(bal)})</div>`;
   }).join('');
 
   document.getElementById('kpiGrid').innerHTML = `
@@ -1050,7 +1082,7 @@ function renderCharts(t) {
     data: {
       labels: ['Income', 'Expense', 'Net'],
       datasets: [{
-        label: 'Amount (₹)',
+        label: 'Amount (Rs)',
         data: [t.totalIncome, t.totalExpense, t.netFlow],
         backgroundColor: ['#22c55e', '#ef4444', '#38bdf8']
       }]
@@ -1189,7 +1221,7 @@ function renderStatement() {
     const isTransfer = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
     const badgeClass = isTransfer ? 'badge-trf' : (e.type === 'Credit' ? 'badge-inc' : 'badge-exp');
     const waUrl = getEntryWaUrl(e);
-    const waBtn = waUrl ? `<a class="wa-link" target="_blank" href="${waUrl}" title="Send WhatsApp">💬 WA</a>` : '';
+    const waBtn = waUrl ? `<a class="wa-link" target="_blank" href="${waUrl}" title="Send WhatsApp">WA</a>` : '';
     return `
       <tr>
         <td>${esc(e.date)}</td>
@@ -1201,8 +1233,8 @@ function renderStatement() {
         <td>${esc(e.note)}</td>
         <td class="no-print">
           ${waBtn}
-          <button class="sm" onclick="openEdit('entry', '${e.id}')">✏️ Edit</button>
-          <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">🗑️</button>
+          <button class="sm" onclick="openEdit('entry', '${e.id}')">Edit</button>
+          <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">Del</button>
         </td>
       </tr>
     `;
@@ -1220,7 +1252,7 @@ function renderEntries() {
     const isTransfer = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
     const badgeClass = isTransfer ? 'badge-trf' : (e.type === 'Credit' ? 'badge-inc' : 'badge-exp');
     const waUrl = getEntryWaUrl(e);
-    const waBtn = waUrl ? `<a class="wa-link" target="_blank" href="${waUrl}" title="Send WhatsApp">💬 WA</a>` : '';
+    const waBtn = waUrl ? `<a class="wa-link" target="_blank" href="${waUrl}" title="Send WhatsApp">WA</a>` : '';
     return `
       <tr>
         <td>${esc(e.date)}</td>
@@ -1232,8 +1264,8 @@ function renderEntries() {
         <td>${esc(e.note)}</td>
         <td class="no-print">
           ${waBtn}
-          <button class="sm" onclick="openEdit('entry', '${e.id}')">✏️ Edit</button>
-          <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">🗑️</button>
+          <button class="sm" onclick="openEdit('entry', '${e.id}')">Edit</button>
+          <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">Del</button>
         </td>
       </tr>
     `;
@@ -1250,8 +1282,8 @@ function renderAccountsManage() {
       <td class="num ${a.current < 0 ? 'neg' : 'pos'}"><strong>${fmtINR(a.current)}</strong></td>
       <td>${getAccountAlertBadge(a)}</td>
       <td class="no-print">
-        <button class="sm" onclick="openEdit('account', '${a.id}')">✏️ Edit</button>
-        <button class="sm danger" onclick="deleteItem('account', '${a.id}')">🗑️</button>
+        <button class="sm" onclick="openEdit('account', '${a.id}')">Edit</button>
+        <button class="sm danger" onclick="deleteItem('account', '${a.id}')">Del</button>
       </td>
     </tr>
   `).join('');
@@ -1272,8 +1304,8 @@ function renderPersonsManage() {
         <td>${esc(p.notes || '—')}</td>
         <td>${waPhone ? `<a class="wa-link" target="_blank" href="https://wa.me/${waPhone}?text=${msg}">WhatsApp</a>` : '—'}</td>
         <td class="no-print">
-          <button class="sm" onclick="openEdit('person', '${p.id}')">✏️ Edit</button>
-          <button class="sm danger" onclick="deleteItem('person', '${p.id}')">🗑️</button>
+          <button class="sm" onclick="openEdit('person', '${p.id}')">Edit</button>
+          <button class="sm danger" onclick="deleteItem('person', '${p.id}')">Del</button>
         </td>
       </tr>
     `;
@@ -1299,8 +1331,8 @@ function renderCategories() {
       <td class="num neg">${fmtINR(c.expense)}</td>
       <td class="num pos">${fmtINR(c.income)}</td>
       <td class="no-print">
-        <button class="sm" onclick="openEdit('category', '${c.id}')">✏️ Edit</button>
-        <button class="sm danger" onclick="deleteItem('category', '${c.id}')">🗑️</button>
+        <button class="sm" onclick="openEdit('category', '${c.id}')">Edit</button>
+        <button class="sm danger" onclick="deleteItem('category', '${c.id}')">Del</button>
       </td>
     </tr>
   `).join('');
@@ -1321,8 +1353,8 @@ function renderTransfers() {
       <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmtINR(e.amount)}</strong></td>
       <td>${esc(e.note)}</td>
       <td class="no-print">
-        <button class="sm" onclick="openEdit('entry', '${e.id}')">✏️ Edit</button>
-        <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">🗑️</button>
+        <button class="sm" onclick="openEdit('entry', '${e.id}')">Edit</button>
+        <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">Del</button>
       </td>
     </tr>
   `).join('');
@@ -1377,7 +1409,6 @@ function addSelfTransfer(e) {
   document.getElementById('trfNote').value = '';
   saveState();
 
-  // Auto-sync both transfer entries to Google Sheets if link is set
   syncEntryToSheet(entryOut);
   syncEntryToSheet(entryIn);
 
@@ -1401,7 +1432,6 @@ function addEntry(e) {
   document.getElementById('entryNote').value = '';
   saveState();
 
-  // Auto-sync to Google Sheets if link is saved in Settings
   syncEntryToSheet(newEntry);
 
   const waUrl = getEntryWaUrl(newEntry);
@@ -1414,44 +1444,53 @@ function addAccount(e) {
   e.preventDefault();
   const name = document.getElementById('newAccName').value.trim();
   if (!name) return;
-  state.accounts.push({
+  const newAcc = {
     id: 'acc-' + Date.now(),
     name,
     type: document.getElementById('newAccType').value,
     opening: Number(document.getElementById('newAccOpening').value) || 0,
     alert: document.getElementById('newAccAlert').value.trim()
-  });
+  };
+  state.accounts.push(newAcc);
   e.target.reset();
   saveState();
+
+  syncAccountToSheet(newAcc);
 }
 
 function addPerson(e) {
   e.preventDefault();
   const name = document.getElementById('newPerName').value.trim();
   if (!name) return;
-  state.persons.push({
+  const newPer = {
     id: 'per-' + Date.now(),
     name,
     contact: document.getElementById('newPerContact').value.trim(),
     opening: Number(document.getElementById('newPerOpening').value) || 0,
     notes: document.getElementById('newPerNotes').value.trim()
-  });
+  };
+  state.persons.push(newPer);
   e.target.reset();
   saveState();
+
+  syncPersonToSheet(newPer);
 }
 
 function addCategory(e) {
   e.preventDefault();
   const name = document.getElementById('newCatName').value.trim();
   if (!name) return;
-  state.categories.push({
+  const newCat = {
     id: 'cat-' + Date.now(),
     name,
     type: document.getElementById('newCatType').value,
     opening: Number(document.getElementById('newCatOpening').value) || 0
-  });
+  };
+  state.categories.push(newCat);
   e.target.reset();
   saveState();
+
+  syncCategoryToSheet(newCat);
 }
 
 function openEdit(kind, id) {
@@ -1480,7 +1519,7 @@ function openEdit(kind, id) {
       <div class="field"><label>Category</label>
         <select id="ed_category">${state.categories.map(c => `<option value="${esc(c.name)}" ${c.name === item.category ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
       </div>
-      <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="ed_amount" value="${item.amount}" required /></div>
+      <div class="field"><label>Amount (Rs)</label><input type="number" step="0.01" id="ed_amount" value="${item.amount}" required /></div>
       <div class="field" style="grid-column: 1 / -1;"><label>Note</label><input type="text" id="ed_note" value="${esc(item.note)}" /></div>
     `;
   } else if (kind === 'account') {
@@ -1490,7 +1529,7 @@ function openEdit(kind, id) {
     fieldsDiv.innerHTML = `
       <div class="field"><label>Account Name</label><input type="text" id="ed_name" value="${esc(item.name)}" required /></div>
       <div class="field"><label>Type</label><input type="text" id="ed_type" value="${esc(item.type)}" required /></div>
-      <div class="field"><label>Opening Balance (₹)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
+      <div class="field"><label>Opening Balance (Rs)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
       <div class="field"><label>Alert</label><input type="text" id="ed_alert" value="${esc(item.alert)}" /></div>
     `;
   } else if (kind === 'person') {
@@ -1500,7 +1539,7 @@ function openEdit(kind, id) {
     fieldsDiv.innerHTML = `
       <div class="field"><label>Person Name</label><input type="text" id="ed_name" value="${esc(item.name)}" required /></div>
       <div class="field"><label>Contact</label><input type="text" id="ed_contact" value="${esc(item.contact)}" /></div>
-      <div class="field"><label>Opening Balance (₹)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
+      <div class="field"><label>Opening Balance (Rs)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
       <div class="field"><label>Notes</label><input type="text" id="ed_notes" value="${esc(item.notes)}" /></div>
     `;
   } else if (kind === 'category') {
@@ -1515,7 +1554,7 @@ function openEdit(kind, id) {
           <option value="Income" ${item.type === 'Income' ? 'selected' : ''}>Income</option>
         </select>
       </div>
-      <div class="field"><label>Opening Balance (₹)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
+      <div class="field"><label>Opening Balance (Rs)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
     `;
   }
 

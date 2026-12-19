@@ -51,6 +51,7 @@
     button.primary:hover { background: #0369a1; }
     button.success { background: #15803d; border-color: #22c55e; color: #fff; }
     button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    button.warning { background: #b45309; border-color: #f59e0b; color: #fff; }
     button.sm { padding: 4px 8px; font-size: 0.78rem; }
 
     .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
@@ -119,6 +120,9 @@
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px; border-radius: 8px; }
+    .status-ok { background: rgba(34,197,94,0.15); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
+    .status-err { background: rgba(245,158,11,0.15); color: #fde68a; border: 1px solid rgba(245,158,11,0.35); }
 
     @media print {
       .top-actions, .tabs, .no-print, .modal-backdrop { display: none !important; }
@@ -132,10 +136,11 @@
 <div class="container">
   <header>
     <div class="car-title">
-      <h1 id="carModelTitle">🚗 MY CAR</h1>
-      <div class="plate"><span>IND</span> <b id="carRegTitle">XX00XX0000</b></div>
+      <h1 id="carModelTitle">🚗 Maruti Suzuki Dzire Plus</h1>
+      <div class="plate"><span>IND</span> <b id="carRegTitle">MH22AM0521</b></div>
     </div>
     <div class="top-actions no-print">
+      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
       <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
       <button class="primary" onclick="exportJSON()">💾 JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">♻️ Restore JSON</button>
@@ -330,6 +335,29 @@
   </section>
 </div>
 
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>⚙️ Settings (Google Apps Script Link)</h3>
+      <button class="sm" onclick="closeSettingsModal()">✕</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Fuel आणि Trip एंट्री आपोआप Google Sheet मध्ये Sync होतील.
+    </p>
+    <div class="field">
+      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
+      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div id="scriptUrlStatus"></div>
+    <div class="modal-footer">
+      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" onclick="closeSettingsModal()">Close</button>
+      <button type="button" class="primary" onclick="saveScriptUrl()">💾 Save Link</button>
+    </div>
+  </div>
+</div>
+
 <!-- EDIT MODAL -->
 <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal">
@@ -349,11 +377,12 @@
 
 <script>
 const STORAGE_KEY = 'car_tracker_clean_v1';
+const SCRIPT_URL_KEY = 'car_tracker_apps_script_url';
 
 const DEFAULT_DATA = {
   car: {
-    model: 'MY CAR',
-    regNo: 'XX00XX0000'
+    model: 'Maruti Suzuki Dzire Plus',
+    regNo: 'MH22AM0521'
   },
   fuelEntries: [],
   trips: []
@@ -364,6 +393,54 @@ let mileageChartInstance = null;
 let costChartInstance = null;
 let modalCtx = null;
 
+// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
+function openSettingsModal() {
+  updateScriptUrlStatus();
+  document.getElementById('scriptUrlInput').value = '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function updateScriptUrlStatus() {
+  const el = document.getElementById('scriptUrlStatus');
+  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
+    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन Fuel आणि Trip एंट्री आपोआप Google Sheet मध्ये Sync होतील.</div>'
+    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
+}
+
+function saveScriptUrl() {
+  const url = document.getElementById('scriptUrlInput').value.trim();
+  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
+    return;
+  }
+  localStorage.setItem(SCRIPT_URL_KEY, url);
+  document.getElementById('scriptUrlInput').value = '';
+  updateScriptUrlStatus();
+}
+
+function clearScriptUrl() {
+  if (confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) {
+    localStorage.removeItem(SCRIPT_URL_KEY);
+    updateScriptUrlStatus();
+  }
+}
+
+function syncCarDataToSheet(payload) {
+  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  if (!url) return;
+  fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
+}
+
+// ===== CORE APP FUNCTIONS =====
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -482,8 +559,8 @@ function computeFuelMetrics() {
 
 function renderAll() {
   if (state.car) {
-    document.getElementById('carModelTitle').textContent = '🚗 ' + (state.car.model || 'MY CAR');
-    document.getElementById('carRegTitle').textContent = state.car.regNo || 'XX00XX0000';
+    document.getElementById('carModelTitle').textContent = '🚗 ' + (state.car.model || 'Maruti Suzuki Dzire Plus');
+    document.getElementById('carRegTitle').textContent = state.car.regNo || 'MH22AM0521';
   }
 
   const m = computeFuelMetrics();
@@ -626,6 +703,25 @@ function addFuelEntry(e) {
   e.target.reset();
   document.getElementById('fuelDate').value = new Date().toISOString().slice(0, 10);
   saveState();
+
+  // Auto-sync to Google Sheets if link is saved in Settings
+  const m = computeFuelMetrics();
+  const lastRow = m.rows[m.rows.length - 1];
+  if (lastRow) {
+    syncCarDataToSheet({
+      action: 'addFuel',
+      date: lastRow.date,
+      odometer: lastRow.odometer,
+      distance: lastRow.dist,
+      liters: lastRow.liters,
+      cost: lastRow.cost,
+      mileage: lastRow.mileage,
+      cumFuel: lastRow.cumFuel,
+      cumCost: lastRow.cumCost,
+      avgMileage: lastRow.avgMileage,
+      note: lastRow.note
+    });
+  }
 }
 
 function addTrip(e) {
@@ -648,6 +744,21 @@ function addTrip(e) {
   e.target.reset();
   document.getElementById('tripDate').value = new Date().toISOString().slice(0, 10);
   saveState();
+
+  // Auto-sync to Google Sheets if link is saved in Settings
+  const latestTrip = state.trips[state.trips.length - 1];
+  if (latestTrip) {
+    syncCarDataToSheet({
+      action: 'addTrip',
+      date: latestTrip.date,
+      from: latestTrip.from,
+      to: latestTrip.to,
+      startOdo: latestTrip.startOdo,
+      endOdo: latestTrip.endOdo,
+      distance: Math.max(0, latestTrip.endOdo - latestTrip.startOdo),
+      note: latestTrip.note
+    });
+  }
 }
 
 function openEdit(kind, id) {

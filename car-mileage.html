@@ -5,7 +5,6 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Car Trip, Fuel & Odometer Tracker</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #0b0f17;
@@ -47,9 +46,11 @@
       display: inline-flex; align-items: center; gap: 6px; transition: 0.15s; font-weight: 600;
     }
     button:hover { border-color: var(--accent); background: #1e2a3e; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
     button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
     button.primary:hover { background: #0369a1; }
     button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.purple { background: #6d28d9; border-color: #8b5cf6; color: #fff; }
     button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
     button.warning { background: #b45309; border-color: #f59e0b; color: #fff; }
     button.sm { padding: 4px 8px; font-size: 0.78rem; }
@@ -141,7 +142,8 @@
     </div>
     <div class="top-actions no-print">
       <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
+      <button class="success" id="btnSheetBackup" onclick="backupToSheet()">☁️ Sheet Backup</button>
+      <button class="purple" id="btnSheetRestore" onclick="restoreFromSheet()">🔄 Sheet Restore</button>
       <button class="primary" onclick="exportJSON()">💾 JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">♻️ Restore JSON</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
@@ -343,7 +345,7 @@
       <button class="sm" onclick="closeSettingsModal()">✕</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Fuel आणि Trip एंट्री (तसेच Edit आणि Delete) आपोआप Google Sheet मध्ये Sync होतील.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Fuel आणि Trip एंट्री (तसेच Edit, Delete, Sheet Backup आणि Sheet Restore) Google Sheet मध्ये Sync होतील.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -407,7 +409,7 @@ function closeSettingsModal() {
 function updateScriptUrlStatus() {
   const el = document.getElementById('scriptUrlStatus');
   el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन, Edit आणि Delete केलेल्या Fuel/Trip एंट्री आपोआप Google Sheet मध्ये Sync होतील.</div>'
+    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन, Edit, Delete तसेच Sheet Backup / Restore वापरू शकता.</div>'
     : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
 }
 
@@ -438,6 +440,111 @@ function syncCarDataToSheet(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
+}
+
+// ===== FULL SHEET BACKUP & RESTORE =====
+async function backupToSheet() {
+  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  const btn = document.getElementById('btnSheetBackup');
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Backing up...';
+
+  try {
+    const m = computeFuelMetrics();
+    const payload = {
+      action: 'fullBackup',
+      car: state.car || DEFAULT_DATA.car,
+      fuelEntries: m.rows.map(r => ({
+        id: r.id,
+        date: r.date,
+        odometer: r.odometer,
+        distance: r.dist ?? '',
+        liters: r.liters,
+        cost: r.cost,
+        mileage: r.mileage !== null ? Number(r.mileage.toFixed(2)) : '',
+        cumFuel: Number(r.cumFuel.toFixed(2)),
+        cumCost: Number(r.cumCost.toFixed(2)),
+        avgMileage: rowNumOrBlank(r.avgMileage),
+        note: r.note || ''
+      })),
+      trips: state.trips.map(t => ({
+        id: t.id,
+        date: t.date,
+        from: t.from,
+        to: t.to,
+        startOdo: t.startOdo,
+        endOdo: t.endOdo,
+        distance: Math.max(0, (Number(t.endOdo) || 0) - (Number(t.startOdo) || 0)),
+        note: t.note || ''
+      }))
+    };
+
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+
+    alert('✅ Google Sheet वर पूर्ण Backup पाठवला आहे! कृपया Sheet तपासा.');
+  } catch (err) {
+    console.error(err);
+    alert('❌ Backup पाठवताना अडचण आली. इंटरनेट कनेक्शन आणि Apps Script लिंक तपासा.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
+}
+
+function rowNumOrBlank(v) {
+  return v !== null && v !== undefined ? Number(v.toFixed(2)) : '';
+}
+
+async function restoreFromSheet() {
+  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('Google Sheet मधील डेटा अ‍ॅपमध्ये Restore करायचा का? यामुळे सध्याच्या ब्राउझरमधील डेटा अपडेट होईल.')) {
+    return;
+  }
+
+  const btn = document.getElementById('btnSheetRestore');
+  const origText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '⏳ Restoring...';
+
+  try {
+    const res = await fetch(url + '?action=restore', { method: 'GET' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+
+    if (data && (Array.isArray(data.fuelEntries) || Array.isArray(data.trips))) {
+      state = {
+        car: data.car || state.car || DEFAULT_DATA.car,
+        fuelEntries: Array.isArray(data.fuelEntries) ? data.fuelEntries : [],
+        trips: Array.isArray(data.trips) ? data.trips : []
+      };
+      saveState();
+      alert(`✅ Google Sheet मधून Restore झाले!\nFuel Entries: ${state.fuelEntries.length}\nTrips: ${state.trips.length}`);
+    } else {
+      alert('⚠️ Google Sheet मधून योग्य डेटा मिळाला नाही. कृपया Apps Script मध्ये नवीन doGet कोड टाकून New Deployment करा.');
+    }
+  } catch (err) {
+    console.error(err);
+    alert('❌ Restore करताना अडचण आली. Apps Script ची deployment setting "Anyone" आहे का ते तपासा.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = origText;
+  }
 }
 
 // ===== CORE APP FUNCTIONS =====
@@ -589,7 +696,7 @@ function renderAll() {
   `;
 
   document.getElementById('dashFuelBody').innerHTML = m.rows.length === 0
-    ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">No fuel entries yet. Add your first refill or restore a JSON backup.</td></tr>`
+    ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">No fuel entries yet. Add your first refill or restore from Google Sheet / JSON.</td></tr>`
     : [...m.rows].reverse().map(r => `
       <tr>
         <td>${fmtDateIN(r.date)}</td>
@@ -813,7 +920,6 @@ function saveModalEdit(e) {
     closeModal();
     saveState();
 
-    // Google Sheet मध्ये देखील अपडेट करा
     const m = computeFuelMetrics();
     const row = m.rows.find(r => r.id === id);
     if (row) {
@@ -845,7 +951,6 @@ function saveModalEdit(e) {
       closeModal();
       saveState();
 
-      // Google Sheet मध्ये देखील अपडेट करा
       syncCarDataToSheet({
         action: 'editTrip',
         id: item.id,
@@ -912,31 +1017,6 @@ function exportFuelCSV() {
   a.href = URL.createObjectURL(blob);
   a.download = 'Car_Fuel_Odometer.csv';
   a.click();
-}
-
-function exportExcel() {
-  if (typeof XLSX === 'undefined') { alert('Excel library failed to load.'); return; }
-  const m = computeFuelMetrics();
-  const wb = XLSX.utils.book_new();
-  const wsFuel = XLSX.utils.json_to_sheet(m.rows.map(r => ({
-    Date: fmtDateIN(r.date), Odometer_KM: r.odometer, Distance_KM: r.dist ?? '',
-    Fuel_Liters: r.liters, Cost: r.cost, Mileage_KMPL: r.mileage ? Number(r.mileage.toFixed(2)) : 'Initial value',
-    Total_Fuel: r.cumFuel, Total_Cost: r.cumCost, Average_Mileage_KMPL: r.avgMileage ? Number(r.avgMileage.toFixed(2)) : 'Initial value',
-    Note: r.note || ''
-  })));
-  const wsMonthly = XLSX.utils.json_to_sheet(m.monthlySummary.map(ms => ({
-    Year: ms.year, Month: ms.month, Refills: ms.refills, Total_Fuel_L: ms.totalFuel,
-    Total_Cost: ms.totalCost, Distance_KM: ms.distance, Avg_Mileage_KMPL: Number(ms.avgMileage.toFixed(2)),
-    Avg_Cost_Per_L: Number(ms.avgCostPerL.toFixed(2))
-  })));
-  const wsTrips = XLSX.utils.json_to_sheet(state.trips.map(t => ({
-    Date: fmtDateIN(t.date), From: t.from, To: t.to, Start_Odo: t.startOdo, End_Odo: t.endOdo,
-    Distance_KM: Math.max(0, Number(t.endOdo) - Number(t.startOdo)), Note: t.note || ''
-  })));
-  XLSX.utils.book_append_sheet(wb, wsFuel, 'Fuel & Odometer');
-  XLSX.utils.book_append_sheet(wb, wsMonthly, 'Monthly Summary');
-  XLSX.utils.book_append_sheet(wb, wsTrips, 'Trip Details');
-  XLSX.writeFile(wb, `Car_Tracker_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
 
 const today = new Date().toISOString().slice(0, 10);

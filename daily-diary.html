@@ -15,6 +15,7 @@
       --primary: #1d4ed8;
       --primary-hover: #1e40af;
       --danger: #dc2626;
+      --warning: #b45309;
       --plan-bg: #f5f3ff;
       --plan-border: #ddd6fe;
       --plan-text: #4c1d95;
@@ -55,6 +56,8 @@
     }
     .btn-white { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
     .btn-white:hover { background: rgba(255,255,255,0.28); }
+    .btn-warning { background: #d97706; color: #fff; border: 1px solid #f59e0b; }
+    .btn-warning:hover { background: #b45309; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-primary:hover { background: var(--primary-hover); }
     .btn-secondary { background: #e2e8f0; color: #1e293b; }
@@ -74,7 +77,7 @@
     .card h2 { font-size: 1rem; color: #0f172a; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
     .form-group { margin-bottom: 12px; }
     label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
-    input[type="date"], input[type="text"], textarea {
+    input[type="date"], input[type="text"], input[type="password"], textarea {
       width: 100%;
       padding: 9px 11px;
       border: 1px solid #cbd5e1;
@@ -138,6 +141,46 @@
     .plan-box .section-title { color: #6d28d9; }
     .plan-box .section-content { color: var(--plan-text); font-weight: 500; }
 
+    /* Modal Styles */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 500px;
+      padding: 18px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
+    }
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
+    .status-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status-err { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
+
     .toast {
       position: fixed;
       bottom: 20px;
@@ -150,13 +193,13 @@
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.25s;
-      z-index: 1000;
+      z-index: 1001;
     }
     .toast.show { opacity: 1; }
 
     @media print {
       body { background: #fff; padding: 0; color: #000; }
-      .no-print, .header-actions, #entryFormCard, .toolbar, .entry-actions { display: none !important; }
+      .no-print, .header-actions, #entryFormCard, .toolbar, .entry-actions, .modal-backdrop { display: none !important; }
       header { background: #fff; color: #000; box-shadow: none; border-bottom: 2px solid #000; border-radius: 0; padding: 0 0 10px; }
       .entry-card { border: 1px solid #999; border-left: 4px solid #000; box-shadow: none; }
       .entry-date { color: #000; }
@@ -173,6 +216,7 @@
       <h1>📔 माझी दैनंदिनी (Daily Diary)</h1>
     </div>
     <div class="header-actions no-print">
+      <button class="btn-warning" onclick="openSettingsModal()">⚙️ Settings</button>
       <button class="btn-white" onclick="printAll()">🖨️ प्रिंट / PDF</button>
       <button class="btn-white" onclick="exportJSON()">⬇️ बॅकअप (JSON)</button>
       <button class="btn-white" onclick="document.getElementById('importFile').click()">⬆️ रिस्टोअर</button>
@@ -213,16 +257,94 @@
   <div id="entriesList"></div>
 </div>
 
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>⚙️ Settings (Google Apps Script Link)</h3>
+      <button class="btn-secondary btn-sm" onclick="closeSettingsModal()">✕</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन दैनंदिनी नोंदी आपोआप Google Sheet मध्ये Sync होतील.
+    </p>
+    <div class="form-group">
+      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
+      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div id="scriptUrlStatus"></div>
+    <div class="modal-footer">
+      <button type="button" class="btn-danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" class="btn-secondary" onclick="closeSettingsModal()">Close</button>
+      <button type="button" class="btn-primary" onclick="saveScriptUrl()">💾 Save Link</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" class="toast"></div>
 
 <script>
 const STORAGE_KEY = 'marathi_daily_diary_clean_v1';
+const SCRIPT_URL_KEY = 'daily_diary_apps_script_url';
 
 // GitHub वर अपलोड करण्यासाठी पूर्णपणे स्वच्छ (रिकामी) यादी
 const DEFAULT_ENTRIES = [];
 
 let entries = loadEntries();
 
+// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
+function openSettingsModal() {
+  updateScriptUrlStatus();
+  document.getElementById('scriptUrlInput').value = '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function updateScriptUrlStatus() {
+  const el = document.getElementById('scriptUrlStatus');
+  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
+    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन नोंदी आपोआप Google Sheet मध्ये Sync होतील.</div>'
+    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
+}
+
+function saveScriptUrl() {
+  const url = document.getElementById('scriptUrlInput').value.trim();
+  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
+    return;
+  }
+  localStorage.setItem(SCRIPT_URL_KEY, url);
+  document.getElementById('scriptUrlInput').value = '';
+  updateScriptUrlStatus();
+  showToast('Google Apps Script लिंक सेव्ह झाली!');
+}
+
+function clearScriptUrl() {
+  if (confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) {
+    localStorage.removeItem(SCRIPT_URL_KEY);
+    updateScriptUrlStatus();
+  }
+}
+
+function syncDiaryToSheet(entry) {
+  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  if (!url) return;
+  fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'addDiary',
+      date: entry.date,
+      note: entry.note,
+      plan: entry.plan
+    })
+  }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
+}
+
+// ===== CORE APP FUNCTIONS =====
 function loadEntries() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -279,6 +401,8 @@ function saveEntry() {
   if (!date) { alert('कृपया तारीख निवडा.'); return; }
   if (!note && !plan) { alert('कृपया तपशील किंवा उद्याचे नियोजन लिहा.'); return; }
 
+  const entryObj = { id: editId || ('d_' + Date.now()), date, note, plan };
+
   if (editId) {
     const idx = entries.findIndex(e => e.id === editId);
     if (idx !== -1) {
@@ -286,8 +410,10 @@ function saveEntry() {
     }
     showToast('नोंद अपडेट झाली!');
   } else {
-    entries.push({ id: 'd_' + Date.now(), date, note, plan });
+    entries.push(entryObj);
     showToast('नवीन नोंद सेव्ह झाली!');
+    // Auto-sync new entry to Google Sheets if link is configured
+    syncDiaryToSheet(entryObj);
   }
 
   entries.sort((a, b) => b.date.localeCompare(a.date));

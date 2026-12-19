@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>स्कूल बस फी ट्रॅकर (School Bus Fee Tracker)</title>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <title>स्कूल बस फी ट्रॅकर (School Bus Fee Tracker - Offline + Sheet Sync)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -121,22 +120,24 @@
       <p id="driverSubtitle">ड्रायव्हर: Settings मधून नाव जोडा</p>
     </div>
     <div class="top-actions no-print">
-      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="primary" onclick="openStudentsModal()">👧 मुले / विद्यार्थी</button>
-      <button class="success" onclick="exportExcel()">📥 Excel</button>
-      <button class="primary" onclick="exportJSON()">💾 Backup</button>
-      <button onclick="document.getElementById('restoreInput').click()">♻️ Restore</button>
+      <button class="warning" onclick="openSettingsModal()">Settings</button>
+      <button class="primary" onclick="openStudentsModal()">मुले / विद्यार्थी</button>
+      <button class="success" onclick="backupToGoogleSheet()">Sheet Backup</button>
+      <button class="primary" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
+      <button onclick="exportJSON()">JSON Backup</button>
+      <button onclick="document.getElementById('restoreInput').click()">JSON Restore</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
-      <button onclick="window.print()">🖨️ Print</button>
+      <button onclick="window.print()">Print</button>
     </div>
   </header>
 
+  <div id="syncStatusBar"></div>
   <div id="kpiGrid" class="kpi-grid"></div>
 
   <!-- Add Fee Entry -->
   <div class="card no-print">
     <div class="card-header">
-      <span class="card-title">➕ नवीन बस फी नोंद करा</span>
+      <span class="card-title">नवीन बस फी नोंद करा</span>
     </div>
     <form class="form-grid" onsubmit="addEntry(event)">
       <div class="field">
@@ -164,7 +165,7 @@
         <input type="text" id="inNote" placeholder="उदा. PhonePe / रोख" />
       </div>
       <div class="field">
-        <button type="submit" class="primary" style="width:100%; height:38px;">💾 सेव्ह करा</button>
+        <button type="submit" class="primary" style="width:100%; height:38px;">सेव्ह करा</button>
       </div>
     </form>
   </div>
@@ -172,12 +173,12 @@
   <!-- Records Table -->
   <div class="card">
     <div class="card-header">
-      <span class="card-title">📋 फी तपशील (Fee History)</span>
+      <span class="card-title">फी तपशील (Fee History)</span>
       <div style="display:flex; gap:8px; flex-wrap:wrap;" class="no-print">
         <select id="filterStudent" onchange="renderAll()" style="width:180px;">
           <option value="ALL">सर्व विद्यार्थी</option>
         </select>
-        <button class="sm" onclick="exportCSV()">📄 CSV</button>
+        <button class="sm" onclick="exportCSV()">CSV</button>
       </div>
     </div>
     <div class="table-wrap">
@@ -206,8 +207,8 @@
 <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>⚙️ Settings (ड्रायव्हर आणि Google Sheets Sync)</h3>
-      <button class="sm" onclick="closeSettingsModal()">✕</button>
+      <h3>Settings (ड्रायव्हर आणि Google Sheets Sync)</h3>
+      <button class="sm" onclick="closeSettingsModal()">X</button>
     </div>
     <div class="field" style="margin-bottom:10px;">
       <label>ड्रायव्हरचे नाव (Driver Name)</label>
@@ -219,7 +220,7 @@
     </div>
     <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;" />
     <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) राहील. नवीन नोंदी आपोआप Google Sheet मध्ये Sync होतील.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -227,9 +228,9 @@
     </div>
     <div id="scriptUrlStatus"></div>
     <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" class="danger" onclick="clearScriptUrl()">Clear Link</button>
       <button type="button" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="primary" onclick="saveSettings()">💾 Save Settings</button>
+      <button type="button" class="primary" onclick="saveSettings()">Save Settings</button>
     </div>
   </div>
 </div>
@@ -238,8 +239,8 @@
 <div id="studentsModal" class="modal-backdrop" onclick="if(event.target===this) closeStudentsModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>👧 विद्यार्थी व्यवस्थापित करा</h3>
-      <button class="sm" onclick="closeStudentsModal()">✕</button>
+      <h3>विद्यार्थी व्यवस्थापित करा</h3>
+      <button class="sm" onclick="closeStudentsModal()">X</button>
     </div>
     <form onsubmit="addStudent(event)" style="background:var(--panel-2);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
       <div class="form-grid" style="grid-template-columns:1fr 1fr;">
@@ -283,8 +284,8 @@
 <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeEditModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>✏️ नोंद संपादित करा</h3>
-      <button class="sm" onclick="closeEditModal()">✕</button>
+      <h3>नोंद संपादित करा</h3>
+      <button class="sm" onclick="closeEditModal()">X</button>
     </div>
     <form onsubmit="saveEdit(event)">
       <div class="form-grid" style="grid-template-columns:1fr 1fr;">
@@ -303,7 +304,7 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'school_bus_fee_tracker_clean_v1';
+const STORAGE_KEY = 'school_bus_fee_tracker_clean_v2';
 const SCRIPT_URL_KEY = 'school_bus_apps_script_url';
 
 const DEFAULT_STATE = {
@@ -344,6 +345,12 @@ function getStudent(id) {
   return state.students.find(s => s.id === id) || { name: '—', studentClass: '', defaultFee: 0 };
 }
 
+function setSyncStatus(msg, isError = false) {
+  const el = document.getElementById('syncStatusBar');
+  if (!el) return;
+  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:14px;">${esc(msg)}</div>`;
+}
+
 // ===== SETTINGS & SYNC =====
 function openSettingsModal() {
   document.getElementById('setDriverName').value = state.driverName || '';
@@ -360,8 +367,8 @@ function closeSettingsModal() {
 function updateScriptUrlStatus() {
   const el = document.getElementById('scriptUrlStatus');
   el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन बस फी नोंदी आपोआप Google Sheet मध्ये Sync होतील.</div>'
-    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. Google Sheets Sync साठी .../exec लिंक पेस्ट करा.</div>';
+    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
+    : '<div class="status-msg status-err">लिंक सेव्ह नाही. Google Sheets Sync साठी .../exec लिंक पेस्ट करा.</div>';
 }
 
 function saveSettings() {
@@ -389,8 +396,12 @@ function clearScriptUrl() {
   }
 }
 
+function getScriptUrl() {
+  return localStorage.getItem(SCRIPT_URL_KEY) || '';
+}
+
 function syncBusToSheet(payload) {
-  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  const url = getScriptUrl();
   if (!url) return;
   fetch(url, {
     method: 'POST',
@@ -398,6 +409,71 @@ function syncBusToSheet(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   }).catch(err => console.warn('Sync failed:', err));
+}
+
+async function backupToGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('सर्व विद्यार्थी आणि बस फी नोंदी Google Sheet मध्ये बॅकअप करायच्या का? (सध्याचा Sheet मधील डेटा अपडेट होईल)')) return;
+
+  setSyncStatus('Google Sheet वर बॅकअप सुरू आहे...');
+  try {
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'fullBackup',
+        driverName: state.driverName || '',
+        driverPhone: state.driverPhone || '',
+        students: state.students,
+        entries: state.entries
+      })
+    });
+    setSyncStatus('Google Sheet वर बॅकअप यशस्वीरित्या पाठवला!');
+    alert('Backup sent to Google Sheet successfully!');
+  } catch (err) {
+    setSyncStatus('बॅकअप फेल झाला: ' + err.message, true);
+    alert('Failed to backup to Google Sheet.');
+  }
+}
+
+async function restoreFromGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('Google Sheet मधून डेटा Restore करायचा का? (यामुळे या ब्राउझरमधील सध्याचा डेटा रिप्लेस होईल)')) return;
+
+  setSyncStatus('Google Sheet मधून डेटा आणत आहे...');
+  try {
+    const res = await fetch(`${url}?action=restore`);
+    if (!res.ok) throw new Error('Network error');
+    const data = await res.json();
+
+    if (!data || !Array.isArray(data.students) || !Array.isArray(data.entries)) {
+      throw new Error('Google Sheet मधून योग्य डेटा मिळाला नाही.');
+    }
+
+    state = {
+      driverName: data.driverName || state.driverName || '',
+      driverPhone: data.driverPhone || state.driverPhone || '',
+      students: data.students,
+      entries: data.entries
+    };
+    saveState();
+    setSyncStatus(`Restore यशस्वी! (${state.students.length} विद्यार्थी, ${state.entries.length} नोंदी)`);
+    alert('Data restored from Google Sheet successfully!');
+  } catch (err) {
+    setSyncStatus('Restore फेल झाला: ' + err.message, true);
+    alert('Restore failed. Please check Apps Script deployment (Anyone).');
+  }
 }
 
 // ===== STUDENTS =====
@@ -438,7 +514,7 @@ function renderStudentsList() {
         <td><strong>${esc(s.name)}</strong></td>
         <td>${esc(s.studentClass || '—')}</td>
         <td class="num">${fmtINR(s.defaultFee)}</td>
-        <td><button type="button" class="sm danger" onclick="deleteStudent('${s.id}')">🗑️</button></td>
+        <td><button type="button" class="sm danger" onclick="deleteStudent('${s.id}')">Del</button></td>
       </tr>
     `).join('');
 }
@@ -491,6 +567,8 @@ function addEntry(e) {
 
   syncBusToSheet({
     action: 'addBusFee',
+    id: entry.id,
+    studentId,
     month,
     student: st.name,
     studentClass: st.studentClass || '',
@@ -573,7 +651,7 @@ function renderAll() {
   `;
 
   document.getElementById('entriesBody').innerHTML = visible.length === 0
-    ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">अजून कोणतीही नोंद नाही.</td></tr>`
+    ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">अजून कोणतीही नोंद नाही. नवीन नोंद करा किंवा Sheet / JSON मधून रिस्टोअर करा.</td></tr>`
     : visible.map(e => {
         const st = getStudent(e.studentId);
         const due = Math.max(0, (Number(e.fee) || 0) - (Number(e.paid) || 0));
@@ -592,9 +670,9 @@ function renderAll() {
             <td>${esc(e.paidDate || '—')}</td>
             <td>${esc(e.note || '—')}</td>
             <td class="no-print">
-              <button class="sm success" onclick="sendWA('${e.id}')" title="WhatsApp">💬</button>
-              <button class="sm" onclick="openEdit('${e.id}')">✏️</button>
-              <button class="sm danger" onclick="deleteEntry('${e.id}')">🗑️</button>
+              <button class="sm success" onclick="sendWA('${e.id}')" title="WhatsApp">WA</button>
+              <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
+              <button class="sm danger" onclick="deleteEntry('${e.id}')">Del</button>
             </td>
           </tr>
         `;
@@ -638,21 +716,6 @@ function exportCSV() {
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
   a.download = 'School_Bus_Fees.csv';
   a.click();
-}
-
-function exportExcel() {
-  if (typeof XLSX === 'undefined') { alert('Excel library लोड झाली नाही.'); return; }
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(state.entries.map(e => {
-    const st = getStudent(e.studentId);
-    return {
-      Month: e.month, Student: st.name, Class: st.studentClass || '',
-      Driver: state.driverName || '', Fee: e.fee, Paid: e.paid,
-      Due: Math.max(0, e.fee - e.paid), 'Paid Date': e.paidDate || '', Note: e.note || ''
-    };
-  }));
-  XLSX.utils.book_append_sheet(wb, ws, 'School Bus Fees');
-  XLSX.writeFile(wb, `School_Bus_Fees_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
 
 document.getElementById('inMonth').value = new Date().toISOString().slice(0, 7);

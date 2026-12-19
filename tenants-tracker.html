@@ -42,6 +42,7 @@
     button.primary:hover { background: #047857; }
     button.blue { background: #0284c7; border-color: #38bdf8; color: #fff; }
     button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.warning { background: #b45309; border-color: #f59e0b; color: #fff; }
     button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
     button.sm { padding: 4px 8px; font-size: 0.78rem; }
 
@@ -134,7 +135,11 @@
       width: 100%; max-width: 520px; padding: 18px; max-height: 90vh; overflow-y: auto;
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+
+    .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
+    .status-ok { background: rgba(34,197,94,0.15); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
+    .status-err { background: rgba(245,158,11,0.15); color: #fde68a; border: 1px solid rgba(245,158,11,0.35); }
 
     @media print {
       .top-actions, .tabs, .no-print, .modal-backdrop { display: none !important; }
@@ -152,6 +157,7 @@
       <p>Room Rent, Electricity Sub-Meter, Deposit & WhatsApp Receipt Manager</p>
     </div>
     <div class="top-actions no-print">
+      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
       <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
       <button class="blue" onclick="exportJSON()">💾 JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">♻️ Restore JSON</button>
@@ -257,6 +263,29 @@
   </section>
 </div>
 
+<!-- SETTINGS MODAL -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>⚙️ Settings (Google Apps Script Link)</h3>
+      <button class="sm" onclick="closeSettingsModal()">✕</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Room, Bill आणि Payment नोंदी आपोआप Google Sheet मध्ये Sync होतील.
+    </p>
+    <div class="field">
+      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
+      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div id="scriptUrlStatus"></div>
+    <div class="modal-footer">
+      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" onclick="closeSettingsModal()">Close</button>
+      <button type="button" class="primary" onclick="saveScriptUrl()">💾 Save Link</button>
+    </div>
+  </div>
+</div>
+
 <!-- ADD/EDIT ROOM & TENANT MODAL -->
 <div id="roomModal" class="modal-backdrop" onclick="if(event.target===this) closeRoomModal()">
   <div class="modal">
@@ -315,6 +344,7 @@
 
 <script>
 const STORAGE_KEY = 'tenants_tracker_clean_v1';
+const SCRIPT_URL_KEY = 'tenants_tracker_apps_script_url';
 
 const DEFAULT_DATA = {
   rooms: [],
@@ -323,6 +353,54 @@ const DEFAULT_DATA = {
 
 let state = loadState();
 
+// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
+function openSettingsModal() {
+  updateScriptUrlStatus();
+  document.getElementById('scriptUrlInput').value = '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function updateScriptUrlStatus() {
+  const el = document.getElementById('scriptUrlStatus');
+  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
+    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन Room, Bill आणि Payment नोंदी आपोआप Google Sheet मध्ये Sync होतील.</div>'
+    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
+}
+
+function saveScriptUrl() {
+  const url = document.getElementById('scriptUrlInput').value.trim();
+  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
+    return;
+  }
+  localStorage.setItem(SCRIPT_URL_KEY, url);
+  document.getElementById('scriptUrlInput').value = '';
+  updateScriptUrlStatus();
+}
+
+function clearScriptUrl() {
+  if (confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) {
+    localStorage.removeItem(SCRIPT_URL_KEY);
+    updateScriptUrlStatus();
+  }
+}
+
+function syncTenantDataToSheet(payload) {
+  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  if (!url) return;
+  fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
+}
+
+// ===== CORE APP FUNCTIONS =====
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -669,6 +747,18 @@ function saveRoom(e) {
     if (idx !== -1) state.rooms[idx] = obj;
   } else {
     state.rooms.push(obj);
+    syncTenantDataToSheet({
+      action: 'addRoom',
+      room: obj.label,
+      status: obj.status,
+      tenant: obj.tenant,
+      phone: obj.phone,
+      rent: obj.rent,
+      deposit: obj.deposit,
+      lastMeter: obj.lastMeter,
+      checkIn: obj.checkIn,
+      notes: obj.notes
+    });
   }
   closeRoomModal();
   saveState();
@@ -744,7 +834,7 @@ function saveBill(e) {
   const elecCost = units * rate;
   const total = rent + elecCost;
 
-  state.bills.unshift({
+  const billObj = {
     id: 'bill-' + Date.now(),
     roomId: room.id,
     roomLabel: room.label,
@@ -758,9 +848,27 @@ function saveBill(e) {
     elecCost,
     total,
     payments: []
-  });
+  };
+
+  state.bills.unshift(billObj);
   room.lastMeter = currM;
   saveState();
+
+  syncTenantDataToSheet({
+    action: 'addBill',
+    month: billObj.month,
+    room: billObj.roomLabel,
+    tenant: billObj.tenant,
+    prevMeter: billObj.prevM,
+    currMeter: billObj.currM,
+    units: billObj.units,
+    rate: billObj.rate,
+    electricity: billObj.elecCost,
+    rent: billObj.rent,
+    total: billObj.total,
+    paid: 0,
+    balance: billObj.total
+  });
 
   document.getElementById('b_month').value = getNextMonth(month);
   document.getElementById('b_prev').value = currM;
@@ -790,13 +898,30 @@ function savePayment(e) {
   e.preventDefault();
   const bill = state.bills.find(x => x.id === document.getElementById('p_billId').value);
   if (!bill) return;
+  const pDate = document.getElementById('p_date').value;
+  const pAmt = Number(document.getElementById('p_amount').value) || 0;
+  const pNote = document.getElementById('p_note').value.trim() || 'PhonePe';
+
   bill.payments.push({
-    date: document.getElementById('p_date').value,
-    amount: Number(document.getElementById('p_amount').value) || 0,
-    note: document.getElementById('p_note').value.trim() || 'PhonePe'
+    date: pDate,
+    amount: pAmt,
+    note: pNote
   });
   closePayModal();
   saveState();
+
+  const { paid, balance } = getBillTotals(bill);
+  syncTenantDataToSheet({
+    action: 'addPayment',
+    date: pDate,
+    month: bill.month,
+    room: bill.roomLabel,
+    tenant: bill.tenant,
+    amount: pAmt,
+    note: pNote,
+    totalPaid: paid,
+    balance: balance
+  });
 }
 
 function deletePayment(billId, idx) {

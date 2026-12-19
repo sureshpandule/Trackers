@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>माझी दैनंदिनी (Daily Diary)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif; }
+    :root {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --danger: #dc2626;
+      --plan-bg: #f5f3ff;
+      --plan-border: #ddd6fe;
+      --plan-text: #4c1d95;
+    }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px;
+      line-height: 1.6;
+    }
+    .container { max-width: 860px; margin: 0 auto; }
+    header {
+      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
+      color: #fff;
+      padding: 18px;
+      border-radius: 14px;
+      margin-bottom: 16px;
+      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.2);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    header h1 { font-size: 1.35rem; font-weight: 800; }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      cursor: pointer;
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: 0.15s;
+    }
+    .btn-white { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    .btn-white:hover { background: rgba(255,255,255,0.28); }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-secondary { background: #e2e8f0; color: #1e293b; }
+    .btn-secondary:hover { background: #cbd5e1; }
+    .btn-danger { background: #fee2e2; color: var(--danger); }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      margin-bottom: 16px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    }
+    .card h2 { font-size: 1rem; color: #0f172a; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .form-group { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
+    input[type="date"], input[type="text"], textarea {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.94rem;
+      background: #fff;
+      color: var(--text);
+    }
+    textarea { resize: vertical; min-height: 95px; }
+    input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,78,216,0.12); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .toolbar input[type="text"] { flex: 1; min-width: 220px; }
+    .count-badge {
+      background: #dbeafe;
+      color: #1e40af;
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .entry-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--primary);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+      page-break-inside: avoid;
+    }
+    .entry-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 10px;
+    }
+    .entry-date { font-weight: 800; font-size: 1.02rem; color: var(--primary); }
+    .entry-actions { display: flex; gap: 6px; }
+    .section-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .section-content { white-space: pre-wrap; font-size: 0.95rem; color: #1e293b; }
+    .plan-box {
+      margin-top: 10px;
+      background: var(--plan-bg);
+      border: 1px solid var(--plan-border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .plan-box .section-title { color: #6d28d9; }
+    .plan-box .section-content { color: var(--plan-text); font-weight: 500; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s;
+      z-index: 1000;
+    }
+    .toast.show { opacity: 1; }
+
+    @media print {
+      body { background: #fff; padding: 0; color: #000; }
+      .no-print, .header-actions, #entryFormCard, .toolbar, .entry-actions { display: none !important; }
+      header { background: #fff; color: #000; box-shadow: none; border-bottom: 2px solid #000; border-radius: 0; padding: 0 0 10px; }
+      .entry-card { border: 1px solid #999; border-left: 4px solid #000; box-shadow: none; }
+      .entry-date { color: #000; }
+      .plan-box { background: #f8f8f8; border: 1px solid #bbb; }
+      .plan-box .section-content { color: #000; }
+      body.printing-single .entry-card:not(.print-target) { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>📔 माझी दैनंदिनी (Daily Diary)</h1>
+    </div>
+    <div class="header-actions no-print">
+      <button class="btn-white" onclick="printAll()">🖨️ प्रिंट / PDF</button>
+      <button class="btn-white" onclick="exportJSON()">⬇️ बॅकअप (JSON)</button>
+      <button class="btn-white" onclick="document.getElementById('importFile').click()">⬆️ रिस्टोअर</button>
+      <button class="btn-white" onclick="exportCSV()">📄 CSV</button>
+      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    </div>
+  </header>
+
+  <!-- Add / Edit Form -->
+  <div class="card no-print" id="entryFormCard">
+    <h2 id="formHeading">➕ नवीन दैनंदिनी नोंद करा</h2>
+    <input type="hidden" id="editId" />
+    <div class="form-group">
+      <label for="entryDate">📅 तारीख (Date)</label>
+      <input type="date" id="entryDate" required />
+    </div>
+    <div class="form-group">
+      <label for="todayNote">✍️ तपशील (Today's Note)</label>
+      <textarea id="todayNote" placeholder="आजच्या दिवसभरातील नोंदी येथे लिहा..."></textarea>
+    </div>
+    <div class="form-group">
+      <label for="tomorrowPlan">📋 उद्याचे नियोजन (Tomorrow's Plan)</label>
+      <textarea id="tomorrowPlan" style="min-height:70px;" placeholder="उद्याची कामे व नियोजन येथे लिहा..."></textarea>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <button class="btn-primary" id="saveBtn" onclick="saveEntry()">💾 नोंद सेव्ह करा</button>
+      <button class="btn-secondary" id="cancelEditBtn" style="display:none;" onclick="resetForm()">रद्द करा</button>
+    </div>
+  </div>
+
+  <!-- Search & Count -->
+  <div class="toolbar no-print">
+    <input type="text" id="searchInput" placeholder="🔍 तारीख किंवा शब्दांवरून नोंदी शोधा..." oninput="renderEntries()" />
+    <span class="count-badge" id="countBadge">0 नोंदी</span>
+  </div>
+
+  <!-- Entries List -->
+  <div id="entriesList"></div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+const STORAGE_KEY = 'marathi_daily_diary_clean_v1';
+
+// GitHub वर अपलोड करण्यासाठी पूर्णपणे स्वच्छ (रिकामी) यादी
+const DEFAULT_ENTRIES = [];
+
+let entries = loadEntries();
+
+function loadEntries() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) { console.error(e); }
+  return JSON.parse(JSON.stringify(DEFAULT_ENTRIES));
+}
+
+function persist() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+}
+
+function showToast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
+
+function setTodayDate() {
+  const today = new Date();
+  const y = today.getFullYear();
+  const m = String(today.getMonth() + 1).padStart(2, '0');
+  const d = String(today.getDate()).padStart(2, '0');
+  document.getElementById('entryDate').value = `${y}-${m}-${d}`;
+}
+
+function formatMarathiDate(isoDate) {
+  if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+  const [y, m, d] = isoDate.split('-');
+  const months = ['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
+  const days = ['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
+  const obj = new Date(Number(y), Number(m) - 1, Number(d));
+  const dd = String(d).padStart(2, '0');
+  const mm = String(m).padStart(2, '0');
+  return `${dd}/${mm}/${y} — ${parseInt(d,10)} ${months[parseInt(m,10)-1]} (${days[obj.getDay()]})`;
+}
+
+function escapeHtml(text) {
+  const div = document.createElement('div');
+  div.textContent = text || '';
+  return div.innerHTML;
+}
+
+function saveEntry() {
+  const date = document.getElementById('entryDate').value;
+  const note = document.getElementById('todayNote').value.trim();
+  const plan = document.getElementById('tomorrowPlan').value.trim();
+  const editId = document.getElementById('editId').value;
+
+  if (!date) { alert('कृपया तारीख निवडा.'); return; }
+  if (!note && !plan) { alert('कृपया तपशील किंवा उद्याचे नियोजन लिहा.'); return; }
+
+  if (editId) {
+    const idx = entries.findIndex(e => e.id === editId);
+    if (idx !== -1) {
+      entries[idx] = { ...entries[idx], date, note, plan };
+    }
+    showToast('नोंद अपडेट झाली!');
+  } else {
+    entries.push({ id: 'd_' + Date.now(), date, note, plan });
+    showToast('नवीन नोंद सेव्ह झाली!');
+  }
+
+  entries.sort((a, b) => b.date.localeCompare(a.date));
+  persist();
+  resetForm();
+  renderEntries();
+}
+
+function editEntry(id) {
+  const e = entries.find(item => item.id === id);
+  if (!e) return;
+  document.getElementById('editId').value = e.id;
+  document.getElementById('entryDate').value = e.date;
+  document.getElementById('todayNote').value = e.note || '';
+  document.getElementById('tomorrowPlan').value = e.plan || '';
+  document.getElementById('formHeading').textContent = '✏️ नोंद संपादित करा (Edit Mode)';
+  document.getElementById('saveBtn').textContent = '✅ बदल सेव्ह करा';
+  document.getElementById('cancelEditBtn').style.display = 'inline-flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function deleteEntry(id) {
+  if (!confirm('ही नोंद काढून टाकायची आहे का?')) return;
+  entries = entries.filter(e => e.id !== id);
+  persist();
+  renderEntries();
+  showToast('नोंद डिलीट केली.');
+}
+
+function resetForm() {
+  document.getElementById('editId').value = '';
+  document.getElementById('todayNote').value = '';
+  document.getElementById('tomorrowPlan').value = '';
+  document.getElementById('formHeading').textContent = '➕ नवीन दैनंदिनी नोंद करा';
+  document.getElementById('saveBtn').textContent = '💾 नोंद सेव्ह करा';
+  document.getElementById('cancelEditBtn').style.display = 'none';
+  setTodayDate();
+}
+
+function renderEntries() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
+  const filtered = sorted.filter(e => {
+    if (!q) return true;
+    return (e.date || '').includes(q) ||
+           formatMarathiDate(e.date).toLowerCase().includes(q) ||
+           (e.note || '').toLowerCase().includes(q) ||
+           (e.plan || '').toLowerCase().includes(q);
+  });
+
+  document.getElementById('countBadge').textContent = `${filtered.length} नोंदी`;
+  const container = document.getElementById('entriesList');
+
+  if (filtered.length === 0) {
+    container.innerHTML = '<div class="card" style="text-align:center;color:#64748b;padding:30px;">अजून कोणतीही नोंद नाही. नवीन नोंद करा किंवा JSON बॅकअप रिस्टोअर करा.</div>';
+    return;
+  }
+
+  container.innerHTML = filtered.map(e => `
+    <div class="entry-card" id="card-${e.id}">
+      <div class="entry-header">
+        <div class="entry-date">📅 ${formatMarathiDate(e.date)}</div>
+        <div class="entry-actions no-print">
+          <button class="btn-secondary btn-sm" onclick="printSingle('${e.id}')" title="ही नोंद प्रिंट करा">🖨️</button>
+          <button class="btn-secondary btn-sm" onclick="editEntry('${e.id}')" title="संपादित करा">✏️</button>
+          <button class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')" title="काढून टाका">🗑️</button>
+        </div>
+      </div>
+      ${e.note ? `
+        <div class="section-title">तपशील</div>
+        <div class="section-content">${escapeHtml(e.note)}</div>
+      ` : ''}
+      ${e.plan ? `
+        <div class="plan-box">
+          <div class="section-title">उद्याचे नियोजन</div>
+          <div class="section-content">${escapeHtml(e.plan)}</div>
+        </div>
+      ` : ''}
+    </div>
+  `).join('');
+}
+
+function printAll() {
+  document.body.classList.remove('printing-single');
+  document.querySelectorAll('.entry-card').forEach(c => c.classList.remove('print-target'));
+  window.print();
+}
+
+function printSingle(id) {
+  document.body.classList.add('printing-single');
+  document.querySelectorAll('.entry-card').forEach(c => c.classList.remove('print-target'));
+  const card = document.getElementById('card-' + id);
+  if (card) card.classList.add('print-target');
+  window.print();
+  setTimeout(() => {
+    document.body.classList.remove('printing-single');
+    if (card) card.classList.remove('print-target');
+  }, 500);
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Daily_Diary_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  showToast('बॅकअप डाउनलोड झाला!');
+}
+
+function importJSON(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!Array.isArray(imported)) throw new Error('Invalid');
+      const existing = new Set(entries.map(x => x.id));
+      let added = 0;
+      imported.forEach(item => {
+        if (item.date && !existing.has(item.id)) {
+          entries.push({ id: item.id || ('d_' + Date.now() + Math.random()), date: item.date, note: item.note || '', plan: item.plan || '' });
+          added++;
+        }
+      });
+      entries.sort((a, b) => b.date.localeCompare(a.date));
+      persist();
+      renderEntries();
+      showToast(`${added} नवीन नोंदी रिस्टोअर झाल्या!`);
+    } catch (err) {
+      alert('चुकीची JSON फाईल.');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  let csv = '\uFEFFDate,तपशील,उद्याचे नियोजन\n';
+  [...entries].sort((a, b) => a.date.localeCompare(b.date)).forEach(e => {
+    const n = (e.note || '').replace(/"/g, '""');
+    const p = (e.plan || '').replace(/"/g, '""');
+    csv += `${e.date},"${n}","${p}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Daily_Diary_Entries.csv';
+  a.click();
+}
+
+setTodayDate();
+renderEntries();
+</script>
+</body>
+</html>

@@ -1,0 +1,905 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Milk Sheet Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #090e17;
+      --panel: #111827;
+      --panel-2: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #374151;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 12px; line-height: 1.5; }
+    .container { max-width: 1280px; margin: 0 auto; }
+
+    /* Header */
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: linear-gradient(135deg, #0c4a6e, #0369a1); border: 1px solid #0284c7;
+      padding: 16px 20px; border-radius: 16px; margin-bottom: 16px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    }
+    header h1 { font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Buttons */
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: #2d3748; }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.success:hover { background: #166534; }
+    button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    button.danger:hover { background: #7f1d1d; }
+    button.sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 8px; }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px; margin-bottom: 16px;
+    }
+    .kpi-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-value { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
+    .kpi-value.green { color: #4ade80; }
+    .kpi-value.red { color: #f87171; }
+    .kpi-value.amber { color: #fbbf24; }
+
+    /* Card */
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px; margin-bottom: 16px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
+    }
+    .card-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .filters-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    /* Forms */
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+      align-items: end;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    input, select {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 10px; font-size: 0.86rem; width: 100%;
+    }
+    input[type="file"] { padding: 6px 8px; font-size: 0.78rem; cursor: pointer; }
+    input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
+
+    /* File Preview inside form */
+    .preview-box {
+      display: flex; align-items: center; gap: 8px; margin-top: 4px;
+      background: var(--panel-2); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border);
+    }
+    .preview-box img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--accent); }
+    .preview-box span { font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; max-height: 620px; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    thead th {
+      position: sticky; top: 0; z-index: 10;
+      background: #172033; color: #bae6fd; font-weight: 700;
+      padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
+    }
+    tbody td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; vertical-align: middle; }
+    tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
+    tbody tr.zero-row td { color: #fca5a5; background: rgba(239, 68, 68, 0.06); }
+    tbody tr.paid-row td { background: rgba(34, 197, 94, 0.09); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .amt-orange { color: #fb923c; font-weight: 600; }
+    .amt-green { color: #4ade80; font-weight: 700; }
+    .amt-red { color: #f87171; font-weight: 700; }
+
+    /* Screenshot thumbnail in table */
+    .thumb-wrap { display: inline-flex; align-items: center; gap: 6px; }
+    .receipt-thumb {
+      width: 34px; height: 34px; object-fit: cover; border-radius: 6px;
+      border: 1px solid var(--accent); cursor: pointer; transition: transform 0.15s;
+    }
+    .receipt-thumb:hover { transform: scale(1.12); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+      backdrop-filter: blur(3px);
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      width: 100%; max-width: 520px; padding: 20px; max-height: 92vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    /* Lightbox */
+    #lightboxImg { max-width: 100%; max-height: 75vh; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 0 auto; }
+
+    @media (max-width: 640px) {
+      header { padding: 14px; }
+      .top-actions button { padding: 7px 10px; font-size: 0.78rem; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .form-grid { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media print {
+      .top-actions, .no-print, .modal-backdrop { display: none !important; }
+      body { background: #fff; color: #000; padding: 0; }
+      .card, .kpi-card { border: 1px solid #ccc; background: #fff; color: #000; }
+      thead th { background: #eee; color: #000; position: static; }
+      .table-wrap { max-height: none; overflow: visible; border: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🥛 Daily Milk Sheet</h1>
+    </div>
+    <div class="top-actions no-print">
+      <button class="primary" onclick="openSupplierModal()">🥛 Suppliers</button>
+      <button class="success" onclick="exportExcel()">📥 Excel</button>
+      <button class="primary" onclick="exportJSON()">💾 Backup</button>
+      <button onclick="document.getElementById('restoreInput').click()">♻️ Restore</button>
+      <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+      <button onclick="shareWhatsApp()">📲 WhatsApp</button>
+      <button onclick="window.print()">🖨️ Print</button>
+    </div>
+  </header>
+
+  <div id="kpiGrid" class="kpi-grid"></div>
+
+  <!-- Add Entry Form -->
+  <div class="card no-print">
+    <div class="card-header">
+      <span class="card-title">➕ Add Daily Milk / Payment Entry</span>
+    </div>
+    <form class="form-grid" onsubmit="addEntry(event)">
+      <div class="field">
+        <label>Supplier</label>
+        <select id="inSupplier" onchange="onInSupplierChange()" required></select>
+      </div>
+      <div class="field">
+        <label>Date</label>
+        <input type="date" id="inDate" required />
+      </div>
+      <div class="field">
+        <label>Milk Taken (L)</label>
+        <input type="number" step="0.25" min="0" id="inLiters" required value="1.0" />
+      </div>
+      <div class="field">
+        <label>Rate (₹/L)</label>
+        <input type="number" step="0.5" min="0" id="inRate" required value="80" />
+      </div>
+      <div class="field">
+        <label>Paid Amount (₹)</label>
+        <input type="number" step="0.01" min="0" id="inPaid" value="0" />
+      </div>
+      <div class="field">
+        <label>Paid Date</label>
+        <input type="date" id="inPaidDate" />
+      </div>
+      <div class="field" style="grid-column: span 2;">
+        <label>PhonePe Screenshot / Receipt (Auto-compressed)</label>
+        <input type="file" id="inImageFile" accept="image/*" onchange="handleFileSelect(event, 'add')" />
+        <div id="addPreviewWrap" class="preview-box" style="display:none;">
+          <img id="addPreviewImg" src="" alt="Preview" />
+          <span id="addPreviewName"></span>
+          <button type="button" class="sm danger" style="margin-left:auto;" onclick="clearSelectedImage('add')">✕</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>Receipt Note (Optional)</label>
+        <input type="text" id="inImageNote" placeholder="e.g. PhonePe UTR / Note" />
+      </div>
+      <div class="field">
+        <button type="submit" class="primary" style="width:100%; height:39px;">💾 Save Entry</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Table Card -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">📋 Daily Milk Ledger</span>
+      <div class="filters-row no-print">
+        <select id="supplierFilter" onchange="renderAll()" style="width:170px;">
+          <option value="ALL">All Suppliers</option>
+        </select>
+        <select id="monthFilter" onchange="renderAll()" style="width:140px;">
+          <option value="ALL">All Months</option>
+        </select>
+        <button class="sm" onclick="exportCSV()">📄 CSV</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date</th>
+            <th>Supplier</th>
+            <th class="num">Milk (L)</th>
+            <th class="num">Total (L)</th>
+            <th class="num">Amount</th>
+            <th class="num">Total Amt</th>
+            <th class="num">Due Amt</th>
+            <th class="num">Paid Amt</th>
+            <th>Paid Date</th>
+            <th>Screenshot / Note</th>
+            <th class="no-print">Action</th>
+          </tr>
+        </thead>
+        <tbody id="milkBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>✏️ Edit Milk Entry</h3>
+      <button class="sm" onclick="closeModal()">✕</button>
+    </div>
+    <form onsubmit="saveEdit(event)">
+      <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+        <div class="field"><label>Supplier</label><select id="ed_supplier" required></select></div>
+        <div class="field"><label>Date</label><input type="date" id="ed_date" required /></div>
+        <div class="field"><label>Milk Taken (L)</label><input type="number" step="0.25" min="0" id="ed_liters" required /></div>
+        <div class="field"><label>Rate (₹/L)</label><input type="number" step="0.5" min="0" id="ed_rate" required /></div>
+        <div class="field"><label>Paid Amount (₹)</label><input type="number" step="0.01" min="0" id="ed_paid" /></div>
+        <div class="field"><label>Paid Date</label><input type="date" id="ed_paidDate" /></div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>PhonePe Screenshot / Receipt</label>
+          <input type="file" id="ed_imageFile" accept="image/*" onchange="handleFileSelect(event, 'edit')" />
+          <div id="editPreviewWrap" class="preview-box" style="display:none;">
+            <img id="editPreviewImg" src="" alt="Preview" onclick="openLightbox(this.src, 'Receipt Preview')" style="cursor:pointer;" />
+            <span id="editPreviewName"></span>
+            <button type="button" class="sm danger" style="margin-left:auto;" onclick="clearSelectedImage('edit')">✕ Remove</button>
+          </div>
+        </div>
+        <div class="field" style="grid-column: 1 / -1;">
+          <label>Receipt Note</label>
+          <input type="text" id="ed_imageNote" placeholder="Optional note or UTR" />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Image Lightbox Modal -->
+<div id="lightboxModal" class="modal-backdrop" onclick="if(event.target===this) closeLightbox()">
+  <div class="modal" style="max-width:650px; text-align:center;">
+    <div class="modal-header">
+      <h3 id="lightboxTitle">🧾 Payment Screenshot</h3>
+      <button class="sm" onclick="closeLightbox()">✕</button>
+    </div>
+    <img id="lightboxImg" src="" alt="Payment Screenshot" />
+    <div class="modal-footer" style="justify-content:center;">
+      <a id="lightboxDownload" download="payment_receipt.jpg" style="text-decoration:none;">
+        <button type="button" class="primary">📥 Download Image</button>
+      </a>
+      <button type="button" onclick="closeLightbox()">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Manage Suppliers Modal -->
+<div id="supplierModal" class="modal-backdrop" onclick="if(event.target===this) closeSupplierModal()">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-header">
+      <h3>🥛 Manage Milk Suppliers</h3>
+      <button class="sm" onclick="closeSupplierModal()">✕</button>
+    </div>
+    <form onsubmit="saveSupplier(event)" style="background:var(--panel-2);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
+      <input type="hidden" id="sup_editId" />
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="field">
+          <label>Supplier Name *</label>
+          <input type="text" id="sup_name" required placeholder="e.g. Patil Dairy" />
+        </div>
+        <div class="field">
+          <label>Mobile (WhatsApp)</label>
+          <input type="tel" id="sup_mobile" placeholder="e.g. 9876543210" />
+        </div>
+        <div class="field">
+          <label>Default Rate (₹/L) *</label>
+          <input type="number" step="0.5" min="0" id="sup_rate" required value="80" />
+        </div>
+        <div class="field" style="flex-direction:row;gap:6px;align-items:flex-end;">
+          <button type="submit" class="primary" id="sup_saveBtn" style="flex:1;">+ Add</button>
+          <button type="button" id="sup_cancelBtn" style="display:none;" onclick="resetSupplierForm()">Cancel</button>
+        </div>
+      </div>
+    </form>
+    <div class="table-wrap" style="max-height:260px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Supplier Name</th>
+            <th>Mobile</th>
+            <th class="num">Rate (₹/L)</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="supplierListBody"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <button type="button" onclick="closeSupplierModal()">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'daily_milk_sheet_clean_v1';
+const SUPPLIERS_KEY = 'daily_milk_suppliers_clean_v1';
+
+// GitHub साठी स्वच्छ (Clean) डीफॉल्ट डेटा
+const DEFAULT_SUPPLIERS = [
+  { "id": "s_default", "name": "Default Supplier", "mobile": "", "rate": 80 }
+];
+
+const DEFAULT_ENTRIES = [];
+
+let suppliers = loadSuppliers();
+let entries = loadEntries();
+let editId = null;
+
+// Temporary state for uploaded screenshots
+let tempAddImage = "";
+let tempEditImage = "";
+
+function loadSuppliers() {
+  try {
+    const raw = localStorage.getItem(SUPPLIERS_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    }
+  } catch (e) { console.error(e); }
+  return JSON.parse(JSON.stringify(DEFAULT_SUPPLIERS));
+}
+
+function loadEntries() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
+        return parsed.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
+      }
+    }
+  } catch (e) { console.error(e); }
+  return JSON.parse(JSON.stringify(DEFAULT_ENTRIES));
+}
+
+function persist() {
+  try {
+    localStorage.setItem(SUPPLIERS_KEY, JSON.stringify(suppliers));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  } catch (e) {
+    alert('Storage full! Please export a JSON backup and delete old screenshots if needed.');
+    console.error(e);
+  }
+  renderAll();
+}
+
+// Image Compression Helper (max width 800px, JPEG 65% quality to fit localStorage)
+function handleFileSelect(event, mode) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      const MAX_W = 800;
+      let width = img.width;
+      let height = img.height;
+      if (width > MAX_W) {
+        height = Math.round((height * MAX_W) / width);
+        width = MAX_W;
+      }
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, width, height);
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
+
+      if (mode === 'add') {
+        tempAddImage = dataUrl;
+        document.getElementById('addPreviewImg').src = dataUrl;
+        document.getElementById('addPreviewName').textContent = file.name;
+        document.getElementById('addPreviewWrap').style.display = 'flex';
+      } else {
+        tempEditImage = dataUrl;
+        document.getElementById('editPreviewImg').src = dataUrl;
+        document.getElementById('editPreviewName').textContent = file.name;
+        document.getElementById('editPreviewWrap').style.display = 'flex';
+      }
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function clearSelectedImage(mode) {
+  if (mode === 'add') {
+    tempAddImage = "";
+    document.getElementById('inImageFile').value = "";
+    document.getElementById('addPreviewWrap').style.display = 'none';
+  } else {
+    tempEditImage = "";
+    document.getElementById('ed_imageFile').value = "";
+    document.getElementById('editPreviewWrap').style.display = 'none';
+  }
+}
+
+function openLightbox(src, title) {
+  document.getElementById('lightboxImg').src = src;
+  document.getElementById('lightboxDownload').href = src;
+  document.getElementById('lightboxTitle').textContent = title || '🧾 Payment Screenshot';
+  document.getElementById('lightboxModal').classList.add('open');
+}
+
+function closeLightbox() {
+  document.getElementById('lightboxModal').classList.remove('open');
+}
+
+function getSupplierName(supId) {
+  const s = suppliers.find(x => x.id === supId);
+  return s ? s.name : (suppliers[0] ? suppliers[0].name : 'Default');
+}
+
+function fmtINR(v) {
+  return '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtDateIN(iso) {
+  if (!iso || !iso.includes('-')) return iso || '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function populateSupplierDropdowns() {
+  const inSel = document.getElementById('inSupplier');
+  const edSel = document.getElementById('ed_supplier');
+  const filterSel = document.getElementById('supplierFilter');
+
+  const prevIn = inSel.value;
+  const prevFilter = filterSel.value;
+
+  const opts = suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (₹${s.rate}/L)</option>`).join('');
+  inSel.innerHTML = opts;
+  if (edSel) edSel.innerHTML = opts;
+
+  filterSel.innerHTML = `<option value="ALL">All Suppliers</option>` + suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+
+  if (prevIn && suppliers.some(s => s.id === prevIn)) inSel.value = prevIn;
+  if (prevFilter && (prevFilter === 'ALL' || suppliers.some(s => s.id === prevFilter))) filterSel.value = prevFilter;
+}
+
+function onInSupplierChange() {
+  const supId = document.getElementById('inSupplier').value;
+  const sup = suppliers.find(s => s.id === supId);
+  if (sup) document.getElementById('inRate').value = sup.rate;
+}
+
+function openSupplierModal() {
+  renderSupplierList();
+  resetSupplierForm();
+  document.getElementById('supplierModal').classList.add('open');
+}
+
+function closeSupplierModal() {
+  document.getElementById('supplierModal').classList.remove('open');
+}
+
+function resetSupplierForm() {
+  document.getElementById('sup_editId').value = '';
+  document.getElementById('sup_name').value = '';
+  document.getElementById('sup_mobile').value = '';
+  document.getElementById('sup_rate').value = '80';
+  document.getElementById('sup_saveBtn').textContent = '+ Add';
+  document.getElementById('sup_cancelBtn').style.display = 'none';
+}
+
+function saveSupplier(e) {
+  e.preventDefault();
+  const id = document.getElementById('sup_editId').value;
+  const name = document.getElementById('sup_name').value.trim();
+  const mobile = document.getElementById('sup_mobile').value.trim();
+  const rate = Number(document.getElementById('sup_rate').value) || 0;
+  if (!name) return;
+
+  if (id) {
+    const s = suppliers.find(x => x.id === id);
+    if (s) { s.name = name; s.mobile = mobile; s.rate = rate; }
+  } else {
+    suppliers.push({ id: 's_' + Date.now(), name, mobile, rate });
+  }
+  resetSupplierForm();
+  renderSupplierList();
+  persist();
+}
+
+function editSupplier(id) {
+  const s = suppliers.find(x => x.id === id);
+  if (!s) return;
+  document.getElementById('sup_editId').value = s.id;
+  document.getElementById('sup_name').value = s.name;
+  document.getElementById('sup_mobile').value = s.mobile || '';
+  document.getElementById('sup_rate').value = s.rate;
+  document.getElementById('sup_saveBtn').textContent = 'Update';
+  document.getElementById('sup_cancelBtn').style.display = 'inline-flex';
+}
+
+function deleteSupplier(id) {
+  if (suppliers.length <= 1) { alert('At least one supplier must remain.'); return; }
+  const count = entries.filter(e => e.supplierId === id).length;
+  if (count > 0) { alert(`This supplier has ${count} entries. Edit or delete those entries first.`); return; }
+  if (!confirm('Delete this supplier?')) return;
+  suppliers = suppliers.filter(s => s.id !== id);
+  renderSupplierList();
+  persist();
+}
+
+function renderSupplierList() {
+  document.getElementById('supplierListBody').innerHTML = suppliers.map(s => `
+    <tr>
+      <td><strong>${esc(s.name)}</strong></td>
+      <td>${esc(s.mobile || '—')}</td>
+      <td class="num">₹${Number(s.rate).toFixed(2)}</td>
+      <td>
+        <button type="button" class="sm" onclick="editSupplier('${s.id}')">✏️</button>
+        <button type="button" class="sm danger" onclick="deleteSupplier('${s.id}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function computeRows(subset) {
+  const sorted = [...subset].sort((a, b) => a.date.localeCompare(b.date));
+  let cumLiters = 0, cumAmount = 0, cumPaid = 0;
+
+  return sorted.map(e => {
+    const liters = Number(e.liters) || 0;
+    const rate = Number(e.rate) || 80;
+    const amt = liters * rate;
+    const paid = Number(e.paidAmount) || 0;
+
+    cumLiters += liters;
+    cumAmount += amt;
+    cumPaid += paid;
+    const due = cumAmount - cumPaid;
+
+    return { ...e, liters, rate, amt, cumLiters, cumAmount, paid, due };
+  });
+}
+
+function populateMonthFilter(rows) {
+  const sel = document.getElementById('monthFilter');
+  const prev = sel.value;
+  const months = Array.from(new Set(rows.map(r => (r.date || '').slice(0, 7)))).filter(Boolean).sort();
+  sel.innerHTML = `<option value="ALL">All Months</option>` + months.map(m => `<option value="${m}">${m}</option>`).join('');
+  if (prev && (prev === 'ALL' || months.includes(prev))) sel.value = prev;
+}
+
+function renderAll() {
+  populateSupplierDropdowns();
+  const supFilterVal = document.getElementById('supplierFilter').value;
+  const supFiltered = supFilterVal === 'ALL' ? entries : entries.filter(e => e.supplierId === supFilterVal);
+  const rows = computeRows(supFiltered);
+  populateMonthFilter(rows);
+
+  const monthFilterVal = document.getElementById('monthFilter').value;
+  const visible = monthFilterVal === 'ALL' ? rows : rows.filter(r => r.date.startsWith(monthFilterVal));
+
+  const totalL = rows.length ? rows[rows.length - 1].cumLiters : 0;
+  const totalAmt = rows.length ? rows[rows.length - 1].cumAmount : 0;
+  const totalPaid = rows.reduce((s, r) => s + r.paid, 0);
+  const currentDue = totalAmt - totalPaid;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Total Milk Taken</div>
+      <div class="kpi-value">${totalL.toFixed(1)} L</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Amount</div>
+      <div class="kpi-value amber">${fmtINR(totalAmt)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Paid</div>
+      <div class="kpi-value green">${fmtINR(totalPaid)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Current Due</div>
+      <div class="kpi-value ${currentDue > 0 ? 'red' : 'green'}">${fmtINR(currentDue)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Entries</div>
+      <div class="kpi-value">${rows.length} Days</div>
+    </div>
+  `;
+
+  document.getElementById('milkBody').innerHTML = visible.length === 0
+    ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No entries yet. Add your first entry or restore a JSON backup.</td></tr>`
+    : visible.map(r => {
+      const imgCell = r.imageData
+        ? `<div class="thumb-wrap">
+             <img src="${r.imageData}" class="receipt-thumb" alt="Receipt" onclick="openLightbox('${r.imageData}', 'Receipt - ${fmtDateIN(r.date)}')" title="Click to enlarge" />
+             <span style="font-size:0.74rem;color:var(--muted);">${esc(r.imageNote)}</span>
+           </div>`
+        : `<span style="font-size:0.75rem;color:var(--muted);">${esc(r.imageNote || '—')}</span>`;
+
+      return `
+        <tr class="${r.paid > 0 ? 'paid-row' : (r.liters === 0 ? 'zero-row' : '')}">
+          <td>${fmtDateIN(r.date)}</td>
+          <td>${esc(getSupplierName(r.supplierId))}</td>
+          <td class="num">${r.liters.toFixed(1)}</td>
+          <td class="num">${r.cumLiters.toFixed(1)}</td>
+          <td class="num">${fmtINR(r.amt)}</td>
+          <td class="num amt-orange">${fmtINR(r.cumAmount)}</td>
+          <td class="num amt-orange">${fmtINR(r.due)}</td>
+          <td class="num ${r.paid > 0 ? 'amt-green' : ''}">${r.paid > 0 ? fmtINR(r.paid) : '—'}</td>
+          <td>${r.paidDate ? fmtDateIN(r.paidDate) : '—'}</td>
+          <td>${imgCell}</td>
+          <td class="no-print">
+            <button class="sm" onclick="openEdit('${r.id}')" title="Edit">✏️</button>
+            <button class="sm danger" onclick="deleteEntry('${r.id}')" title="Delete">🗑️</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+}
+
+function addEntry(e) {
+  e.preventDefault();
+  const supplierId = document.getElementById('inSupplier').value || (suppliers[0] && suppliers[0].id);
+  const date = document.getElementById('inDate').value;
+  const liters = Number(document.getElementById('inLiters').value) || 0;
+  const rate = Number(document.getElementById('inRate').value) || 80;
+  const paidAmount = Number(document.getElementById('inPaid').value) || 0;
+  const paidDate = document.getElementById('inPaidDate').value || (paidAmount > 0 ? date : '');
+  const imageNote = document.getElementById('inImageNote').value.trim();
+
+  entries.push({
+    id: 'm_' + Date.now(),
+    supplierId,
+    date,
+    liters,
+    rate,
+    paidAmount,
+    paidDate,
+    imageNote,
+    imageData: tempAddImage
+  });
+
+  e.target.reset();
+  clearSelectedImage('add');
+  document.getElementById('inSupplier').value = supplierId;
+  document.getElementById('inDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('inLiters').value = '1.0';
+  document.getElementById('inRate').value = String(rate);
+  document.getElementById('inPaid').value = '0';
+  persist();
+}
+
+function openEdit(id) {
+  const item = entries.find(x => x.id === id);
+  if (!item) return;
+  editId = id;
+  populateSupplierDropdowns();
+  document.getElementById('ed_supplier').value = item.supplierId || (suppliers[0] && suppliers[0].id);
+  document.getElementById('ed_date').value = item.date;
+  document.getElementById('ed_liters').value = item.liters;
+  document.getElementById('ed_rate').value = item.rate || 80;
+  document.getElementById('ed_paid').value = item.paidAmount || 0;
+  document.getElementById('ed_paidDate').value = item.paidDate || '';
+  document.getElementById('ed_imageNote').value = item.imageNote || '';
+
+  tempEditImage = item.imageData || '';
+  document.getElementById('ed_imageFile').value = '';
+  if (tempEditImage) {
+    document.getElementById('editPreviewImg').src = tempEditImage;
+    document.getElementById('editPreviewName').textContent = 'Saved Screenshot';
+    document.getElementById('editPreviewWrap').style.display = 'flex';
+  } else {
+    document.getElementById('editPreviewWrap').style.display = 'none';
+  }
+
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('open');
+  editId = null;
+}
+
+function saveEdit(e) {
+  e.preventDefault();
+  const item = entries.find(x => x.id === editId);
+  if (item) {
+    item.supplierId = document.getElementById('ed_supplier').value;
+    item.date = document.getElementById('ed_date').value;
+    item.liters = Number(document.getElementById('ed_liters').value) || 0;
+    item.rate = Number(document.getElementById('ed_rate').value) || 80;
+    item.paidAmount = Number(document.getElementById('ed_paid').value) || 0;
+    item.paidDate = document.getElementById('ed_paidDate').value || '';
+    item.imageNote = document.getElementById('ed_imageNote').value.trim();
+    item.imageData = tempEditImage;
+  }
+  closeModal();
+  persist();
+}
+
+function deleteEntry(id) {
+  if (!confirm('Delete this entry?')) return;
+  entries = entries.filter(x => x.id !== id);
+  persist();
+}
+
+function shareWhatsApp() {
+  const supFilterVal = document.getElementById('supplierFilter').value;
+  const monthFilterVal = document.getElementById('monthFilter').value;
+  const supFiltered = supFilterVal === 'ALL' ? entries : entries.filter(e => e.supplierId === supFilterVal);
+  const allRows = computeRows(supFiltered);
+  const monthRows = monthFilterVal === 'ALL' ? allRows : allRows.filter(r => (r.date || '').startsWith(monthFilterVal));
+
+  const supObj = supFilterVal !== 'ALL' ? suppliers.find(s => s.id === supFilterVal) : null;
+  const supLine = supObj ? `सप्लायर: *${supObj.name}*\n` : '';
+  const periodLabel = monthFilterVal === 'ALL' ? 'सर्व नोंदी' : monthFilterVal;
+
+  const monthLiters = monthRows.reduce((s, r) => s + r.liters, 0);
+  const monthAmount = monthRows.reduce((s, r) => s + r.amt, 0);
+  const monthPaid = monthRows.reduce((s, r) => s + r.paid, 0);
+  const monthDue = monthAmount - monthPaid;
+
+  const lastAll = allRows[allRows.length - 1];
+  const totalPaidAll = allRows.reduce((s, r) => s + r.paid, 0);
+  const overallDue = lastAll ? (lastAll.cumAmount - totalPaidAll) : 0;
+
+  const firstDate = monthRows[0] ? fmtDateIN(monthRows[0].date) : '-';
+  const lastDate = monthRows[monthRows.length - 1] ? fmtDateIN(monthRows[monthRows.length - 1].date) : '-';
+
+  const msg =
+    `*🥛 दूध हिशोब (${periodLabel})*\n` +
+    `${supLine}` +
+    `कालावधी: ${firstDate} – ${lastDate}\n` +
+    `एकूण दूध: *${monthLiters.toFixed(1)} L*\n` +
+    `एकूण रक्कम: *${fmtINR(monthAmount)}*\n` +
+    `जमा रक्कम: *${fmtINR(monthPaid)}*\n` +
+    `*महिन्याची बाकी: ${fmtINR(monthDue)}*\n` +
+    (monthFilterVal !== 'ALL' && lastAll ? `एकूण संचित बाकी (${fmtDateIN(lastAll.date)} पर्यंत): *${fmtINR(overallDue)}*` : '');
+
+  let phone = '';
+  if (supObj && supObj.mobile) {
+    phone = supObj.mobile.replace(/\D/g, '');
+    if (phone.length === 10) phone = '91' + phone;
+  }
+  const url = phone
+    ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+    : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+function exportJSON() {
+  const payload = { suppliers, entries };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Daily_Milk_Sheet_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJSON(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (Array.isArray(parsed)) {
+        const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
+        entries = parsed.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
+        persist();
+        alert('Backup restored!');
+      } else if (parsed && Array.isArray(parsed.entries)) {
+        if (Array.isArray(parsed.suppliers) && parsed.suppliers.length > 0) suppliers = parsed.suppliers;
+        const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
+        entries = parsed.entries.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
+        persist();
+        alert('Backup restored (suppliers & entries)!');
+      } else alert('Invalid JSON file.');
+    } catch { alert('Error reading file.'); }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exportCSV() {
+  const supFilterVal = document.getElementById('supplierFilter').value;
+  const supFiltered = supFilterVal === 'ALL' ? entries : entries.filter(e => e.supplierId === supFilterVal);
+  const rows = computeRows(supFiltered);
+  let csv = 'Date,Supplier,Milk_taken_L,Total_Milk_taken_L,Amount,Total_amount,Due_amount,Paid_amount,Date_of_amount_paid,Note\n';
+  rows.forEach(r => {
+    const sName = getSupplierName(r.supplierId).replace(/"/g, '""');
+    csv += `${fmtDateIN(r.date)},"${sName}",${r.liters.toFixed(1)},${r.cumLiters.toFixed(1)},${r.amt.toFixed(2)},${r.cumAmount.toFixed(2)},${r.due.toFixed(2)},${r.paid ? r.paid.toFixed(2) : ''},${r.paidDate ? fmtDateIN(r.paidDate) : ''},"${(r.imageNote || '').replace(/"/g,'""')}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Daily_Milk_Sheet.csv';
+  a.click();
+}
+
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { alert('Excel library failed to load.'); return; }
+  const rows = computeRows(entries);
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.json_to_sheet(rows.map(r => ({
+    Date: fmtDateIN(r.date),
+    Supplier: getSupplierName(r.supplierId),
+    'Milk taken (L)': r.liters,
+    'Total Milk taken (L)': r.cumLiters,
+    Amount: r.amt,
+    'Total amount': r.cumAmount,
+    'Due amount': r.due,
+    'Paid amount': r.paid || '',
+    'Date of amount paid': r.paidDate ? fmtDateIN(r.paidDate) : '',
+    Note: r.imageNote || '',
+    'Has Screenshot': r.imageData ? 'Yes' : 'No'
+  })));
+  const wsSup = XLSX.utils.json_to_sheet(suppliers.map(s => ({
+    Name: s.name,
+    Mobile: s.mobile || '',
+    'Rate (Rs/L)': s.rate
+  })));
+  XLSX.utils.book_append_sheet(wb, ws, 'Daily Milk sheet');
+  XLSX.utils.book_append_sheet(wb, wsSup, 'Suppliers');
+  XLSX.writeFile(wb, `Daily_Milk_Sheet_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+document.getElementById('inDate').value = new Date().toISOString().slice(0, 10);
+renderAll();
+</script>
+</body>
+</html>

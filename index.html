@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>माझे सर्व ट्रॅकर्स (Master Menu)</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --card: #192232;
+      --border: #263248;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+    .container {
+      width: 100%;
+      max-width: 720px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    header p {
+      font-size: 0.88rem;
+      color: var(--muted);
+    }
+    .menu-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+    }
+    .menu-card {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      padding: 16px;
+      border-radius: 14px;
+      text-decoration: none;
+      color: var(--text);
+      transition: all 0.18s ease;
+    }
+    .menu-card:hover {
+      border-color: var(--accent);
+      background: #1e2a3e;
+      transform: translateY(-2px);
+    }
+    .menu-card:active {
+      transform: scale(0.98);
+    }
+    .icon-box {
+      width: 48px;
+      height: 48px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.55rem;
+      flex-shrink: 0;
+    }
+    .title {
+      font-size: 1rem;
+      font-weight: 700;
+      margin-bottom: 3px;
+    }
+    .desc {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.35;
+    }
+    footer {
+      text-align: center;
+      margin-top: 20px;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📊 माझे सर्व ट्रॅकर्स</h1>
+      <p>उघडण्यासाठी खालीलपैकी कोणतेही ॲप निवडा</p>
+    </header>
+
+    <div class="menu-grid">
+      <!-- १. Income & Expense -->
+      <a href="income-expense.html" class="menu-card">
+        <div class="icon-box">💰</div>
+        <div>
+          <div class="title">Income & Expense</div>
+          <div class="desc">उत्पन्न, खर्च, बँक बॅलन्स, स्टेटमेंट आणि Google Sheets Sync</div>
+        </div>
+      </a>
+
+      <!-- २. Car Mileage Tracker -->
+      <a href="car-mileage.html" class="menu-card">
+        <div class="icon-box">🚗</div>
+        <div>
+          <div class="title">Car Mileage Tracker</div>
+          <div class="desc">गाडीचे किलोमीटर, इंधन, मायलेज आणि ट्रिप हिशोब</div>
+        </div>
+      </a>
+
+      <!-- ३. Daily Diary -->
+      <a href="daily-diary.html" class="menu-card">
+        <div class="icon-box">📔</div>
+        <div>
+          <div class="title">माझी दैनंदिनी (Daily Diary)</div>
+          <div class="desc">दैनंदिन नोंदी, उद्याचे नियोजन आणि PDF/प्रिंट</div>
+        </div>
+      </a>
+
+      <!-- ४. Milk Tracker -->
+      <a href="milk-tracker.html" class="menu-card">
+        <div class="icon-box">🥛</div>
+        <div>
+          <div class="title">Daily Milk Sheet</div>
+          <div class="desc">दूध हिशोब, पेमेंट स्क्रीनशॉट आणि WhatsApp बिल</div>
+        </div>
+      </a>
+
+      <!-- ५. School Bus Fee -->
+      <a href="school-bus.html" class="menu-card">
+        <div class="icon-box">🚌</div>
+        <div>
+          <div class="title">School Bus Fee</div>
+          <div class="desc">मुलांची मासिक बस फी, पावती आणि बाकी हिशोब</div>
+        </div>
+      </a>
+
+      <!-- ६. Tenants & Room Rent -->
+      <a href="tenants-tracker.html" class="menu-card">
+        <div class="icon-box">🏠</div>
+        <div>
+          <div class="title">Tenants & Room Rent</div>
+          <div class="desc">रूम रेंट, वीज मीटर रीडिंग आणि WhatsApp बिल</div>
+        </div>
+      </a>
+    </div>
+
+    <footer>
+      सर्व डेटा फक्त तुमच्या डिव्हाइसच्या ब्राउझरमध्ये (Offline) सुरक्षित राहतो.
+    </footer>
+  </div>
+</body>
+</html>

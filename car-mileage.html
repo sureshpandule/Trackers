@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Trip, Fuel & Odometer Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --border: #263248;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; line-height: 1.45; }
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      border: 1px solid #1d4ed8; padding: 18px; border-radius: 14px; margin-bottom: 14px;
+    }
+    .car-title h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: 0.3px; margin-bottom: 6px; }
+    .plate {
+      display: inline-flex; align-items: center; background: #ffffff; color: #0f172a;
+      border: 2px solid #0f172a; border-radius: 6px; padding: 3px 10px; font-weight: 800;
+      font-size: 0.95rem; letter-spacing: 1px;
+    }
+    .plate span {
+      background: #1d4ed8; color: #fff; font-size: 0.65rem; padding: 2px 4px;
+      border-radius: 3px; margin-right: 7px; font-weight: 700;
+    }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.84rem;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s; font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); background: #1e2a3e; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; }
+    button.primary:hover { background: #0369a1; }
+    button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    button.sm { padding: 4px 8px; font-size: 0.78rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 9px 14px; border-radius: 10px; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #061018; border-color: var(--accent); }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi-value { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+    .kpi-value.green { color: #4ade80; }
+    .kpi-value.amber { color: #fbbf24; }
+    .kpi-value.purple { color: #c4b5fd; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px; margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.78rem; color: var(--muted); }
+    input, select, textarea {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--panel-2); color: #bae6fd; font-weight: 600; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; display: inline-block; }
+    .badge-info { background: rgba(56,189,248,0.18); color: #7dd3fc; }
+    .badge-good { background: rgba(34,197,94,0.18); color: #86efac; }
+    .badge-warn { background: rgba(245,158,11,0.2); color: #fcd34d; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 520px; padding: 18px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    @media print {
+      .top-actions, .tabs, .no-print, .modal-backdrop { display: none !important; }
+      body { background: #fff; color: #000; padding: 0; }
+      .card, .kpi-card { border: 1px solid #ccc; background: #fff; color: #000; }
+      th { background: #eee; color: #000; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="car-title">
+      <h1 id="carModelTitle">🚗 MY CAR</h1>
+      <div class="plate"><span>IND</span> <b id="carRegTitle">XX00XX0000</b></div>
+    </div>
+    <div class="top-actions no-print">
+      <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
+      <button class="primary" onclick="exportJSON()">💾 JSON Backup</button>
+      <button onclick="document.getElementById('restoreInput').click()">♻️ Restore JSON</button>
+      <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+      <button onclick="window.print()">🖨️ Print</button>
+    </div>
+  </header>
+
+  <div class="tabs no-print">
+    <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="tab-btn" data-tab="fuel" onclick="switchTab('fuel')">Fuel & Odometer</button>
+    <button class="tab-btn" data-tab="trips" onclick="switchTab('trips')">Trip Details</button>
+    <button class="tab-btn" data-tab="monthly" onclick="switchTab('monthly')">Monthly Summary</button>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <section id="tab-dashboard" class="tab-content active">
+    <div id="kpiGrid" class="kpi-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Monthly Mileage (KMPL)</span></div>
+        <canvas id="mileageChart" height="190"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Monthly Fuel Cost (₹)</span></div>
+        <canvas id="costChart" height="190"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Recent Fuel & Odometer Refills</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th class="num">Odometer (KM)</th>
+              <th class="num">Fuel (L)</th>
+              <th class="num">Cost (₹)</th>
+              <th class="num">Mileage (KMPL)</th>
+              <th class="num">Avg KMPL</th>
+            </tr>
+          </thead>
+          <tbody id="dashFuelBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- FUEL & ODOMETER TAB -->
+  <section id="tab-fuel" class="tab-content">
+    <div class="card no-print">
+      <div class="card-header"><span class="card-title">+ Add Fuel Refill & Odometer Entry</span></div>
+      <form class="form-grid" onsubmit="addFuelEntry(event)">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="fuelDate" required />
+        </div>
+        <div class="field">
+          <label>Odometer (KM)</label>
+          <input type="number" step="0.1" id="fuelOdo" required placeholder="e.g. 50000" />
+        </div>
+        <div class="field">
+          <label>Fuel Liters (L)</label>
+          <input type="number" step="0.01" id="fuelLiters" required placeholder="e.g. 25" />
+        </div>
+        <div class="field">
+          <label>Total Cost (₹)</label>
+          <input type="number" step="0.01" id="fuelCost" required placeholder="e.g. 2500" />
+        </div>
+        <div class="field">
+          <label>Fuel Station / Note</label>
+          <input type="text" id="fuelNote" placeholder="Optional note" />
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button type="submit" class="primary">+ Save Refill</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Fuel & Odometer History</span>
+        <button class="sm no-print" onclick="exportFuelCSV()">📄 Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th class="num">Odometer (KM)</th>
+              <th class="num">Distance (KM)</th>
+              <th class="num">Fuel (L)</th>
+              <th class="num">Cost (₹)</th>
+              <th class="num">Mileage (KMPL)</th>
+              <th class="num">Cum. Fuel (L)</th>
+              <th class="num">Cum. Cost (₹)</th>
+              <th class="num">Avg KMPL</th>
+              <th>Note</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="fuelBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TRIP DETAILS TAB -->
+  <section id="tab-trips" class="tab-content">
+    <div class="card no-print">
+      <div class="card-header"><span class="card-title">+ Add Trip Details</span></div>
+      <form class="form-grid" onsubmit="addTrip(event)">
+        <div class="field">
+          <label>Trip Date</label>
+          <input type="date" id="tripDate" required />
+        </div>
+        <div class="field">
+          <label>From Location</label>
+          <input type="text" id="tripFrom" required placeholder="e.g. City A" />
+        </div>
+        <div class="field">
+          <label>To Location</label>
+          <input type="text" id="tripTo" required placeholder="e.g. City B" />
+        </div>
+        <div class="field">
+          <label>Start Odometer (KM)</label>
+          <input type="number" step="0.1" id="tripStartOdo" required placeholder="e.g. 50000" />
+        </div>
+        <div class="field">
+          <label>End Odometer (KM)</label>
+          <input type="number" step="0.1" id="tripEndOdo" required placeholder="e.g. 50120" />
+        </div>
+        <div class="field">
+          <label>Purpose / Driver Note</label>
+          <input type="text" id="tripNote" placeholder="e.g. Family trip / Duty" />
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button type="submit" class="primary">+ Save Trip</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Trip Log</span>
+        <span id="tripSummaryBadge" class="badge badge-info">0 Trips</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>From</th>
+              <th>To</th>
+              <th class="num">Start Odo</th>
+              <th class="num">End Odo</th>
+              <th class="num">Trip Distance (KM)</th>
+              <th>Purpose / Note</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="tripBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- MONTHLY SUMMARY TAB -->
+  <section id="tab-monthly" class="tab-content">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Monthly Summary (Auto-Calculated from Fuel & Odometer Entries)</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Year</th>
+              <th>Month</th>
+              <th class="num">Refills</th>
+              <th class="num">Total Fuel (L)</th>
+              <th class="num">Total Cost (₹)</th>
+              <th class="num">Distance (KM)</th>
+              <th class="num">Avg Mileage (KMPL)</th>
+              <th class="num">Avg Cost/L (₹)</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Edit Entry</h3>
+      <button class="sm" onclick="closeModal()">✕</button>
+    </div>
+    <form onsubmit="saveModalEdit(event)">
+      <div id="modalFields" class="form-grid"></div>
+      <div class="modal-footer">
+        <button type="button" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'car_tracker_clean_v1';
+
+const DEFAULT_DATA = {
+  car: {
+    model: 'MY CAR',
+    regNo: 'XX00XX0000'
+  },
+  fuelEntries: [],
+  trips: []
+};
+
+let state = loadState();
+let mileageChartInstance = null;
+let costChartInstance = null;
+let modalCtx = null;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.fuelEntries)) return parsed;
+    }
+  } catch (e) { console.error(e); }
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+}
+
+function fmtINR(v) {
+  return '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtDateIN(iso) {
+  if (!iso || !iso.includes('-')) return iso || '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+  renderAll();
+}
+
+function computeFuelMetrics() {
+  const sorted = [...state.fuelEntries].sort((a, b) => a.date.localeCompare(b.date) || a.odometer - b.odometer);
+  let cumFuel = 0;
+  let cumCost = 0;
+  let prevOdo = null;
+  let totalDistWithMileage = 0;
+  let fuelAfterFirst = 0;
+
+  const rows = sorted.map(e => {
+    const liters = Number(e.liters) || 0;
+    const cost = Number(e.cost) || 0;
+    const odo = Number(e.odometer) || 0;
+    cumFuel += liters;
+    cumCost += cost;
+
+    let dist = null;
+    let mileage = null;
+    let avgMileage = null;
+
+    if (prevOdo !== null && odo > prevOdo && liters > 0) {
+      dist = odo - prevOdo;
+      mileage = dist / liters;
+      totalDistWithMileage += dist;
+      fuelAfterFirst += liters;
+      avgMileage = totalDistWithMileage / fuelAfterFirst;
+    }
+
+    prevOdo = odo;
+    return {
+      ...e,
+      dist,
+      mileage,
+      cumFuel,
+      cumCost,
+      avgMileage
+    };
+  });
+
+  const monthsMap = {};
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+  rows.forEach(r => {
+    const [y, m] = (r.date || '2026-01').split('-');
+    const key = `${y}-${m}`;
+    if (!monthsMap[key]) {
+      monthsMap[key] = {
+        key,
+        year: y,
+        month: monthNames[parseInt(m, 10) - 1] || m,
+        refills: 0,
+        totalFuel: 0,
+        totalCost: 0,
+        distance: 0,
+        fuelForMileage: 0
+      };
+    }
+    monthsMap[key].refills += 1;
+    monthsMap[key].totalFuel += Number(r.liters) || 0;
+    monthsMap[key].totalCost += Number(r.cost) || 0;
+    if (r.dist !== null && r.dist > 0) {
+      monthsMap[key].distance += r.dist;
+      monthsMap[key].fuelForMileage += Number(r.liters) || 0;
+    }
+  });
+
+  const monthlySummary = Object.values(monthsMap).sort((a, b) => a.key.localeCompare(b.key)).map(ms => ({
+    ...ms,
+    avgMileage: ms.fuelForMileage > 0 ? ms.distance / ms.fuelForMileage : 0,
+    avgCostPerL: ms.totalFuel > 0 ? ms.totalCost / ms.totalFuel : 0
+  }));
+
+  const latestOdo = rows.length ? rows[rows.length - 1].odometer : 0;
+  const totalFuel = cumFuel;
+  const totalCost = cumCost;
+  const totalDistance = totalDistWithMileage;
+  const overallAvgMileage = fuelAfterFirst > 0 ? totalDistWithMileage / fuelAfterFirst : 0;
+
+  return { rows, monthlySummary, latestOdo, totalFuel, totalCost, totalDistance, overallAvgMileage };
+}
+
+function renderAll() {
+  if (state.car) {
+    document.getElementById('carModelTitle').textContent = '🚗 ' + (state.car.model || 'MY CAR');
+    document.getElementById('carRegTitle').textContent = state.car.regNo || 'XX00XX0000';
+  }
+
+  const m = computeFuelMetrics();
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Latest Odometer</div>
+      <div class="kpi-value">${m.latestOdo.toLocaleString('en-IN')} km</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Overall Avg Mileage</div>
+      <div class="kpi-value green">${m.overallAvgMileage.toFixed(2)} KMPL</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Fuel Filled</div>
+      <div class="kpi-value">${m.totalFuel.toFixed(2)} L</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Fuel Cost</div>
+      <div class="kpi-value amber">${fmtINR(m.totalCost)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Tracked Distance</div>
+      <div class="kpi-value purple">${m.totalDistance.toLocaleString('en-IN')} km</div>
+    </div>
+  `;
+
+  document.getElementById('dashFuelBody').innerHTML = m.rows.length === 0
+    ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">No fuel entries yet. Add your first refill or restore a JSON backup.</td></tr>`
+    : [...m.rows].reverse().map(r => `
+      <tr>
+        <td>${fmtDateIN(r.date)}</td>
+        <td class="num"><strong>${r.odometer.toLocaleString('en-IN')}</strong></td>
+        <td class="num">${Number(r.liters).toFixed(2)}</td>
+        <td class="num">${fmtINR(r.cost)}</td>
+        <td class="num">${r.mileage !== null ? `<span class="badge badge-good">${r.mileage.toFixed(2)}</span>` : '<span class="badge badge-info">Initial</span>'}</td>
+        <td class="num">${r.avgMileage !== null ? r.avgMileage.toFixed(2) : '—'}</td>
+      </tr>
+    `).join('');
+
+  document.getElementById('fuelBody').innerHTML = m.rows.length === 0
+    ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:16px;">No fuel entries logged yet.</td></tr>`
+    : m.rows.map(r => `
+      <tr>
+        <td>${fmtDateIN(r.date)}</td>
+        <td class="num"><strong>${r.odometer.toLocaleString('en-IN')}</strong></td>
+        <td class="num">${r.dist !== null ? r.dist.toLocaleString('en-IN') : '—'}</td>
+        <td class="num">${Number(r.liters).toFixed(2)}</td>
+        <td class="num">${fmtINR(r.cost)}</td>
+        <td class="num">${r.mileage !== null ? r.mileage.toFixed(2) : 'Initial value'}</td>
+        <td class="num">${r.cumFuel.toFixed(2)}</td>
+        <td class="num">${fmtINR(r.cumCost)}</td>
+        <td class="num">${r.avgMileage !== null ? r.avgMileage.toFixed(2) : 'Initial value'}</td>
+        <td>${esc(r.note)}</td>
+        <td class="no-print">
+          <button class="sm" onclick="openEdit('fuel', '${r.id}')">✏️</button>
+          <button class="sm danger" onclick="deleteItem('fuel', '${r.id}')">🗑️</button>
+        </td>
+      </tr>
+    `).join('');
+
+  document.getElementById('monthlyBody').innerHTML = m.monthlySummary.length === 0
+    ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">No monthly summary available yet.</td></tr>`
+    : m.monthlySummary.map(ms => `
+      <tr>
+        <td>${ms.year}</td>
+        <td><strong>${ms.month}</strong></td>
+        <td class="num">${ms.refills}</td>
+        <td class="num">${ms.totalFuel.toFixed(2)}</td>
+        <td class="num">${fmtINR(ms.totalCost)}</td>
+        <td class="num">${ms.distance.toLocaleString('en-IN')}</td>
+        <td class="num"><span class="badge badge-good">${ms.avgMileage.toFixed(2)}</span></td>
+        <td class="num">${fmtINR(ms.avgCostPerL)}</td>
+      </tr>
+    `).join('');
+
+  const tripTotalDist = state.trips.reduce((s, t) => s + Math.max(0, (Number(t.endOdo) - Number(t.startOdo))), 0);
+  document.getElementById('tripSummaryBadge').textContent = `${state.trips.length} Trips • ${tripTotalDist.toLocaleString('en-IN')} km`;
+  document.getElementById('tripBody').innerHTML = state.trips.length === 0
+    ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">No trips logged yet. Use the form above to record trip details.</td></tr>`
+    : [...state.trips].sort((a, b) => b.date.localeCompare(a.date)).map(t => {
+        const dist = Math.max(0, (Number(t.endOdo) || 0) - (Number(t.startOdo) || 0));
+        return `
+          <tr>
+            <td>${fmtDateIN(t.date)}</td>
+            <td>${esc(t.from)}</td>
+            <td>${esc(t.to)}</td>
+            <td class="num">${Number(t.startOdo).toLocaleString('en-IN')}</td>
+            <td class="num">${Number(t.endOdo).toLocaleString('en-IN')}</td>
+            <td class="num"><strong>${dist.toLocaleString('en-IN')} km</strong></td>
+            <td>${esc(t.note)}</td>
+            <td class="no-print">
+              <button class="sm" onclick="openEdit('trip', '${t.id}')">✏️</button>
+              <button class="sm danger" onclick="deleteItem('trip', '${t.id}')">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+  renderCharts(m.monthlySummary);
+}
+
+function renderCharts(monthly) {
+  if (typeof Chart === 'undefined') return;
+  const labels = monthly.map(ms => `${ms.month.slice(0,3)} ${ms.year}`);
+
+  const ctx1 = document.getElementById('mileageChart').getContext('2d');
+  if (mileageChartInstance) mileageChartInstance.destroy();
+  mileageChartInstance = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Avg Mileage (KMPL)', data: monthly.map(ms => Number(ms.avgMileage.toFixed(2))), backgroundColor: '#22c55e' }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1' } }, y: { ticks: { color: '#cbd5e1' } } } }
+  });
+
+  const ctx2 = document.getElementById('costChart').getContext('2d');
+  if (costChartInstance) costChartInstance.destroy();
+  costChartInstance = new Chart(ctx2, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [{ label: 'Fuel Cost (₹)', data: monthly.map(ms => ms.totalCost), backgroundColor: '#38bdf8' }]
+    },
+    options: { responsive: true, plugins: { legend: { display: false } }, scales: { x: { ticks: { color: '#cbd5e1' } }, y: { ticks: { color: '#cbd5e1' } } } }
+  });
+}
+
+function addFuelEntry(e) {
+  e.preventDefault();
+  state.fuelEntries.push({
+    id: 'f-' + Date.now(),
+    date: document.getElementById('fuelDate').value,
+    odometer: Number(document.getElementById('fuelOdo').value) || 0,
+    liters: Number(document.getElementById('fuelLiters').value) || 0,
+    cost: Number(document.getElementById('fuelCost').value) || 0,
+    note: document.getElementById('fuelNote').value.trim()
+  });
+  e.target.reset();
+  document.getElementById('fuelDate').value = new Date().toISOString().slice(0, 10);
+  saveState();
+}
+
+function addTrip(e) {
+  e.preventDefault();
+  const startOdo = Number(document.getElementById('tripStartOdo').value) || 0;
+  const endOdo = Number(document.getElementById('tripEndOdo').value) || 0;
+  if (endOdo < startOdo) {
+    alert('End Odometer cannot be less than Start Odometer.');
+    return;
+  }
+  state.trips.push({
+    id: 't-' + Date.now(),
+    date: document.getElementById('tripDate').value,
+    from: document.getElementById('tripFrom').value.trim(),
+    to: document.getElementById('tripTo').value.trim(),
+    startOdo,
+    endOdo,
+    note: document.getElementById('tripNote').value.trim()
+  });
+  e.target.reset();
+  document.getElementById('tripDate').value = new Date().toISOString().slice(0, 10);
+  saveState();
+}
+
+function openEdit(kind, id) {
+  modalCtx = { kind, id };
+  const fields = document.getElementById('modalFields');
+  if (kind === 'fuel') {
+    const item = state.fuelEntries.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('modalTitle').textContent = 'Edit Fuel & Odometer Entry';
+    fields.innerHTML = `
+      <div class="field"><label>Date</label><input type="date" id="ed_date" value="${esc(item.date)}" required /></div>
+      <div class="field"><label>Odometer (KM)</label><input type="number" step="0.1" id="ed_odo" value="${item.odometer}" required /></div>
+      <div class="field"><label>Fuel Liters (L)</label><input type="number" step="0.01" id="ed_liters" value="${item.liters}" required /></div>
+      <div class="field"><label>Cost (₹)</label><input type="number" step="0.01" id="ed_cost" value="${item.cost}" required /></div>
+      <div class="field" style="grid-column:1/-1;"><label>Note</label><input type="text" id="ed_note" value="${esc(item.note)}" /></div>
+    `;
+  } else {
+    const item = state.trips.find(x => x.id === id);
+    if (!item) return;
+    document.getElementById('modalTitle').textContent = 'Edit Trip Details';
+    fields.innerHTML = `
+      <div class="field"><label>Date</label><input type="date" id="ed_date" value="${esc(item.date)}" required /></div>
+      <div class="field"><label>From</label><input type="text" id="ed_from" value="${esc(item.from)}" required /></div>
+      <div class="field"><label>To</label><input type="text" id="ed_to" value="${esc(item.to)}" required /></div>
+      <div class="field"><label>Start Odo</label><input type="number" step="0.1" id="ed_start" value="${item.startOdo}" required /></div>
+      <div class="field"><label>End Odo</label><input type="number" step="0.1" id="ed_end" value="${item.endOdo}" required /></div>
+      <div class="field"><label>Note</label><input type="text" id="ed_note" value="${esc(item.note)}" /></div>
+    `;
+  }
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('open');
+  modalCtx = null;
+}
+
+function saveModalEdit(e) {
+  e.preventDefault();
+  if (!modalCtx) return;
+  if (modalCtx.kind === 'fuel') {
+    const item = state.fuelEntries.find(x => x.id === modalCtx.id);
+    if (item) {
+      item.date = document.getElementById('ed_date').value;
+      item.odometer = Number(document.getElementById('ed_odo').value) || 0;
+      item.liters = Number(document.getElementById('ed_liters').value) || 0;
+      item.cost = Number(document.getElementById('ed_cost').value) || 0;
+      item.note = document.getElementById('ed_note').value.trim();
+    }
+  } else {
+    const item = state.trips.find(x => x.id === modalCtx.id);
+    if (item) {
+      item.date = document.getElementById('ed_date').value;
+      item.from = document.getElementById('ed_from').value.trim();
+      item.to = document.getElementById('ed_to').value.trim();
+      item.startOdo = Number(document.getElementById('ed_start').value) || 0;
+      item.endOdo = Number(document.getElementById('ed_end').value) || 0;
+      item.note = document.getElementById('ed_note').value.trim();
+    }
+  }
+  closeModal();
+  saveState();
+}
+
+function deleteItem(kind, id) {
+  if (!confirm('Delete this entry?')) return;
+  if (kind === 'fuel') state.fuelEntries = state.fuelEntries.filter(x => x.id !== id);
+  else state.trips = state.trips.filter(x => x.id !== id);
+  saveState();
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Car_Tracker_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJSON(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed && Array.isArray(parsed.fuelEntries)) {
+        state = { car: parsed.car || DEFAULT_DATA.car, fuelEntries: parsed.fuelEntries, trips: parsed.trips || [] };
+        saveState();
+        alert('Backup restored successfully!');
+      } else alert('Invalid JSON backup.');
+    } catch { alert('Error reading file.'); }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exportFuelCSV() {
+  const m = computeFuelMetrics();
+  let csv = 'Date,Odometer_KM,Distance_KM,Fuel_Liters,Cost_Rs,Mileage_KMPL,Cum_Fuel_L,Cum_Cost_Rs,Avg_Mileage_KMPL,Note\n';
+  m.rows.forEach(r => {
+    csv += `${r.date},${r.odometer},${r.dist ?? ''},${r.liters},${r.cost},${r.mileage ? r.mileage.toFixed(2) : ''},${r.cumFuel.toFixed(2)},${r.cumCost.toFixed(2)},${r.avgMileage ? r.avgMileage.toFixed(2) : ''},"${(r.note || '').replace(/"/g,'""')}"\n`;
+  });
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Car_Fuel_Odometer.csv';
+  a.click();
+}
+
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { alert('Excel library failed to load.'); return; }
+  const m = computeFuelMetrics();
+  const wb = XLSX.utils.book_new();
+  const wsFuel = XLSX.utils.json_to_sheet(m.rows.map(r => ({
+    Date: fmtDateIN(r.date), Odometer_KM: r.odometer, Distance_KM: r.dist ?? '',
+    Fuel_Liters: r.liters, Cost: r.cost, Mileage_KMPL: r.mileage ? Number(r.mileage.toFixed(2)) : 'Initial value',
+    Total_Fuel: r.cumFuel, Total_Cost: r.cumCost, Average_Mileage_KMPL: r.avgMileage ? Number(r.avgMileage.toFixed(2)) : 'Initial value',
+    Note: r.note || ''
+  })));
+  const wsMonthly = XLSX.utils.json_to_sheet(m.monthlySummary.map(ms => ({
+    Year: ms.year, Month: ms.month, Refills: ms.refills, Total_Fuel_L: ms.totalFuel,
+    Total_Cost: ms.totalCost, Distance_KM: ms.distance, Avg_Mileage_KMPL: Number(ms.avgMileage.toFixed(2)),
+    Avg_Cost_Per_L: Number(ms.avgCostPerL.toFixed(2))
+  })));
+  const wsTrips = XLSX.utils.json_to_sheet(state.trips.map(t => ({
+    Date: fmtDateIN(t.date), From: t.from, To: t.to, Start_Odo: t.startOdo, End_Odo: t.endOdo,
+    Distance_KM: Math.max(0, Number(t.endOdo) - Number(t.startOdo)), Note: t.note || ''
+  })));
+  XLSX.utils.book_append_sheet(wb, wsFuel, 'Fuel & Odometer');
+  XLSX.utils.book_append_sheet(wb, wsMonthly, 'Monthly Summary');
+  XLSX.utils.book_append_sheet(wb, wsTrips, 'Trip Details');
+  XLSX.writeFile(wb, `Car_Tracker_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('fuelDate').value = today;
+document.getElementById('tripDate').value = today;
+renderAll();
+</script>
+</body>
+</html>

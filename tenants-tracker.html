@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tenants & Room Rent Tracker</title>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --border: #263248;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --red: #ef4444;
+      --amber: #f59e0b;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; line-height: 1.45; }
+    .container { max-width: 1180px; margin: 0 auto; }
+
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+      background: linear-gradient(135deg, #064e3b, #047857); border: 1px solid #10b981;
+      padding: 18px; border-radius: 14px; margin-bottom: 14px;
+    }
+    header h1 { font-size: 1.3rem; font-weight: 800; }
+    header p { font-size: 0.84rem; color: #d1fae5; margin-top: 2px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #1e2a3e; }
+    button.primary { background: #059669; border-color: #10b981; color: #fff; }
+    button.primary:hover { background: #047857; }
+    button.blue { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    button.sm { padding: 4px 8px; font-size: 0.78rem; }
+
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .tab-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 9px 14px; border-radius: 10px; font-weight: 600;
+    }
+    .tab-btn.active { background: #10b981; color: #052e16; border-color: #10b981; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .kpi-label { font-size: 0.78rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi-value { font-size: 1.25rem; font-weight: 800; color: var(--accent); }
+    .kpi-value.green { color: #4ade80; }
+    .kpi-value.red { color: #f87171; }
+    .kpi-value.amber { color: #fbbf24; }
+
+    .rooms-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px; margin-bottom: 14px;
+    }
+    .room-card {
+      background: var(--panel); border: 1px solid var(--border); border-top: 4px solid #10b981;
+      border-radius: 12px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .room-card.vacant { border-top-color: #f59e0b; }
+    .room-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .room-no { font-size: 0.85rem; font-weight: 700; color: #a7f3d0; }
+    .tenant-name { font-size: 1.15rem; font-weight: 800; margin-bottom: 6px; }
+    .room-meta { font-size: 0.83rem; color: #cbd5e1; line-height: 1.6; }
+    .room-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; padding-top: 10px; border-top: 1px dashed var(--border); }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 15px; margin-bottom: 14px;
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.78rem; color: var(--muted); }
+    input, select, textarea {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: #10b981; }
+
+    .calc-box {
+      background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 10px; padding: 12px; margin-top: 12px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; gap: 12px; font-size: 0.88rem;
+    }
+    .calc-box strong { color: #6ee7b7; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; white-space: nowrap; }
+    th { background: var(--panel-2); color: #bae6fd; font-weight: 600; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+    .badge { padding: 2px 8px; border-radius: 999px; font-size: 0.74rem; font-weight: 600; display: inline-block; }
+    .badge-occ { background: rgba(34,197,94,0.2); color: #86efac; }
+    .badge-vac { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .badge-paid { background: rgba(34,197,94,0.2); color: #86efac; }
+    .badge-partial { background: rgba(245,158,11,0.2); color: #fcd34d; }
+    .badge-due { background: rgba(239,68,68,0.2); color: #fca5a5; }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 520px; padding: 18px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
+    .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+
+    @media print {
+      .top-actions, .tabs, .no-print, .modal-backdrop { display: none !important; }
+      body { background: #fff; color: #000; padding: 0; }
+      .card, .kpi-card, .room-card { border: 1px solid #ccc; background: #fff; color: #000; }
+      th { background: #eee; color: #000; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>🏠 Tenants & Room Rent Tracker</h1>
+      <p>Room Rent, Electricity Sub-Meter, Deposit & WhatsApp Receipt Manager</p>
+    </div>
+    <div class="top-actions no-print">
+      <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
+      <button class="blue" onclick="exportJSON()">💾 JSON Backup</button>
+      <button onclick="document.getElementById('restoreInput').click()">♻️ Restore JSON</button>
+      <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+      <button onclick="window.print()">🖨️ Print</button>
+    </div>
+  </header>
+
+  <div class="tabs no-print">
+    <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Overview & Rooms</button>
+    <button class="tab-btn" data-tab="billing" onclick="switchTab('billing')">Generate Bill</button>
+    <button class="tab-btn" data-tab="history" onclick="switchTab('history')">Bills & Payments</button>
+  </div>
+
+  <!-- OVERVIEW TAB -->
+  <section id="tab-overview" class="tab-content active">
+    <div id="kpiGrid" class="kpi-grid"></div>
+    <div class="card-header" style="border:none; margin-bottom:8px;">
+      <span class="card-title">Rooms / Tenants</span>
+      <button class="primary sm no-print" onclick="openRoomModal(null)">+ Add Room / Tenant</button>
+    </div>
+    <div id="roomsGrid" class="rooms-grid"></div>
+  </section>
+
+  <!-- GENERATE BILL TAB -->
+  <section id="tab-billing" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Create Monthly Rent & Electricity Bill</span>
+        <button type="button" class="sm blue no-print" onclick="newBillEntry()">+ New Entry</button>
+      </div>
+      <form onsubmit="saveBill(event)">
+        <div class="form-grid">
+          <div class="field">
+            <label>Select Room *</label>
+            <select id="b_room" onchange="onBillRoomChange()" required></select>
+          </div>
+          <div class="field">
+            <label>Billing Month *</label>
+            <input type="month" id="b_month" required />
+          </div>
+          <div class="field">
+            <label>Monthly Rent (₹) *</label>
+            <input type="number" step="1" min="0" id="b_rent" oninput="calcBillPreview()" required />
+          </div>
+          <div class="field">
+            <label>Electricity Rate (₹/unit) *</label>
+            <input type="number" step="0.5" min="0" id="b_rate" value="10" oninput="calcBillPreview()" required />
+          </div>
+          <div class="field">
+            <label>Previous Meter Reading *</label>
+            <input type="number" step="0.1" id="b_prev" oninput="calcBillPreview()" required />
+          </div>
+          <div class="field">
+            <label>Current Meter Reading *</label>
+            <input type="number" step="0.1" id="b_curr" oninput="calcBillPreview()" required />
+          </div>
+        </div>
+        <div class="calc-box">
+          <span>Units Used: <strong id="prevUnits">0.0</strong></span>
+          <span>Electricity Bill: <strong id="prevElec">₹0.00</strong></span>
+          <span>Base Rent: <strong id="prevRent">₹0.00</strong></span>
+          <span>Total Payable: <strong id="prevTotal" style="font-size:1.1rem;color:#38bdf8;">₹0.00</strong></span>
+        </div>
+        <div style="margin-top:12px;">
+          <button type="submit" class="primary">💾 Save Monthly Bill</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- BILLS & PAYMENTS HISTORY TAB -->
+  <section id="tab-history" class="tab-content">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Bills & Payments Ledger</span>
+        <div style="display:flex; gap:8px; align-items:center;" class="no-print">
+          <select id="filterRoom" onchange="renderHistory()" style="width:160px;">
+            <option value="ALL">All Rooms</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Month & Room</th>
+              <th>Tenant</th>
+              <th class="num">Units / Elec</th>
+              <th class="num">Rent</th>
+              <th class="num">Total</th>
+              <th class="num">Paid</th>
+              <th class="num">Balance</th>
+              <th>Status</th>
+              <th>Installments</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="billsBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ADD/EDIT ROOM & TENANT MODAL -->
+<div id="roomModal" class="modal-backdrop" onclick="if(event.target===this) closeRoomModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="roomModalTitle">Edit Room / Tenant</h3>
+      <button class="sm" onclick="closeRoomModal()">✕</button>
+    </div>
+    <form onsubmit="saveRoom(event)">
+      <input type="hidden" id="r_id" />
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="field"><label>Room Label *</label><input type="text" id="r_label" required placeholder="e.g. Room no. 1" /></div>
+        <div class="field"><label>Status</label>
+          <select id="r_status">
+            <option value="occupied">Occupied</option>
+            <option value="vacant">Vacant</option>
+          </select>
+        </div>
+        <div class="field"><label>Tenant Name</label><input type="text" id="r_tenant" placeholder="Full Name" /></div>
+        <div class="field"><label>Mobile (WhatsApp)</label><input type="tel" id="r_phone" placeholder="98XXXXXXXX" /></div>
+        <div class="field"><label>Monthly Rent (₹)</label><input type="number" id="r_rent" value="0" /></div>
+        <div class="field"><label>Deposit (₹)</label><input type="number" id="r_deposit" value="0" /></div>
+        <div class="field"><label>Last Meter Reading</label><input type="number" step="0.1" id="r_meter" value="0" /></div>
+        <div class="field"><label>Move-in Date</label><input type="date" id="r_checkIn" /></div>
+        <div class="field" style="grid-column:1/-1;"><label>Notes / Address / ID Ref</label><input type="text" id="r_notes" placeholder="Optional details" /></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="closeRoomModal()">Cancel</button>
+        <button type="submit" class="primary">Save</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- RECORD PAYMENT MODAL -->
+<div id="payModal" class="modal-backdrop" onclick="if(event.target===this) closePayModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="payModalTitle">Record Payment</h3>
+      <button class="sm" onclick="closePayModal()">✕</button>
+    </div>
+    <form onsubmit="savePayment(event)">
+      <input type="hidden" id="p_billId" />
+      <div id="payBillSummary" style="background:var(--panel-2);padding:10px;border-radius:8px;font-size:0.85rem;margin-bottom:12px;"></div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr;">
+        <div class="field"><label>Payment Date *</label><input type="date" id="p_date" required /></div>
+        <div class="field"><label>Amount Paid (₹) *</label><input type="number" step="0.01" min="0.01" id="p_amount" required /></div>
+        <div class="field" style="grid-column:1/-1;"><label>Mode / Note</label><input type="text" id="p_note" value="PhonePe" placeholder="PhonePe / Cash / UPI" /></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" onclick="closePayModal()">Cancel</button>
+        <button type="submit" class="primary">+ Save Payment</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'tenants_tracker_clean_v1';
+
+const DEFAULT_DATA = {
+  rooms: [],
+  bills: []
+};
+
+let state = loadState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.rooms)) return parsed;
+    }
+  } catch (e) { console.error(e); }
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+}
+
+function fmtINR(v) {
+  return '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function fmtDateIN(iso) {
+  if (!iso || !iso.includes('-')) return iso || '';
+  const [y, m, d] = iso.split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-content').forEach(s => s.classList.toggle('active', s.id === 'tab-' + name));
+  renderAll();
+}
+
+function getBillTotals(b) {
+  const paid = (b.payments || []).reduce((s, p) => s + (Number(p.amount) || 0), 0);
+  const balance = Math.max(0, (Number(b.total) || 0) - paid);
+  return { paid, balance };
+}
+
+function renderAll() {
+  const occCount = state.rooms.filter(r => r.status === 'occupied').length;
+  const totalBilled = state.bills.reduce((s, b) => s + (Number(b.total) || 0), 0);
+  const totalPaid = state.bills.reduce((s, b) => s + getBillTotals(b).paid, 0);
+  const totalDue = Math.max(0, totalBilled - totalPaid);
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Occupied Rooms</div>
+      <div class="kpi-value">${occCount} / ${state.rooms.length}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Billed</div>
+      <div class="kpi-value amber">${fmtINR(totalBilled)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Collected</div>
+      <div class="kpi-value green">${fmtINR(totalPaid)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Pending Due</div>
+      <div class="kpi-value ${totalDue > 0 ? 'red' : 'green'}">${fmtINR(totalDue)}</div>
+    </div>
+  `;
+
+  if (state.rooms.length === 0) {
+    document.getElementById('roomsGrid').innerHTML = `
+      <div class="card" style="grid-column:1/-1; text-align:center; padding:32px; color:var(--muted);">
+        <p style="font-size:1rem; margin-bottom:10px;">No rooms or tenants added yet.</p>
+        <button class="primary" onclick="openRoomModal(null)">+ Add Your First Room / Tenant</button>
+      </div>
+    `;
+  } else {
+    document.getElementById('roomsGrid').innerHTML = state.rooms.map(r => {
+      const isOcc = r.status === 'occupied';
+      const roomDue = state.bills.filter(b => b.roomId === r.id).reduce((s, b) => s + getBillTotals(b).balance, 0);
+      return `
+        <div class="room-card ${isOcc ? '' : 'vacant'}">
+          <div>
+            <div class="room-top">
+              <span class="room-no">${esc(r.label)}</span>
+              <span class="badge ${isOcc ? 'badge-occ' : 'badge-vac'}">${isOcc ? 'Occupied' : 'Vacant'}</span>
+            </div>
+            <div class="tenant-name">${esc(r.tenant || (isOcc ? 'Tenant' : 'Vacant'))}</div>
+            <div class="room-meta">
+              ${r.phone ? `📞 ${esc(r.phone)}<br/>` : ''}
+              Rent: <strong>${fmtINR(r.rent)}</strong> / month<br/>
+              Deposit: ${fmtINR(r.deposit || 0)}<br/>
+              Last Meter: <strong>${Number(r.lastMeter) || 0}</strong> units<br/>
+              ${r.checkIn ? `Move-in: ${fmtDateIN(r.checkIn)}<br/>` : ''}
+              Pending Due: <strong style="color:${roomDue > 0 ? '#f87171' : '#4ade80'}">${fmtINR(roomDue)}</strong>
+            </div>
+          </div>
+          <div class="room-actions no-print">
+            <button class="sm" onclick="openRoomModal('${r.id}')">✏️ Edit</button>
+            <button class="sm blue" onclick="quickBill('${r.id}')">🧾 New Bill</button>
+            ${r.phone ? `<button class="sm success" onclick="window.open('https://wa.me/91${esc(r.phone.replace(/\D/g,'').slice(-10))}', '_blank')">💬 WhatsApp</button>` : ''}
+            <button class="sm danger" onclick="deleteRoom('${r.id}')">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  const bRoom = document.getElementById('b_room');
+  const prevBRoom = bRoom.value;
+  bRoom.innerHTML = state.rooms.map(r => `<option value="${esc(r.id)}">${esc(r.label)} — ${esc(r.tenant || r.status)}</option>`).join('');
+  if (prevBRoom && state.rooms.some(r => r.id === prevBRoom)) bRoom.value = prevBRoom;
+
+  const fRoom = document.getElementById('filterRoom');
+  const prevFRoom = fRoom.value;
+  fRoom.innerHTML = `<option value="ALL">All Rooms</option>` + state.rooms.map(r => `<option value="${esc(r.id)}">${esc(r.label)}</option>`).join('');
+  if (prevFRoom && (prevFRoom === 'ALL' || state.rooms.some(r => r.id === prevFRoom))) fRoom.value = prevFRoom;
+
+  renderHistory();
+}
+
+function renderHistory() {
+  const filter = document.getElementById('filterRoom').value;
+  const list = [...state.bills]
+    .filter(b => filter === 'ALL' || b.roomId === filter)
+    .sort((a, b) => b.month.localeCompare(a.month) || b.id.localeCompare(a.id));
+
+  const tbody = document.getElementById('billsBody');
+  if (list.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">No bills generated yet. Go to "Generate Bill" tab to create a bill.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = list.map(b => {
+    const { paid, balance } = getBillTotals(b);
+    const badge = balance <= 0
+      ? '<span class="badge badge-paid">Paid</span>'
+      : (paid > 0 ? '<span class="badge badge-partial">Partial</span>' : '<span class="badge badge-due">Due</span>');
+    const paysHtml = (b.payments || []).length === 0
+      ? '<span style="color:var(--muted);font-size:0.78rem;">—</span>'
+      : b.payments.map((p, idx) => `<div style="font-size:0.76rem;">${fmtDateIN(p.date)}: <strong>${fmtINR(p.amount)}</strong> (${esc(p.note)}) <button class="sm danger" style="padding:0 5px;font-size:0.7rem;" onclick="deletePayment('${b.id}', ${idx})">×</button></div>`).join('');
+
+    return `
+      <tr>
+        <td><strong>${esc(b.month)}</strong><br/><span style="color:var(--muted);font-size:0.76rem;">${esc(b.roomLabel)}</span></td>
+        <td>${esc(b.tenant)}</td>
+        <td class="num">${Number(b.units).toFixed(1)} u<br/><span style="color:var(--muted);font-size:0.76rem;">${fmtINR(b.elecCost)}</span></td>
+        <td class="num">${fmtINR(b.rent)}</td>
+        <td class="num"><strong>${fmtINR(b.total)}</strong></td>
+        <td class="num" style="color:#4ade80;">${fmtINR(paid)}</td>
+        <td class="num" style="color:${balance > 0 ? '#f87171' : '#4ade80'};"><strong>${fmtINR(balance)}</strong></td>
+        <td>${badge}</td>
+        <td>${paysHtml}</td>
+        <td class="no-print" style="display:flex; gap:4px; flex-wrap:nowrap;">
+          ${balance > 0 ? `<button class="sm primary" onclick="openPayModal('${b.id}')">+ Pay</button>` : ''}
+          <button class="sm blue" title="Print this entry" onclick="printBill('${b.id}')">🖨️ Print</button>
+          <button class="sm success" onclick="shareBillWA('${b.id}')">📲 WA</button>
+          <button class="sm danger" onclick="deleteBill('${b.id}')">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function printBill(billId) {
+  const b = state.bills.find(x => x.id === billId);
+  if (!b) return;
+  const { paid, balance } = getBillTotals(b);
+  const room = state.rooms.find(r => r.id === b.roomId);
+  const statusText = balance <= 0 ? 'PAID' : (paid > 0 ? 'PARTIAL' : 'DUE');
+  const statusColor = balance <= 0 ? '#15803d' : (paid > 0 ? '#b45309' : '#b91c1c');
+
+  const paymentsRows = (b.payments || []).length === 0
+    ? '<tr><td colspan="3" style="text-align:center;color:#64748b;padding:8px;">No payments recorded yet</td></tr>'
+    : b.payments.map(p => `
+        <tr>
+          <td>${fmtDateIN(p.date)}</td>
+          <td>${esc(p.note || '-')}</td>
+          <td style="text-align:right;font-weight:600;">${fmtINR(p.amount)}</td>
+        </tr>
+      `).join('');
+
+  const printWin = window.open('', '_blank', 'width=760,height=860');
+  if (!printWin) {
+    alert('Please allow pop-ups in your browser to print this bill.');
+    return;
+  }
+
+  printWin.document.write(`
+    <!DOCTYPE html>
+    <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <title>Bill Receipt - ${esc(b.roomLabel)} (${esc(b.month)})</title>
+      <style>
+        * { box-sizing: border-box; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+        body { margin: 0; padding: 24px; background: #fff; color: #0f172a; }
+        .receipt { max-width: 680px; margin: 0 auto; border: 2px solid #0f172a; border-radius: 10px; padding: 22px; }
+        .header { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px; }
+        .title h1 { font-size: 1.35rem; margin: 0 0 4px 0; color: #064e3b; }
+        .title p { margin: 0; font-size: 0.85rem; color: #475569; }
+        .status { font-weight: 800; font-size: 0.9rem; padding: 5px 12px; border-radius: 6px; border: 1.5px solid ${statusColor}; color: ${statusColor}; }
+        .info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 18px; font-size: 0.9rem; background: #f8fafc; padding: 12px; border-radius: 8px; border: 1px solid #e2e8f0; }
+        .info-grid div strong { color: #334155; display: inline-block; min-width: 95px; }
+        h3 { font-size: 0.95rem; margin: 16px 0 8px 0; color: #1e293b; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.9rem; margin-bottom: 12px; }
+        th, td { border: 1px solid #cbd5e1; padding: 8px 10px; text-align: left; }
+        th { background: #f1f5f9; font-weight: 700; }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .total-row td { background: #f8fafc; font-weight: 800; font-size: 0.96rem; }
+        .balance-row td { background: ${balance > 0 ? '#fef2f2' : '#f0fdf4'}; color: ${balance > 0 ? '#b91c1c' : '#15803d'}; font-weight: 800; font-size: 1rem; }
+        .footer { display: flex; justify-content: space-between; margin-top: 28px; font-size: 0.82rem; color: #475569; }
+        @media print { body { padding: 0; } .no-print { display: none; } }
+      </style>
+    </head>
+    <body>
+      <div class="receipt">
+        <div class="header">
+          <div class="title">
+            <h1>🏠 Room Rent & Electricity Bill</h1>
+            <p>Printed on: ${new Date().toLocaleDateString('en-IN')}</p>
+          </div>
+          <div class="status">${statusText}</div>
+        </div>
+
+        <div class="info-grid">
+          <div><strong>Room:</strong> ${esc(b.roomLabel)}</div>
+          <div><strong>Billing Month:</strong> ${esc(b.month)}</div>
+          <div><strong>Tenant:</strong> ${esc(b.tenant || '-')}</div>
+          <div><strong>Mobile:</strong> ${esc(room?.phone || '-')}</div>
+        </div>
+
+        <h3>Bill Breakdown</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Description</th>
+              <th class="num">Details</th>
+              <th class="num">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Monthly Room Rent</td>
+              <td class="num">${esc(b.month)}</td>
+              <td class="num">${fmtINR(b.rent)}</td>
+            </tr>
+            <tr>
+              <td>Electricity Charges</td>
+              <td class="num">${b.prevM} → ${b.currM} (${Number(b.units).toFixed(1)} u × ₹${b.rate})</td>
+              <td class="num">${fmtINR(b.elecCost)}</td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="2">Total Bill Amount</td>
+              <td class="num">${fmtINR(b.total)}</td>
+            </tr>
+            <tr>
+              <td colspan="2">Total Paid</td>
+              <td class="num" style="color:#15803d;font-weight:700;">${fmtINR(paid)}</td>
+            </tr>
+            <tr class="balance-row">
+              <td colspan="2">Balance Due</td>
+              <td class="num">${fmtINR(balance)}</td>
+            </tr>
+          </tbody>
+        </table>
+
+        <h3>Payment / Installment History</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Mode / Note</th>
+              <th class="num">Amount Paid</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${paymentsRows}
+          </tbody>
+        </table>
+
+        <div class="footer">
+          <div>Tenant Signature: ______________________</div>
+          <div>Owner Signature: ______________________</div>
+        </div>
+      </div>
+
+      <div class="no-print" style="text-align:center;margin-top:16px;">
+        <button onclick="window.print()" style="padding:8px 18px;font-size:0.95rem;cursor:pointer;">🖨️ Print Now</button>
+      </div>
+
+      <script>
+        window.onload = function() {
+          window.print();
+        };
+      <\/script>
+    </body>
+    </html>
+  `);
+  printWin.document.close();
+}
+
+function openRoomModal(id) {
+  const isNew = !id;
+  document.getElementById('roomModalTitle').textContent = isNew ? 'Add New Room / Tenant' : 'Edit Room / Tenant';
+  const r = isNew
+    ? { id: '', label: `Room no. ${state.rooms.length + 1}`, status: 'occupied', tenant: '', phone: '', rent: 0, deposit: 0, lastMeter: 0, checkIn: '', notes: '' }
+    : state.rooms.find(x => x.id === id);
+  if (!r) return;
+
+  document.getElementById('r_id').value = r.id;
+  document.getElementById('r_label').value = r.label || '';
+  document.getElementById('r_status').value = r.status || 'occupied';
+  document.getElementById('r_tenant').value = r.tenant || '';
+  document.getElementById('r_phone').value = r.phone || '';
+  document.getElementById('r_rent').value = r.rent ?? 0;
+  document.getElementById('r_deposit').value = r.deposit ?? 0;
+  document.getElementById('r_meter').value = r.lastMeter ?? 0;
+  document.getElementById('r_checkIn').value = r.checkIn || '';
+  document.getElementById('r_notes').value = r.notes || '';
+  document.getElementById('roomModal').classList.add('open');
+}
+
+function closeRoomModal() {
+  document.getElementById('roomModal').classList.remove('open');
+}
+
+function saveRoom(e) {
+  e.preventDefault();
+  const id = document.getElementById('r_id').value;
+  const obj = {
+    id: id || ('room-' + Date.now()),
+    label: document.getElementById('r_label').value.trim(),
+    status: document.getElementById('r_status').value,
+    tenant: document.getElementById('r_tenant').value.trim() || (document.getElementById('r_status').value === 'vacant' ? 'Vacant' : ''),
+    phone: document.getElementById('r_phone').value.trim(),
+    rent: Number(document.getElementById('r_rent').value) || 0,
+    deposit: Number(document.getElementById('r_deposit').value) || 0,
+    lastMeter: Number(document.getElementById('r_meter').value) || 0,
+    checkIn: document.getElementById('r_checkIn').value,
+    notes: document.getElementById('r_notes').value.trim()
+  };
+
+  if (id) {
+    const idx = state.rooms.findIndex(x => x.id === id);
+    if (idx !== -1) state.rooms[idx] = obj;
+  } else {
+    state.rooms.push(obj);
+  }
+  closeRoomModal();
+  saveState();
+}
+
+function deleteRoom(id) {
+  if (!confirm('Delete this room/tenant?')) return;
+  state.rooms = state.rooms.filter(r => r.id !== id);
+  state.bills = state.bills.filter(b => b.roomId !== id);
+  saveState();
+}
+
+function quickBill(roomId) {
+  switchTab('billing');
+  document.getElementById('b_room').value = roomId;
+  onBillRoomChange();
+}
+
+function onBillRoomChange() {
+  const room = state.rooms.find(r => r.id === document.getElementById('b_room').value);
+  if (!room) return;
+  document.getElementById('b_rent').value = room.rent || 0;
+  document.getElementById('b_prev').value = room.lastMeter || 0;
+  document.getElementById('b_curr').value = '';
+  calcBillPreview();
+}
+
+function getNextMonth(ym) {
+  if (!ym || !ym.includes('-')) return new Date().toISOString().slice(0, 7);
+  const [y, m] = ym.split('-').map(Number);
+  const d = new Date(y, m, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+
+function newBillEntry() {
+  const room = state.rooms.find(r => r.id === document.getElementById('b_room').value);
+  document.getElementById('b_rent').value = room ? (room.rent || 0) : '';
+  document.getElementById('b_prev').value = room ? (room.lastMeter ?? '') : '';
+  document.getElementById('b_curr').value = '';
+  calcBillPreview();
+  document.getElementById('b_curr').focus();
+}
+
+function calcBillPreview() {
+  const rent = Number(document.getElementById('b_rent').value) || 0;
+  const rate = Number(document.getElementById('b_rate').value) || 0;
+  const prev = Number(document.getElementById('b_prev').value) || 0;
+  const currVal = document.getElementById('b_curr').value;
+  const curr = currVal === '' ? prev : (Number(currVal) || 0);
+  const units = Math.max(0, curr - prev);
+  const elec = units * rate;
+  const total = rent + elec;
+
+  document.getElementById('prevUnits').textContent = units.toFixed(1);
+  document.getElementById('prevElec').textContent = fmtINR(elec);
+  document.getElementById('prevRent').textContent = fmtINR(rent);
+  document.getElementById('prevTotal').textContent = fmtINR(total);
+}
+
+function saveBill(e) {
+  e.preventDefault();
+  const roomId = document.getElementById('b_room').value;
+  const room = state.rooms.find(r => r.id === roomId);
+  if (!room) return;
+  const month = document.getElementById('b_month').value;
+  const rent = Number(document.getElementById('b_rent').value) || 0;
+  const rate = Number(document.getElementById('b_rate').value) || 0;
+  const prevM = Number(document.getElementById('b_prev').value) || 0;
+  const currM = Number(document.getElementById('b_curr').value) || 0;
+  if (currM < prevM) { alert('Current meter reading cannot be less than previous.'); return; }
+
+  const units = currM - prevM;
+  const elecCost = units * rate;
+  const total = rent + elecCost;
+
+  state.bills.unshift({
+    id: 'bill-' + Date.now(),
+    roomId: room.id,
+    roomLabel: room.label,
+    tenant: room.tenant,
+    month,
+    rent,
+    rate,
+    prevM,
+    currM,
+    units,
+    elecCost,
+    total,
+    payments: []
+  });
+  room.lastMeter = currM;
+  saveState();
+
+  document.getElementById('b_month').value = getNextMonth(month);
+  document.getElementById('b_prev').value = currM;
+  document.getElementById('b_curr').value = '';
+  calcBillPreview();
+  alert('Bill saved! Previous meter reading is now set to ' + currM + '.');
+}
+
+function openPayModal(billId) {
+  const b = state.bills.find(x => x.id === billId);
+  if (!b) return;
+  const { paid, balance } = getBillTotals(b);
+  document.getElementById('p_billId').value = billId;
+  document.getElementById('payModalTitle').textContent = `Payment — ${b.roomLabel} (${b.month})`;
+  document.getElementById('payBillSummary').innerHTML = `<strong>${esc(b.tenant)}</strong> • Total: ${fmtINR(b.total)} | Paid: ${fmtINR(paid)} | Balance: <strong style="color:#f87171;">${fmtINR(balance)}</strong>`;
+  document.getElementById('p_date').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('p_amount').value = balance.toFixed(2);
+  document.getElementById('p_note').value = 'PhonePe';
+  document.getElementById('payModal').classList.add('open');
+}
+
+function closePayModal() {
+  document.getElementById('payModal').classList.remove('open');
+}
+
+function savePayment(e) {
+  e.preventDefault();
+  const bill = state.bills.find(x => x.id === document.getElementById('p_billId').value);
+  if (!bill) return;
+  bill.payments.push({
+    date: document.getElementById('p_date').value,
+    amount: Number(document.getElementById('p_amount').value) || 0,
+    note: document.getElementById('p_note').value.trim() || 'PhonePe'
+  });
+  closePayModal();
+  saveState();
+}
+
+function deletePayment(billId, idx) {
+  if (!confirm('Remove this payment entry?')) return;
+  const bill = state.bills.find(x => x.id === billId);
+  if (!bill) return;
+  bill.payments.splice(idx, 1);
+  saveState();
+}
+
+function deleteBill(billId) {
+  if (!confirm('Delete this bill?')) return;
+  state.bills = state.bills.filter(x => x.id !== billId);
+  saveState();
+}
+
+function shareBillWA(billId) {
+  const b = state.bills.find(x => x.id === billId);
+  if (!b) return;
+  const { paid, balance } = getBillTotals(b);
+  const room = state.rooms.find(r => r.id === b.roomId);
+  let phone = (room && room.phone ? room.phone : '').replace(/\D/g, '');
+  if (phone.length === 10) phone = '91' + phone;
+
+  const msg = `*🏠 Room Rent & Electricity Bill*
+Room: *${b.roomLabel}*
+Tenant: *${b.tenant}*
+Month: *${b.month}*
+-------------------------
+Rent: ${fmtINR(b.rent)}
+Meter: ${b.prevM} → ${b.currM} (${b.units.toFixed(1)} units × ₹${b.rate})
+Electricity: ${fmtINR(b.elecCost)}
+*Total Bill: ${fmtINR(b.total)}*
+Paid: ${fmtINR(paid)}
+*Balance Due: ${fmtINR(balance)}*`;
+  const url = phone ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}` : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url, '_blank');
+}
+
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `Tenants_Tracker_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+}
+
+function importJSON(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (parsed && Array.isArray(parsed.rooms)) {
+        state = { rooms: parsed.rooms, bills: parsed.bills || [] };
+        saveState();
+        alert('Backup restored successfully!');
+      } else alert('Invalid JSON backup.');
+    } catch { alert('Error reading file.'); }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function exportExcel() {
+  if (typeof XLSX === 'undefined') { alert('Excel library failed to load.'); return; }
+  const wb = XLSX.utils.book_new();
+  const wsRooms = XLSX.utils.json_to_sheet(state.rooms.map(r => ({
+    Room: r.label, Status: r.status, Tenant: r.tenant, Phone: r.phone,
+    Rent: r.rent, Deposit: r.deposit, Last_Meter: r.lastMeter, Move_In: r.checkIn, Notes: r.notes
+  })));
+  const wsBills = XLSX.utils.json_to_sheet(state.bills.map(b => {
+    const { paid, balance } = getBillTotals(b);
+    return {
+      Month: b.month, Room: b.roomLabel, Tenant: b.tenant,
+      Prev_Meter: b.prevM, Curr_Meter: b.currM, Units: b.units,
+      Electricity: b.elecCost, Rent: b.rent, Total: b.total, Paid: paid, Balance: balance
+    };
+  }));
+  XLSX.utils.book_append_sheet(wb, wsRooms, 'Rooms & Tenants');
+  XLSX.utils.book_append_sheet(wb, wsBills, 'Bills & Payments');
+  XLSX.writeFile(wb, `Tenants_Tracker_${new Date().toISOString().slice(0,10)}.xlsx`);
+}
+
+document.getElementById('b_month').value = new Date().toISOString().slice(0, 7);
+renderAll();
+onBillRoomChange();
+</script>
+</body>
+</html>

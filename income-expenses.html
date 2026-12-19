@@ -1,0 +1,1713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Income & Expense Dashboard (Offline + Sync)</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --panel: #131a26;
+      --panel-2: #192232;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --border: #263248;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --purple: #8b5cf6;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; line-height: 1.45; }
+    .container { max-width: 1280px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--panel); border: 1px solid var(--border);
+      padding: 16px; border-radius: 14px; margin-bottom: 14px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    header p { font-size: 0.85rem; color: var(--muted); }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button, .btn {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+      display: inline-flex; align-items: center; gap: 6px; transition: 0.15s;
+    }
+    button:hover { border-color: var(--accent); background: #1e2a3e; }
+    button.active-filter { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
+    button.primary { background: #0284c7; border-color: #0ea5e9; color: #fff; font-weight: 600; }
+    button.primary:hover { background: #0369a1; }
+    button.transfer { background: #6d28d9; border-color: #8b5cf6; color: #fff; font-weight: 600; }
+    button.transfer:hover { background: #5b21b6; }
+    button.success { background: #15803d; border-color: #22c55e; color: #fff; }
+    button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
+    button.warning { background: #b45309; border-color: #f59e0b; color: #fff; font-weight: 600; }
+    button.sm { padding: 4px 8px; font-size: 0.78rem; }
+
+    .tabs {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    }
+    .tab-btn {
+      background: var(--panel); border: 1px solid var(--border); color: var(--muted);
+      padding: 9px 14px; border-radius: 10px; font-weight: 600;
+    }
+    .tab-btn.active { background: var(--accent); color: #061018; border-color: var(--accent); }
+
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .kpi-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px; margin-bottom: 14px;
+    }
+    .kpi-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px;
+    }
+    .kpi-label { font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; }
+    .kpi-value { font-size: 1.2rem; font-weight: 700; }
+    .pos { color: #4ade80; }
+    .neg { color: #f87171; }
+    .warn { color: #fbbf24; }
+
+    .alerts-bar {
+      display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px;
+    }
+    .alert-chip {
+      background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.5);
+      color: #fde68a; padding: 7px 12px; border-radius: 8px; font-size: 0.84rem;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 14px; margin-bottom: 14px; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 14px; margin-bottom: 14px;
+    }
+    .card.transfer-card {
+      border-color: rgba(139, 92, 246, 0.55);
+      background: linear-gradient(180deg, rgba(109, 40, 217, 0.12), var(--panel));
+    }
+    .card-header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 10px; margin-bottom: 12px;
+    }
+    .card-title { font-size: 1rem; font-weight: 700; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--panel-2); color: #bae6fd; font-weight: 600; }
+    tr:hover td { background: rgba(255,255,255,0.02); }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .badge {
+      padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; display: inline-block;
+    }
+    .badge-inc { background: rgba(34,197,94,0.18); color: #86efac; }
+    .badge-exp { background: rgba(239,68,68,0.18); color: #fca5a5; }
+    .badge-trf { background: rgba(139,92,246,0.22); color: #ddd6fe; }
+    .badge-due { background: rgba(245,158,11,0.22); color: #fcd34d; }
+    .badge-neg { background: rgba(239,68,68,0.22); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+
+    .form-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px;
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.78rem; color: var(--muted); }
+    input, select, textarea {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 10px; border-radius: 8px; font-size: 0.86rem; width: 100%;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+    .wa-link {
+      color: #4ade80; text-decoration: none; font-weight: 600; font-size: 0.78rem;
+      border: 1px solid rgba(74,222,128,0.35); padding: 3px 8px; border-radius: 6px;
+      display: inline-block; margin-right: 4px;
+    }
+    .wa-link:hover { background: rgba(74,222,128,0.12); }
+
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72);
+      display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+      width: 100%; max-width: 520px; padding: 18px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;
+    }
+    .modal-footer {
+      display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap;
+    }
+    .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px; border-radius: 8px; }
+    .status-ok { background: rgba(34,197,94,0.15); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
+    .status-err { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.35); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    @media print {
+      .top-actions, .tabs, .no-print, .modal-backdrop { display: none !important; }
+      body { background: #fff; color: #000; padding: 0; }
+      .card, .kpi-card { border: 1px solid #ccc; background: #fff; color: #000; }
+      th { background: #eee; color: #000; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>
+        📊 Income & Expense Dashboard
+      </h1>
+      <p>Manage Accounts, Persons, Categories, Entries & Self Transfers — Offline + Google Sheets Sync</p>
+    </div>
+    <div class="top-actions no-print">
+      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
+      <button class="success" onclick="exportExcel()">📥 Excel (.xlsx)</button>
+      <button class="primary" onclick="exportJSON()">💾 JSON Backup</button>
+      <button onclick="document.getElementById('restoreFileInput').click()">♻️ Restore JSON</button>
+      <input type="file" id="restoreFileInput" accept=".json,application/json" style="display:none" onchange="handleRestoreFile(event)" />
+      <button onclick="window.print()">🖨️ Print</button>
+    </div>
+  </header>
+
+  <div class="tabs no-print">
+    <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
+    <button class="tab-btn" data-tab="entries" onclick="switchTab('entries')">Entries</button>
+    <button class="tab-btn" data-tab="statements" onclick="switchTab('statements')">Statements</button>
+    <button class="tab-btn" data-tab="transfer" onclick="switchTab('transfer')">Self Transfer</button>
+    <button class="tab-btn" data-tab="accounts" onclick="switchTab('accounts')">Accounts</button>
+    <button class="tab-btn" data-tab="persons" onclick="switchTab('persons')">Persons</button>
+    <button class="tab-btn" data-tab="categories" onclick="switchTab('categories')">Categories</button>
+    <button class="tab-btn" data-tab="backup" onclick="switchTab('backup')">Backup & Restore</button>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <section id="tab-dashboard" class="tab-content active">
+    <div id="alertsBar" class="alerts-bar"></div>
+    <div id="kpiGrid" class="kpi-grid"></div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Account Balances</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Account</th>
+                <th>Type</th>
+                <th class="num">Opening</th>
+                <th class="num">Current</th>
+                <th>Alert</th>
+              </tr>
+            </thead>
+            <tbody id="dashAccountsBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Month-wise Summary</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Month</th>
+                <th class="num">Income</th>
+                <th class="num">Expense</th>
+                <th class="num">Net</th>
+              </tr>
+            </thead>
+            <tbody id="dashMonthBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header"><span class="card-title">Income vs Expense Comparison</span></div>
+        <canvas id="incExpChart" height="190"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Top Expense Categories</span></div>
+        <canvas id="catChart" height="190"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATEMENTS TAB -->
+  <section id="tab-statements" class="tab-content">
+    <div class="card no-print">
+      <div class="card-header">
+        <span class="card-title">Account & Person Statement</span>
+        <div class="toolbar">
+          <button id="btnAllTransactions" class="active-filter" onclick="showAllTransactions()">📋 All Transactions</button>
+          <button id="btnStmtWhatsApp" class="success" style="display:none;" onclick="sendPersonStatementWA()">💬 Send Statement on WhatsApp</button>
+          <button onclick="window.print()">🖨️ Print Statement</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label>Single Account Statement</label>
+          <select id="stmtAccountSelect" onchange="selectAccountStatement()">
+            <option value="">-- Select Account --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Single Person Statement</label>
+          <select id="stmtPersonSelect" onchange="selectPersonStatement()">
+            <option value="">-- Select Person --</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Filter by Type</label>
+          <select id="stmtTypeFilter" onchange="renderStatement()">
+            <option value="ALL">All Types (Credit & Debit)</option>
+            <option value="Credit">Credit Only</option>
+            <option value="Debit">Debit Only</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Search in Statement</label>
+          <input type="text" id="stmtSearch" placeholder="Note, category, date..." oninput="renderStatement()" />
+        </div>
+      </div>
+    </div>
+
+    <div id="stmtSummaryGrid" class="kpi-grid"></div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title" id="stmtHeading">All Transactions</span>
+        <span id="stmtCountBadge" style="font-size:0.82rem; color:var(--muted);"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Account</th>
+              <th>Person</th>
+              <th>Category</th>
+              <th class="num">Amount</th>
+              <th>Note</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="stmtBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- SELF TRANSFER TAB -->
+  <section id="tab-transfer" class="tab-content">
+    <div class="card transfer-card no-print">
+      <div class="card-header">
+        <span class="card-title">⇄ Self Transfer (Account to Account)</span>
+        <span style="font-size:0.8rem; color:var(--muted);">Automatically records Debit (Out) & Credit (In) between two accounts</span>
+      </div>
+      <form id="selfTransferForm" class="form-grid" onsubmit="addSelfTransfer(event)">
+        <div class="field">
+          <label>Transfer Date</label>
+          <input type="date" id="trfDate" required />
+        </div>
+        <div class="field">
+          <label>From Account (Debit)</label>
+          <select id="trfFromAccount" required></select>
+        </div>
+        <div class="field">
+          <label>To Account (Credit)</label>
+          <select id="trfToAccount" required></select>
+        </div>
+        <div class="field">
+          <label>Amount (₹)</label>
+          <input type="number" step="0.01" min="0.01" id="trfAmount" required placeholder="0.00" />
+        </div>
+        <div class="field">
+          <label>Note (Optional)</label>
+          <input type="text" id="trfNote" placeholder="e.g. Card payment / Bank transfer" />
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button type="submit" class="transfer">⇄ Transfer Funds</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Self Transfer History</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Account</th>
+              <th>Category</th>
+              <th class="num">Amount</th>
+              <th>Note</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="transferHistoryBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ENTRIES TAB -->
+  <section id="tab-entries" class="tab-content">
+    <div class="card no-print">
+      <div class="card-header"><span class="card-title">Add New Entry (Income / Expense)</span></div>
+      <form id="addEntryForm" class="form-grid" onsubmit="addEntry(event)">
+        <div class="field">
+          <label>Date</label>
+          <input type="date" id="entryDate" required />
+        </div>
+        <div class="field">
+          <label>Transaction Type</label>
+          <select id="entryType">
+            <option value="Credit">Credit (Income)</option>
+            <option value="Debit">Debit (Expense)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Account</label>
+          <select id="entryAccount"></select>
+        </div>
+        <div class="field">
+          <label>Person</label>
+          <select id="entryPerson"></select>
+        </div>
+        <div class="field">
+          <label>Category</label>
+          <select id="entryCategory"></select>
+        </div>
+        <div class="field">
+          <label>Amount (₹)</label>
+          <input type="number" step="0.01" min="0.01" id="entryAmount" required placeholder="0.00" />
+        </div>
+        <div class="field">
+          <label>Note</label>
+          <input type="text" id="entryNote" placeholder="Details..." />
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button type="submit" class="primary">+ Add Entry</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">All Entries</span>
+        <div class="toolbar no-print">
+          <input type="text" id="entrySearch" placeholder="Search entries..." oninput="renderEntries()" style="width:190px;" />
+          <button onclick="exportEntriesCSV()">📄 Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Type</th>
+              <th>Account</th>
+              <th>Person</th>
+              <th>Category</th>
+              <th class="num">Amount</th>
+              <th>Note</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ACCOUNTS TAB -->
+  <section id="tab-accounts" class="tab-content">
+    <div class="card no-print">
+      <div class="card-header"><span class="card-title">Add New Account</span></div>
+      <form class="form-grid" onsubmit="addAccount(event)">
+        <div class="field">
+          <label>Account Name</label>
+          <input type="text" id="newAccName" required placeholder="e.g. HDFC Bank" />
+        </div>
+        <div class="field">
+          <label>Account Type</label>
+          <select id="newAccType">
+            <option value="Bank">Bank</option>
+            <option value="Cash">Cash</option>
+            <option value="CR Card">CR Card</option>
+            <option value="Saving">Saving</option>
+            <option value="Payable">Payable</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Opening Balance (₹)</label>
+          <input type="number" step="0.01" id="newAccOpening" value="0" required />
+        </div>
+        <div class="field">
+          <label>Alert</label>
+          <input type="text" id="newAccAlert" placeholder="e.g. Card Bill Due" />
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button type="submit" class="primary">+ Add Account</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Manage Accounts</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Account Name</th>
+              <th>Type</th>
+              <th class="num">Opening Balance</th>
+              <th class="num">Current Balance</th>
+              <th>Alert</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="accountsManageBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- PERSONS TAB -->
+  <section id="tab-persons" class="tab-content">
+    <div class="card no-print">
+      <div class="card-header"><span class="card-title">Add New Person</span></div>
+      <form class="form-grid" onsubmit="addPerson(event)">
+        <div class="field">
+          <label>Person Name</label>
+          <input type="text" id="newPerName" required placeholder="Full Name" />
+        </div>
+        <div class="field">
+          <label>Contact (Mobile)</label>
+          <input type="text" id="newPerContact" placeholder="98XXXXXXXX" />
+        </div>
+        <div class="field">
+          <label>Opening Balance (₹)</label>
+          <input type="number" step="0.01" id="newPerOpening" value="0" required />
+        </div>
+        <div class="field">
+          <label>Notes / Status</label>
+          <input type="text" id="newPerNotes" placeholder="e.g. Payable / Receivable / Total Expense" />
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button type="submit" class="primary">+ Add Person</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><span class="card-title">Manage Persons</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Person Name</th>
+              <th>Contact</th>
+              <th class="num">Opening</th>
+              <th class="num">Current</th>
+              <th>Notes</th>
+              <th>WhatsApp</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="personsManageBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATEGORIES TAB -->
+  <section id="tab-categories" class="tab-content">
+    <div class="card no-print">
+      <div class="card-header"><span class="card-title">Add New Category</span></div>
+      <form class="form-grid" onsubmit="addCategory(event)">
+        <div class="field">
+          <label>Category Name</label>
+          <input type="text" id="newCatName" required placeholder="Category Name" />
+        </div>
+        <div class="field">
+          <label>Type</label>
+          <select id="newCatType">
+            <option value="Expense">Expense</option>
+            <option value="Income">Income</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Opening Balance (₹)</label>
+          <input type="number" step="0.01" id="newCatOpening" value="0" required />
+        </div>
+        <div class="field" style="justify-content:flex-end;">
+          <button type="submit" class="primary">+ Add Category</button>
+        </div>
+      </form>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">Manage Categories</span>
+        <div class="toolbar no-print">
+          <input type="text" id="catSearch" placeholder="Search categories..." oninput="renderCategories()" style="width:180px;" />
+          <select id="catFilterType" onchange="renderCategories()" style="width:130px;">
+            <option value="ALL">All Types</option>
+            <option value="Income">Income</option>
+            <option value="Expense">Expense</option>
+          </select>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Category Name</th>
+              <th>Type</th>
+              <th class="num">Opening</th>
+              <th class="num">Expense</th>
+              <th class="num">Income</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="categoriesManageBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- BACKUP & RESTORE TAB -->
+  <section id="tab-backup" class="tab-content">
+    <div class="card">
+      <div class="card-header"><span class="card-title">Backup & Restore (JSON / Excel / CSV)</span></div>
+      <p style="color:var(--muted); margin-bottom:14px; font-size:0.9rem;">
+        Your data is automatically saved inside your browser (offline). You can download a backup anytime as <strong>JSON</strong> (for full restore), <strong>Excel (.xlsx)</strong> (ready to open in Excel or upload to Google Sheets), or <strong>CSV</strong>.
+      </p>
+      <div class="toolbar" style="margin-bottom:16px;">
+        <button class="primary" onclick="exportJSON()">💾 Download JSON Backup</button>
+        <button class="success" onclick="exportExcel()">📥 Download Excel (.xlsx)</button>
+        <button onclick="exportEntriesCSV()">📄 Download Entries CSV</button>
+        <button onclick="document.getElementById('restoreFileInput').click()">♻️ Restore JSON File</button>
+        <button class="danger" onclick="resetToDefault()">⚠️ Reset to Default Data</button>
+      </div>
+      <div class="field">
+        <label>Or paste JSON backup text directly to restore:</label>
+        <textarea id="jsonPasteArea" rows="6" placeholder='{"accounts":[...],"persons":[...],"categories":[...],"entries":[...]}'></textarea>
+      </div>
+      <div style="margin-top:10px;">
+        <button class="primary" onclick="restoreFromTextarea()">Restore Pasted JSON</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- SETTINGS MODAL (Google Apps Script URL) -->
+<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>⚙️ Settings (Google Apps Script Link)</h3>
+      <button class="sm" onclick="closeSettingsModal()">✕</button>
+    </div>
+    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास प्रत्येक नवीन एंट्री आपोआप Google Sheet मध्येही पाठवली जाईल.
+    </p>
+    <div class="field">
+      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
+      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    </div>
+    <div id="scriptUrlStatus"></div>
+    <div class="modal-footer">
+      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" onclick="closeSettingsModal()">Close</button>
+      <button type="button" class="primary" onclick="saveScriptUrl()">💾 Save Link</button>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Edit Record</h3>
+      <button class="sm" onclick="closeModal()">✕</button>
+    </div>
+    <form id="editForm" onsubmit="saveModalEdit(event)">
+      <div id="modalFields" class="form-grid"></div>
+      <div class="modal-footer">
+        <button type="button" onclick="closeModal()">Cancel</button>
+        <button type="submit" class="primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'income_expense_dashboard_clean_v2';
+const SCRIPT_URL_KEY = 'my_google_apps_script_url';
+
+// Clean, non-personal default template data safe for public GitHub repositories
+const DEFAULT_DATA = {
+  accounts: [
+    { id: 'acc-1', name: 'Cash', type: 'Cash', opening: 0, alert: '' },
+    { id: 'acc-2', name: 'Bank Account', type: 'Bank', opening: 0, alert: '' },
+    { id: 'acc-3', name: 'Credit Card', type: 'CR Card', opening: 0, alert: 'Card Bill Due' }
+  ],
+  persons: [
+    { id: 'per-1', name: 'Self', contact: '', opening: 0, notes: 'Personal' }
+  ],
+  categories: [
+    { id: 'cat-1', name: 'Salary Income', type: 'Income', opening: 0 },
+    { id: 'cat-2', name: 'Travel', type: 'Expense', opening: 0 },
+    { id: 'cat-3', name: 'Food & Daily Expenses', type: 'Expense', opening: 0 },
+    { id: 'cat-4', name: 'Medical & Health', type: 'Expense', opening: 0 },
+    { id: 'cat-5', name: 'Education', type: 'Expense', opening: 0 },
+    { id: 'cat-6', name: 'Vehicle / Fuel', type: 'Expense', opening: 0 },
+    { id: 'cat-7', name: 'Mobile & Wifi', type: 'Expense', opening: 0 },
+    { id: 'cat-8', name: 'Credit card bill', type: 'Expense', opening: 0 },
+    { id: 'cat-9', name: 'Grocery', type: 'Expense', opening: 0 },
+    { id: 'cat-10', name: 'Household', type: 'Expense', opening: 0 },
+    { id: 'cat-11', name: 'Other Income', type: 'Income', opening: 0 },
+    { id: 'cat-12', name: 'Other Expense', type: 'Expense', opening: 0 },
+    { id: 'cat-13', name: 'Self Transfer In', type: 'Income', opening: 0 },
+    { id: 'cat-14', name: 'Self Transfer Out', type: 'Expense', opening: 0 }
+  ],
+  entries: []
+};
+
+let state = loadState();
+let incExpChartInstance = null;
+let catChartInstance = null;
+let modalContext = null;
+let stmtMode = 'ALL';
+
+// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
+function openSettingsModal() {
+  updateScriptUrlStatus();
+  document.getElementById('scriptUrlInput').value = '';
+  document.getElementById('settingsModal').classList.add('open');
+}
+
+function closeSettingsModal() {
+  document.getElementById('settingsModal').classList.remove('open');
+}
+
+function updateScriptUrlStatus() {
+  const statusEl = document.getElementById('scriptUrlStatus');
+  const saved = localStorage.getItem(SCRIPT_URL_KEY);
+  if (saved) {
+    statusEl.innerHTML = `<div class="status-msg status-ok">✅ Google Apps Script लिंक या डिव्हाइसवर सुरक्षितपणे सेव्ह आहे. नवीन एंट्री आपोआप Sync होतील.</div>`;
+  } else {
+    statusEl.innerHTML = `<div class="status-msg status-err">⚠️ कोणतीही लिंक सेव्ह नाही. Google Sheets Sync साठी वर लिंक पेस्ट करून Save Link दाबा.</div>`;
+  }
+}
+
+function saveScriptUrl() {
+  const url = document.getElementById('scriptUrlInput').value.trim();
+  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
+    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
+    return;
+  }
+  localStorage.setItem(SCRIPT_URL_KEY, url);
+  document.getElementById('scriptUrlInput').value = '';
+  updateScriptUrlStatus();
+}
+
+function clearScriptUrl() {
+  if (!confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) return;
+  localStorage.removeItem(SCRIPT_URL_KEY);
+  updateScriptUrlStatus();
+}
+
+function getScriptUrl() {
+  return localStorage.getItem(SCRIPT_URL_KEY) || '';
+}
+
+function syncEntryToSheet(entry) {
+  const url = getScriptUrl();
+  if (!url) return; // Offline-only mode if no URL is configured
+
+  fetch(url, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      action: 'addEntry',
+      date: entry.date,
+      type: entry.type,
+      account: entry.account,
+      person: entry.person,
+      category: entry.category,
+      amount: entry.amount,
+      note: entry.note
+    })
+  }).catch(err => {
+    console.warn('Google Sheets sync failed (entry saved locally):', err);
+  });
+}
+
+// ===== CORE APP FUNCTIONS =====
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.accounts)) return parsed;
+    }
+  } catch (e) { console.error(e); }
+  return JSON.parse(JSON.stringify(DEFAULT_DATA));
+}
+
+function saveState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  renderAll();
+}
+
+function fmtINR(val) {
+  const num = Number(val) || 0;
+  const sign = num < 0 ? '-' : '';
+  return sign + '₹' + Math.abs(num).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function switchTab(tabName) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tabName));
+  document.querySelectorAll('.tab-content').forEach(s => s.classList.toggle('active', s.id === 'tab-' + tabName));
+  renderAll();
+}
+
+function populateSelects() {
+  const accOptions = state.accounts.map(a => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join('');
+  document.getElementById('entryAccount').innerHTML = accOptions;
+  document.getElementById('trfFromAccount').innerHTML = accOptions;
+  document.getElementById('trfToAccount').innerHTML = accOptions;
+  if (state.accounts.length > 1) {
+    document.getElementById('trfToAccount').selectedIndex = 1;
+  }
+
+  document.getElementById('entryPerson').innerHTML = state.persons.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+  document.getElementById('entryCategory').innerHTML = state.categories.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
+
+  const stmtAcc = document.getElementById('stmtAccountSelect');
+  const prevAcc = stmtAcc.value;
+  stmtAcc.innerHTML = `<option value="">-- Select Account --</option>` + accOptions;
+  if (prevAcc && state.accounts.some(a => a.name === prevAcc)) stmtAcc.value = prevAcc;
+
+  const stmtPer = document.getElementById('stmtPersonSelect');
+  const prevPer = stmtPer.value;
+  stmtPer.innerHTML = `<option value="">-- Select Person --</option>` + state.persons.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
+  if (prevPer && state.persons.some(p => p.name === prevPer)) stmtPer.value = prevPer;
+}
+
+function esc(str) {
+  return String(str ?? '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+}
+
+function computeTotals() {
+  let totalIncome = 0;
+  let totalExpense = 0;
+
+  const accMap = {};
+  state.accounts.forEach(a => {
+    accMap[a.name] = { ...a, income: 0, expense: 0, current: Number(a.opening) || 0 };
+  });
+
+  const perMap = {};
+  state.persons.forEach(p => {
+    perMap[p.name] = { ...p, income: 0, expense: 0, current: Number(p.opening) || 0 };
+  });
+
+  const catMap = {};
+  state.categories.forEach(c => {
+    catMap[c.name] = { ...c, income: 0, expense: 0 };
+  });
+
+  const monthMap = {};
+
+  state.entries.forEach(e => {
+    const amt = Number(e.amount) || 0;
+    const isCredit = e.type === 'Credit';
+    if (isCredit) totalIncome += amt;
+    else totalExpense += amt;
+
+    if (accMap[e.account]) {
+      if (isCredit) { accMap[e.account].income += amt; accMap[e.account].current += amt; }
+      else { accMap[e.account].expense += amt; accMap[e.account].current -= amt; }
+    }
+
+    if (perMap[e.person]) {
+      if (isCredit) { perMap[e.person].income += amt; perMap[e.person].current += amt; }
+      else { perMap[e.person].expense += amt; perMap[e.person].current -= amt; }
+    }
+
+    if (catMap[e.category]) {
+      if (isCredit) catMap[e.category].income += amt;
+      else catMap[e.category].expense += amt;
+    }
+
+    const mKey = (e.date || '2026-12').slice(0, 7);
+    if (!monthMap[mKey]) monthMap[mKey] = { month: mKey, income: 0, expense: 0 };
+    if (isCredit) monthMap[mKey].income += amt;
+    else monthMap[mKey].expense += amt;
+  });
+
+  const totalOpening = state.accounts.reduce((s, a) => s + (Number(a.opening) || 0), 0);
+  const totalCurrent = Object.values(accMap).reduce((s, a) => s + a.current, 0);
+
+  return {
+    totalOpening,
+    totalCurrent,
+    totalIncome,
+    totalExpense,
+    netFlow: totalIncome - totalExpense,
+    accList: Object.values(accMap),
+    perList: Object.values(perMap),
+    catList: Object.values(catMap),
+    monthList: Object.values(monthMap).sort((a, b) => a.month.localeCompare(b.month))
+  };
+}
+
+function getAccountAlertBadge(a) {
+  const bal = Number(a.current) || 0;
+  const rawAlert = (a.alert || '').trim();
+  const alertLower = rawAlert.toLowerCase();
+  const isCard = (a.type === 'CR Card') || alertLower.includes('card');
+
+  if (isCard) {
+    if (bal < 0) {
+      const cardLabel = rawAlert || 'Card Bill Due';
+      return `<span class="badge badge-due">${esc(cardLabel)}</span>`;
+    }
+    return '—';
+  }
+
+  if (bal < 0) {
+    const label = rawAlert ? rawAlert : 'Negative (< 0)';
+    return `<span class="badge badge-neg">${esc(label)}</span>`;
+  }
+
+  if (rawAlert) {
+    return `<span class="badge badge-due">${esc(rawAlert)}</span>`;
+  }
+
+  return '—';
+}
+
+function getPersonWaPhone(personName) {
+  const p = state.persons.find(x => x.name === personName);
+  if (!p || !p.contact) return '';
+  const cleanPhone = String(p.contact).replace(/\D/g, '');
+  if (!cleanPhone) return '';
+  return cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+}
+
+function getEntryWaUrl(entry) {
+  const waPhone = getPersonWaPhone(entry.person);
+  if (!waPhone) return '';
+  const t = computeTotals();
+  const perObj = t.perList.find(p => p.name === entry.person);
+  const currentBal = perObj ? Number(perObj.current) || 0 : 0;
+
+  let statusText = 'शिल्लक नाही (0)';
+  if (currentBal > 0) statusText = 'जमा / येणे बाकी';
+  else if (currentBal < 0) statusText = 'नावे / देणे बाकी';
+
+  const typeLabel = entry.type === 'Credit' ? 'जमा (Credit)' : 'खर्च / नावे (Debit)';
+  const msgLines = [
+    `नमस्कार ${entry.person},`,
+    `तुमच्या खात्यात नवीन एन्ट्रीची नोंद झाली आहे:`,
+    `📅 दिनांक: ${entry.date}`,
+    `🔄 प्रकार: ${typeLabel}`,
+    `📂 कॅटेगरी: ${entry.category}`,
+    `💰 रक्कम: ${fmtINR(entry.amount)}`,
+    entry.note ? `📝 नोट: ${entry.note}` : '',
+    `────────────`,
+    `📊 एकूण शिल्लक रक्कम: ${fmtINR(currentBal)} (${statusText})`
+  ].filter(Boolean).join('\n');
+
+  return `https://wa.me/${waPhone}?text=${encodeURIComponent(msgLines)}`;
+}
+
+function sendPersonStatementWA() {
+  const perName = document.getElementById('stmtPersonSelect').value;
+  if (!perName) return;
+  const waPhone = getPersonWaPhone(perName);
+  if (!waPhone) {
+    alert(`"${perName}" यांचा मोबाईल नंबर सेव्ह नाही. कृपया Persons टॅबमध्ये जाऊन नंबर टाका.`);
+    return;
+  }
+  const t = computeTotals();
+  const perObj = t.perList.find(p => p.name === perName);
+  const opening = perObj ? Number(perObj.opening) || 0 : 0;
+  const current = perObj ? Number(perObj.current) || 0 : 0;
+  const perEntries = state.entries.filter(e => e.person === perName);
+  const totalCredit = perEntries.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const totalDebit = perEntries.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+  let statusText = 'शिल्लक नाही (0)';
+  if (current > 0) statusText = 'जमा / येणे बाकी';
+  else if (current < 0) statusText = 'नावे / देणे बाकी';
+
+  const msgLines = [
+    `नमस्कार ${perName},`,
+    `तुमच्या खात्याचे स्टेटमेंट खालीलप्रमाणे आहे:`,
+    `• सुरुवातीची शिल्लक (Opening): ${fmtINR(opening)}`,
+    `• एकूण जमा (Credit): ${fmtINR(totalCredit)}`,
+    `• एकूण नावे (Debit): ${fmtINR(totalDebit)}`,
+    `────────────`,
+    `• सध्याची एकूण शिल्लक: ${fmtINR(current)} (${statusText})`,
+    `• एकूण व्यवहार: ${perEntries.length}`
+  ].join('\n');
+
+  window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msgLines)}`, '_blank');
+}
+
+function renderDashboard() {
+  const t = computeTotals();
+
+  const alerts = t.accList.filter(a => {
+    const bal = Number(a.current) || 0;
+    const rawAlert = (a.alert || '').trim();
+    const alertLower = rawAlert.toLowerCase();
+    const isCard = (a.type === 'CR Card') || alertLower.includes('card');
+    if (isCard) return bal < 0;
+    return bal < 0 || rawAlert !== '';
+  });
+  document.getElementById('alertsBar').innerHTML = alerts.map(a => {
+    const bal = Number(a.current) || 0;
+    const rawAlert = (a.alert || '').trim();
+    const alertLower = rawAlert.toLowerCase();
+    const isCard = (a.type === 'CR Card') || alertLower.includes('card');
+    const isRed = bal < 0 && !isCard;
+    const chipStyle = isRed
+      ? 'style="background:rgba(239,68,68,0.16);border-color:rgba(239,68,68,0.55);color:#fca5a5;"'
+      : '';
+    const textLabel = isCard ? (rawAlert || 'Card Bill Due') : (rawAlert || 'Balance < 0');
+    return `<div class="alert-chip" ${chipStyle}>⚠️ <strong>${esc(a.name)}</strong>: ${esc(textLabel)} (${fmtINR(bal)})</div>`;
+  }).join('');
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Total Current Balance</div>
+      <div class="kpi-value ${t.totalCurrent >= 0 ? 'pos' : 'neg'}">${fmtINR(t.totalCurrent)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Income (Credit)</div>
+      <div class="kpi-value pos">${fmtINR(t.totalIncome)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Expense (Debit)</div>
+      <div class="kpi-value neg">${fmtINR(t.totalExpense)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Net Cash Flow</div>
+      <div class="kpi-value ${t.netFlow >= 0 ? 'pos' : 'neg'}">${fmtINR(t.netFlow)}</div>
+    </div>
+  `;
+
+  document.getElementById('dashAccountsBody').innerHTML = t.accList.map(a => `
+    <tr>
+      <td><strong>${esc(a.name)}</strong></td>
+      <td>${esc(a.type)}</td>
+      <td class="num">${fmtINR(a.opening)}</td>
+      <td class="num ${a.current < 0 ? 'neg' : 'pos'}"><strong>${fmtINR(a.current)}</strong></td>
+      <td>${getAccountAlertBadge(a)}</td>
+    </tr>
+  `).join('');
+
+  document.getElementById('dashMonthBody').innerHTML = t.monthList.map(m => {
+    const net = m.income - m.expense;
+    return `
+      <tr>
+        <td>${esc(m.month)}</td>
+        <td class="num pos">${fmtINR(m.income)}</td>
+        <td class="num neg">${fmtINR(m.expense)}</td>
+        <td class="num ${net >= 0 ? 'pos' : 'neg'}">${fmtINR(net)}</td>
+      </tr>
+    `;
+  }).join('');
+
+  renderCharts(t);
+}
+
+function renderCharts(t) {
+  if (typeof Chart === 'undefined') return;
+  const ctx1 = document.getElementById('incExpChart').getContext('2d');
+  if (incExpChartInstance) incExpChartInstance.destroy();
+  incExpChartInstance = new Chart(ctx1, {
+    type: 'bar',
+    data: {
+      labels: ['Income', 'Expense', 'Net'],
+      datasets: [{
+        label: 'Amount (₹)',
+        data: [t.totalIncome, t.totalExpense, t.netFlow],
+        backgroundColor: ['#22c55e', '#ef4444', '#38bdf8']
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { display: false } },
+      scales: { x: { ticks: { color: '#cbd5e1' } }, y: { ticks: { color: '#cbd5e1' } } }
+    }
+  });
+
+  const topCats = t.catList.filter(c => c.expense > 0).sort((a, b) => b.expense - a.expense).slice(0, 6);
+  const ctx2 = document.getElementById('catChart').getContext('2d');
+  if (catChartInstance) catChartInstance.destroy();
+  catChartInstance = new Chart(ctx2, {
+    type: 'doughnut',
+    data: {
+      labels: topCats.map(c => c.name),
+      datasets: [{
+        data: topCats.map(c => c.expense),
+        backgroundColor: ['#38bdf8', '#f59e0b', '#ef4444', '#a855f7', '#22c55e', '#ec4899']
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { labels: { color: '#cbd5e1' } } }
+    }
+  });
+}
+
+function showAllTransactions() {
+  stmtMode = 'ALL';
+  document.getElementById('stmtAccountSelect').value = '';
+  document.getElementById('stmtPersonSelect').value = '';
+  document.getElementById('btnAllTransactions').classList.add('active-filter');
+  renderStatement();
+}
+
+function selectAccountStatement() {
+  const val = document.getElementById('stmtAccountSelect').value;
+  if (!val) { showAllTransactions(); return; }
+  stmtMode = 'ACCOUNT';
+  document.getElementById('stmtPersonSelect').value = '';
+  document.getElementById('btnAllTransactions').classList.remove('active-filter');
+  renderStatement();
+}
+
+function selectPersonStatement() {
+  const val = document.getElementById('stmtPersonSelect').value;
+  if (!val) { showAllTransactions(); return; }
+  stmtMode = 'PERSON';
+  document.getElementById('stmtAccountSelect').value = '';
+  document.getElementById('btnAllTransactions').classList.remove('active-filter');
+  renderStatement();
+}
+
+function renderStatement() {
+  const headingEl = document.getElementById('stmtHeading');
+  const summaryEl = document.getElementById('stmtSummaryGrid');
+  const tbody = document.getElementById('stmtBody');
+  const badgeEl = document.getElementById('stmtCountBadge');
+  if (!tbody) return;
+
+  const t = computeTotals();
+  const typeFilter = document.getElementById('stmtTypeFilter')?.value || 'ALL';
+  const q = (document.getElementById('stmtSearch')?.value || '').toLowerCase().trim();
+
+  let baseEntries = [...state.entries];
+  let opening = 0;
+  let current = 0;
+  let title = 'All Transactions';
+
+  if (stmtMode === 'ACCOUNT') {
+    const accName = document.getElementById('stmtAccountSelect').value;
+    const accObj = t.accList.find(a => a.name === accName);
+    title = `Account Statement: ${accName}`;
+    baseEntries = baseEntries.filter(e => e.account === accName);
+    opening = accObj ? Number(accObj.opening) || 0 : 0;
+    current = accObj ? Number(accObj.current) || 0 : 0;
+  } else if (stmtMode === 'PERSON') {
+    const perName = document.getElementById('stmtPersonSelect').value;
+    const perObj = t.perList.find(p => p.name === perName);
+    title = `Person Statement: ${perName}`;
+    baseEntries = baseEntries.filter(e => e.person === perName);
+    opening = perObj ? Number(perObj.opening) || 0 : 0;
+    current = perObj ? Number(perObj.current) || 0 : 0;
+  } else {
+    title = 'All Transactions';
+    opening = t.totalOpening;
+    current = t.totalCurrent;
+  }
+
+  const totalCredit = baseEntries.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const totalDebit = baseEntries.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+  const stmtWaBtn = document.getElementById('btnStmtWhatsApp');
+  if (stmtWaBtn) {
+    stmtWaBtn.style.display = stmtMode === 'PERSON' ? 'inline-flex' : 'none';
+  }
+
+  headingEl.textContent = title;
+  summaryEl.innerHTML = `
+    <div class="kpi-card">
+      <div class="kpi-label">Opening Balance</div>
+      <div class="kpi-value">${fmtINR(opening)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Credit</div>
+      <div class="kpi-value pos">${fmtINR(totalCredit)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Debit</div>
+      <div class="kpi-value neg">${fmtINR(totalDebit)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Current Balance</div>
+      <div class="kpi-value ${current >= 0 ? 'pos' : 'neg'}">${fmtINR(current)}</div>
+    </div>
+  `;
+
+  const visible = baseEntries.filter(e => {
+    const matchType = typeFilter === 'ALL' || e.type === typeFilter;
+    const matchQuery = !q || [e.date, e.type, e.account, e.person, e.category, e.note, String(e.amount)]
+      .some(v => String(v || '').toLowerCase().includes(q));
+    return matchType && matchQuery;
+  });
+
+  badgeEl.textContent = `${visible.length} transactions`;
+
+  if (visible.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:18px;">No matching transactions found.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = visible.map(e => {
+    const isTransfer = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
+    const badgeClass = isTransfer ? 'badge-trf' : (e.type === 'Credit' ? 'badge-inc' : 'badge-exp');
+    const waUrl = getEntryWaUrl(e);
+    const waBtn = waUrl ? `<a class="wa-link" target="_blank" href="${waUrl}" title="Send WhatsApp">💬 WA</a>` : '';
+    return `
+      <tr>
+        <td>${esc(e.date)}</td>
+        <td><span class="badge ${badgeClass}">${esc(e.type)}</span></td>
+        <td>${esc(e.account)}</td>
+        <td>${esc(e.person)}</td>
+        <td>${esc(e.category)}</td>
+        <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmtINR(e.amount)}</strong></td>
+        <td>${esc(e.note)}</td>
+        <td class="no-print">
+          ${waBtn}
+          <button class="sm" onclick="openEdit('entry', '${e.id}')">✏️ Edit</button>
+          <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderEntries() {
+  const q = (document.getElementById('entrySearch')?.value || '').toLowerCase();
+  const filtered = state.entries.filter(e =>
+    [e.date, e.type, e.account, e.person, e.category, e.note, String(e.amount)]
+      .some(v => String(v || '').toLowerCase().includes(q))
+  );
+
+  document.getElementById('entriesBody').innerHTML = filtered.map(e => {
+    const isTransfer = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
+    const badgeClass = isTransfer ? 'badge-trf' : (e.type === 'Credit' ? 'badge-inc' : 'badge-exp');
+    const waUrl = getEntryWaUrl(e);
+    const waBtn = waUrl ? `<a class="wa-link" target="_blank" href="${waUrl}" title="Send WhatsApp">💬 WA</a>` : '';
+    return `
+      <tr>
+        <td>${esc(e.date)}</td>
+        <td><span class="badge ${badgeClass}">${esc(e.type)}</span></td>
+        <td>${esc(e.account)}</td>
+        <td>${esc(e.person)}</td>
+        <td>${esc(e.category)}</td>
+        <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmtINR(e.amount)}</strong></td>
+        <td>${esc(e.note)}</td>
+        <td class="no-print">
+          ${waBtn}
+          <button class="sm" onclick="openEdit('entry', '${e.id}')">✏️ Edit</button>
+          <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderAccountsManage() {
+  const t = computeTotals();
+  document.getElementById('accountsManageBody').innerHTML = t.accList.map(a => `
+    <tr>
+      <td><strong>${esc(a.name)}</strong></td>
+      <td>${esc(a.type)}</td>
+      <td class="num">${fmtINR(a.opening)}</td>
+      <td class="num ${a.current < 0 ? 'neg' : 'pos'}"><strong>${fmtINR(a.current)}</strong></td>
+      <td>${getAccountAlertBadge(a)}</td>
+      <td class="no-print">
+        <button class="sm" onclick="openEdit('account', '${a.id}')">✏️ Edit</button>
+        <button class="sm danger" onclick="deleteItem('account', '${a.id}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderPersonsManage() {
+  const t = computeTotals();
+  document.getElementById('personsManageBody').innerHTML = t.perList.map(p => {
+    const cleanPhone = String(p.contact || '').replace(/\D/g, '');
+    const waPhone = cleanPhone.length === 10 ? '91' + cleanPhone : cleanPhone;
+    const msg = encodeURIComponent(`Hello ${p.name}, your current account balance summary is: ${fmtINR(p.current)} (${p.notes || ''})`);
+    return `
+      <tr>
+        <td><strong>${esc(p.name)}</strong></td>
+        <td>${esc(p.contact || '—')}</td>
+        <td class="num">${fmtINR(p.opening)}</td>
+        <td class="num ${p.current < 0 ? 'neg' : 'pos'}"><strong>${fmtINR(p.current)}</strong></td>
+        <td>${esc(p.notes || '—')}</td>
+        <td>${waPhone ? `<a class="wa-link" target="_blank" href="https://wa.me/${waPhone}?text=${msg}">WhatsApp</a>` : '—'}</td>
+        <td class="no-print">
+          <button class="sm" onclick="openEdit('person', '${p.id}')">✏️ Edit</button>
+          <button class="sm danger" onclick="deleteItem('person', '${p.id}')">🗑️</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function renderCategories() {
+  const t = computeTotals();
+  const q = (document.getElementById('catSearch')?.value || '').toLowerCase();
+  const fType = document.getElementById('catFilterType')?.value || 'ALL';
+
+  const list = t.catList.filter(c => {
+    const matchName = c.name.toLowerCase().includes(q);
+    const matchType = fType === 'ALL' || c.type === fType;
+    return matchName && matchType;
+  });
+
+  document.getElementById('categoriesManageBody').innerHTML = list.map(c => `
+    <tr>
+      <td><strong>${esc(c.name)}</strong></td>
+      <td><span class="badge ${c.type === 'Income' ? 'badge-inc' : 'badge-exp'}">${esc(c.type)}</span></td>
+      <td class="num">${fmtINR(c.opening)}</td>
+      <td class="num neg">${fmtINR(c.expense)}</td>
+      <td class="num pos">${fmtINR(c.income)}</td>
+      <td class="no-print">
+        <button class="sm" onclick="openEdit('category', '${c.id}')">✏️ Edit</button>
+        <button class="sm danger" onclick="deleteItem('category', '${c.id}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderTransfers() {
+  const tbody = document.getElementById('transferHistoryBody');
+  if (!tbody) return;
+  const transfers = state.entries.filter(e =>
+    e.category === 'Self Transfer In' || e.category === 'Self Transfer Out'
+  );
+  tbody.innerHTML = transfers.map(e => `
+    <tr>
+      <td>${esc(e.date)}</td>
+      <td><span class="badge badge-trf">${esc(e.type)}</span></td>
+      <td>${esc(e.account)}</td>
+      <td>${esc(e.category)}</td>
+      <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmtINR(e.amount)}</strong></td>
+      <td>${esc(e.note)}</td>
+      <td class="no-print">
+        <button class="sm" onclick="openEdit('entry', '${e.id}')">✏️ Edit</button>
+        <button class="sm danger" onclick="deleteItem('entry', '${e.id}')">🗑️</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function renderAll() {
+  populateSelects();
+  renderDashboard();
+  renderStatement();
+  renderEntries();
+  renderTransfers();
+  renderAccountsManage();
+  renderPersonsManage();
+  renderCategories();
+}
+
+function addSelfTransfer(e) {
+  e.preventDefault();
+  const date = document.getElementById('trfDate').value;
+  const fromAcc = document.getElementById('trfFromAccount').value;
+  const toAcc = document.getElementById('trfToAccount').value;
+  const amount = Number(document.getElementById('trfAmount').value) || 0;
+  const note = document.getElementById('trfNote').value.trim();
+
+  if (fromAcc === toAcc) {
+    alert('Source and destination accounts cannot be the same.');
+    return;
+  }
+  if (amount <= 0) {
+    alert('Please enter a valid amount greater than 0.');
+    return;
+  }
+
+  const ts = Date.now();
+  const transferNoteOut = note ? `Transfer to ${toAcc} - ${note}` : `Transfer to ${toAcc}`;
+  const transferNoteIn = note ? `Transfer from ${fromAcc} - ${note}` : `Transfer from ${fromAcc}`;
+
+  const entryIn = {
+    id: 'ent-' + ts + '-in',
+    date, type: 'Credit', account: toAcc,
+    person: 'Self', category: 'Self Transfer In', amount, note: transferNoteIn
+  };
+  const entryOut = {
+    id: 'ent-' + ts + '-out',
+    date, type: 'Debit', account: fromAcc,
+    person: 'Self', category: 'Self Transfer Out', amount, note: transferNoteOut
+  };
+
+  state.entries.unshift(entryIn, entryOut);
+
+  document.getElementById('trfAmount').value = '';
+  document.getElementById('trfNote').value = '';
+  saveState();
+
+  // Auto-sync both transfer entries to Google Sheets if link is set
+  syncEntryToSheet(entryOut);
+  syncEntryToSheet(entryIn);
+
+  alert(`Transferred ${fmtINR(amount)} from ${fromAcc} to ${toAcc}.`);
+}
+
+function addEntry(e) {
+  e.preventDefault();
+  const newEntry = {
+    id: 'ent-' + Date.now(),
+    date: document.getElementById('entryDate').value,
+    type: document.getElementById('entryType').value,
+    account: document.getElementById('entryAccount').value,
+    person: document.getElementById('entryPerson').value,
+    category: document.getElementById('entryCategory').value,
+    amount: Number(document.getElementById('entryAmount').value) || 0,
+    note: document.getElementById('entryNote').value.trim()
+  };
+  state.entries.unshift(newEntry);
+  document.getElementById('entryAmount').value = '';
+  document.getElementById('entryNote').value = '';
+  saveState();
+
+  // Auto-sync to Google Sheets if link is saved in Settings
+  syncEntryToSheet(newEntry);
+
+  const waUrl = getEntryWaUrl(newEntry);
+  if (waUrl && confirm(`एन्ट्री सेव्ह झाली! ${newEntry.person} यांना या एन्ट्रीचा WhatsApp मेसेज पाठवायचा का?`)) {
+    window.open(waUrl, '_blank');
+  }
+}
+
+function addAccount(e) {
+  e.preventDefault();
+  const name = document.getElementById('newAccName').value.trim();
+  if (!name) return;
+  state.accounts.push({
+    id: 'acc-' + Date.now(),
+    name,
+    type: document.getElementById('newAccType').value,
+    opening: Number(document.getElementById('newAccOpening').value) || 0,
+    alert: document.getElementById('newAccAlert').value.trim()
+  });
+  e.target.reset();
+  saveState();
+}
+
+function addPerson(e) {
+  e.preventDefault();
+  const name = document.getElementById('newPerName').value.trim();
+  if (!name) return;
+  state.persons.push({
+    id: 'per-' + Date.now(),
+    name,
+    contact: document.getElementById('newPerContact').value.trim(),
+    opening: Number(document.getElementById('newPerOpening').value) || 0,
+    notes: document.getElementById('newPerNotes').value.trim()
+  });
+  e.target.reset();
+  saveState();
+}
+
+function addCategory(e) {
+  e.preventDefault();
+  const name = document.getElementById('newCatName').value.trim();
+  if (!name) return;
+  state.categories.push({
+    id: 'cat-' + Date.now(),
+    name,
+    type: document.getElementById('newCatType').value,
+    opening: Number(document.getElementById('newCatOpening').value) || 0
+  });
+  e.target.reset();
+  saveState();
+}
+
+function openEdit(kind, id) {
+  modalContext = { kind, id };
+  const fieldsDiv = document.getElementById('modalFields');
+  const titleEl = document.getElementById('modalTitle');
+
+  if (kind === 'entry') {
+    const item = state.entries.find(x => x.id === id);
+    if (!item) return;
+    titleEl.textContent = 'Edit Entry';
+    fieldsDiv.innerHTML = `
+      <div class="field"><label>Date</label><input type="date" id="ed_date" value="${esc(item.date)}" required /></div>
+      <div class="field"><label>Type</label>
+        <select id="ed_type">
+          <option value="Credit" ${item.type === 'Credit' ? 'selected' : ''}>Credit</option>
+          <option value="Debit" ${item.type === 'Debit' ? 'selected' : ''}>Debit</option>
+        </select>
+      </div>
+      <div class="field"><label>Account</label>
+        <select id="ed_account">${state.accounts.map(a => `<option value="${esc(a.name)}" ${a.name === item.account ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Person</label>
+        <select id="ed_person">${state.persons.map(p => `<option value="${esc(p.name)}" ${p.name === item.person ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Category</label>
+        <select id="ed_category">${state.categories.map(c => `<option value="${esc(c.name)}" ${c.name === item.category ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      </div>
+      <div class="field"><label>Amount (₹)</label><input type="number" step="0.01" id="ed_amount" value="${item.amount}" required /></div>
+      <div class="field" style="grid-column: 1 / -1;"><label>Note</label><input type="text" id="ed_note" value="${esc(item.note)}" /></div>
+    `;
+  } else if (kind === 'account') {
+    const item = state.accounts.find(x => x.id === id);
+    if (!item) return;
+    titleEl.textContent = 'Edit Account';
+    fieldsDiv.innerHTML = `
+      <div class="field"><label>Account Name</label><input type="text" id="ed_name" value="${esc(item.name)}" required /></div>
+      <div class="field"><label>Type</label><input type="text" id="ed_type" value="${esc(item.type)}" required /></div>
+      <div class="field"><label>Opening Balance (₹)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
+      <div class="field"><label>Alert</label><input type="text" id="ed_alert" value="${esc(item.alert)}" /></div>
+    `;
+  } else if (kind === 'person') {
+    const item = state.persons.find(x => x.id === id);
+    if (!item) return;
+    titleEl.textContent = 'Edit Person';
+    fieldsDiv.innerHTML = `
+      <div class="field"><label>Person Name</label><input type="text" id="ed_name" value="${esc(item.name)}" required /></div>
+      <div class="field"><label>Contact</label><input type="text" id="ed_contact" value="${esc(item.contact)}" /></div>
+      <div class="field"><label>Opening Balance (₹)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
+      <div class="field"><label>Notes</label><input type="text" id="ed_notes" value="${esc(item.notes)}" /></div>
+    `;
+  } else if (kind === 'category') {
+    const item = state.categories.find(x => x.id === id);
+    if (!item) return;
+    titleEl.textContent = 'Edit Category';
+    fieldsDiv.innerHTML = `
+      <div class="field"><label>Category Name</label><input type="text" id="ed_name" value="${esc(item.name)}" required /></div>
+      <div class="field"><label>Type</label>
+        <select id="ed_type">
+          <option value="Expense" ${item.type === 'Expense' ? 'selected' : ''}>Expense</option>
+          <option value="Income" ${item.type === 'Income' ? 'selected' : ''}>Income</option>
+        </select>
+      </div>
+      <div class="field"><label>Opening Balance (₹)</label><input type="number" step="0.01" id="ed_opening" value="${item.opening}" required /></div>
+    `;
+  }
+
+  document.getElementById('editModal').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('editModal').classList.remove('open');
+  modalContext = null;
+}
+
+function saveModalEdit(e) {
+  e.preventDefault();
+  if (!modalContext) return;
+  const { kind, id } = modalContext;
+
+  if (kind === 'entry') {
+    const item = state.entries.find(x => x.id === id);
+    if (item) {
+      item.date = document.getElementById('ed_date').value;
+      item.type = document.getElementById('ed_type').value;
+      item.account = document.getElementById('ed_account').value;
+      item.person = document.getElementById('ed_person').value;
+      item.category = document.getElementById('ed_category').value;
+      item.amount = Number(document.getElementById('ed_amount').value) || 0;
+      item.note = document.getElementById('ed_note').value.trim();
+    }
+  } else if (kind === 'account') {
+    const item = state.accounts.find(x => x.id === id);
+    if (item) {
+      const oldName = item.name;
+      const newName = document.getElementById('ed_name').value.trim();
+      item.name = newName;
+      item.type = document.getElementById('ed_type').value.trim();
+      item.opening = Number(document.getElementById('ed_opening').value) || 0;
+      item.alert = document.getElementById('ed_alert').value.trim();
+      if (oldName !== newName) {
+        state.entries.forEach(en => { if (en.account === oldName) en.account = newName; });
+      }
+    }
+  } else if (kind === 'person') {
+    const item = state.persons.find(x => x.id === id);
+    if (item) {
+      const oldName = item.name;
+      const newName = document.getElementById('ed_name').value.trim();
+      item.name = newName;
+      item.contact = document.getElementById('ed_contact').value.trim();
+      item.opening = Number(document.getElementById('ed_opening').value) || 0;
+      item.notes = document.getElementById('ed_notes').value.trim();
+      if (oldName !== newName) {
+        state.entries.forEach(en => { if (en.person === oldName) en.person = newName; });
+      }
+    }
+  } else if (kind === 'category') {
+    const item = state.categories.find(x => x.id === id);
+    if (item) {
+      const oldName = item.name;
+      const newName = document.getElementById('ed_name').value.trim();
+      item.name = newName;
+      item.type = document.getElementById('ed_type').value;
+      item.opening = Number(document.getElementById('ed_opening').value) || 0;
+      if (oldName !== newName) {
+        state.entries.forEach(en => { if (en.category === oldName) en.category = newName; });
+      }
+    }
+  }
+
+  closeModal();
+  saveState();
+}
+
+function deleteItem(kind, id) {
+  if (!confirm('Are you sure you want to delete this record?')) return;
+  if (kind === 'entry') state.entries = state.entries.filter(x => x.id !== id);
+  if (kind === 'account') state.accounts = state.accounts.filter(x => x.id !== id);
+  if (kind === 'person') state.persons = state.persons.filter(x => x.id !== id);
+  if (kind === 'category') state.categories = state.categories.filter(x => x.id !== id);
+  saveState();
+}
+
+// BACKUP & RESTORE
+function downloadFile(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function exportJSON() {
+  const stamp = new Date().toISOString().slice(0, 10);
+  downloadFile(JSON.stringify(state, null, 2), `income_expense_backup_${stamp}.json`, 'application/json');
+}
+
+function exportExcel() {
+  if (typeof XLSX === 'undefined') {
+    alert('Excel library failed to load. Please check your internet connection.');
+    return;
+  }
+  const t = computeTotals();
+  const wb = XLSX.utils.book_new();
+
+  const wsAcc = XLSX.utils.json_to_sheet(t.accList.map(a => ({
+    Account_Name: a.name, Account_Type: a.type, Opening_Balance: a.opening,
+    Income: a.income, Expense: a.expense, Current_Balance: a.current, Alert: a.alert
+  })));
+  const wsPer = XLSX.utils.json_to_sheet(t.perList.map(p => ({
+    Person_Name: p.name, Contact: p.contact, Opening_Balance: p.opening,
+    Income: p.income, Expense: p.expense, Current_Balance: p.current, Notes: p.notes
+  })));
+  const wsCat = XLSX.utils.json_to_sheet(t.catList.map(c => ({
+    Category_Name: c.name, Type: c.type, Opening_Balance: c.opening,
+    Income: c.income, Expense: c.expense
+  })));
+  const wsEnt = XLSX.utils.json_to_sheet(state.entries.map(e => ({
+    Date: e.date, Type: e.type, Account: e.account,
+    Person: e.person, Category: e.category, Amount: e.amount, Note: e.note
+  })));
+
+  XLSX.utils.book_append_sheet(wb, wsAcc, 'Accounts');
+  XLSX.utils.book_append_sheet(wb, wsPer, 'Persons');
+  XLSX.utils.book_append_sheet(wb, wsCat, 'Categories');
+  XLSX.utils.book_append_sheet(wb, wsEnt, 'Entries');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  XLSX.writeFile(wb, `income_expense_backup_${stamp}.xlsx`);
+}
+
+function exportEntriesCSV() {
+  const headers = ['Date', 'Type', 'Account', 'Person', 'Category', 'Amount', 'Note'];
+  const rows = state.entries.map(e =>
+    [e.date, e.type, e.account, e.person, e.category, e.amount, e.note]
+      .map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')
+  );
+  downloadFile([headers.join(','), ...rows].join('\n'), 'entries.csv', 'text/csv;charset=utf-8;');
+}
+
+function applyRestoredData(parsed) {
+  if (!parsed || !Array.isArray(parsed.accounts) || !Array.isArray(parsed.entries)) {
+    alert('Invalid JSON backup file!');
+    return;
+  }
+  state = {
+    accounts: parsed.accounts || [],
+    persons: parsed.persons || [],
+    categories: parsed.categories || [],
+    entries: (parsed.entries || []).map(e => {
+      const { nature, ...rest } = e;
+      return rest;
+    })
+  };
+  saveState();
+  alert('Backup restored successfully!');
+}
+
+function handleRestoreFile(event) {
+  const file = event.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      applyRestoredData(JSON.parse(reader.result));
+    } catch (err) {
+      alert('Error reading JSON file.');
+    }
+    event.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function restoreFromTextarea() {
+  const txt = document.getElementById('jsonPasteArea').value.trim();
+  if (!txt) return alert('Please paste your JSON backup text.');
+  try {
+    applyRestoredData(JSON.parse(txt));
+  } catch (err) {
+    alert('Invalid JSON format.');
+  }
+}
+
+function resetToDefault() {
+  if (!confirm('Reset all current data back to the default sample data?')) return;
+  state = JSON.parse(JSON.stringify(DEFAULT_DATA));
+  saveState();
+}
+
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('entryDate').value = today;
+document.getElementById('trfDate').value = today;
+renderAll();
+</script>
+</body>
+</html>

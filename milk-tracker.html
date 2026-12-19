@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Milk Sheet Tracker</title>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <title>Daily Milk Sheet Tracker (Offline + Sheet Sync)</title>
   <style>
     :root {
       --bg: #090e17;
@@ -115,7 +114,6 @@
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .amt-orange { color: #fb923c; font-weight: 600; }
     .amt-green { color: #4ade80; font-weight: 700; }
-    .amt-red { color: #f87171; font-weight: 700; }
 
     /* Screenshot thumbnail in table */
     .thumb-wrap { display: inline-flex; align-items: center; gap: 6px; }
@@ -166,26 +164,28 @@
 <div class="container">
   <header>
     <div>
-      <h1>🥛 Daily Milk Sheet</h1>
+      <h1>Daily Milk Sheet</h1>
     </div>
     <div class="top-actions no-print">
-      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="primary" onclick="openSupplierModal()">🥛 Suppliers</button>
-      <button class="success" onclick="exportExcel()">📥 Excel</button>
-      <button class="primary" onclick="exportJSON()">💾 Backup</button>
-      <button onclick="document.getElementById('restoreInput').click()">♻️ Restore</button>
+      <button class="warning" onclick="openSettingsModal()">Settings</button>
+      <button class="primary" onclick="openSupplierModal()">Suppliers</button>
+      <button class="success" onclick="backupToGoogleSheet()">Sheet Backup</button>
+      <button class="primary" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
+      <button onclick="exportJSON()">JSON Backup</button>
+      <button onclick="document.getElementById('restoreInput').click()">JSON Restore</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
-      <button onclick="shareWhatsApp()">📲 WhatsApp</button>
-      <button onclick="window.print()">🖨️ Print</button>
+      <button onclick="shareWhatsApp()">WhatsApp</button>
+      <button onclick="window.print()">Print</button>
     </div>
   </header>
 
+  <div id="syncStatusBar"></div>
   <div id="kpiGrid" class="kpi-grid"></div>
 
   <!-- Add Entry Form -->
   <div class="card no-print">
     <div class="card-header">
-      <span class="card-title">➕ Add Daily Milk / Payment Entry</span>
+      <span class="card-title">Add Daily Milk / Payment Entry</span>
     </div>
     <form class="form-grid" onsubmit="addEntry(event)">
       <div class="field">
@@ -213,12 +213,12 @@
         <input type="date" id="inPaidDate" />
       </div>
       <div class="field" style="grid-column: span 2;">
-        <label>PhonePe Screenshot / Receipt (Auto-compressed)</label>
+        <label>PhonePe Screenshot / Receipt (Auto-compressed, stored locally)</label>
         <input type="file" id="inImageFile" accept="image/*" onchange="handleFileSelect(event, 'add')" />
         <div id="addPreviewWrap" class="preview-box" style="display:none;">
           <img id="addPreviewImg" src="" alt="Preview" />
           <span id="addPreviewName"></span>
-          <button type="button" class="sm danger" style="margin-left:auto;" onclick="clearSelectedImage('add')">✕</button>
+          <button type="button" class="sm danger" style="margin-left:auto;" onclick="clearSelectedImage('add')">X</button>
         </div>
       </div>
       <div class="field">
@@ -226,7 +226,7 @@
         <input type="text" id="inImageNote" placeholder="e.g. PhonePe UTR / Note" />
       </div>
       <div class="field">
-        <button type="submit" class="primary" style="width:100%; height:39px;">💾 Save Entry</button>
+        <button type="submit" class="primary" style="width:100%; height:39px;">Save Entry</button>
       </div>
     </form>
   </div>
@@ -234,7 +234,7 @@
   <!-- Table Card -->
   <div class="card">
     <div class="card-header">
-      <span class="card-title">📋 Daily Milk Ledger</span>
+      <span class="card-title">Daily Milk Ledger</span>
       <div class="filters-row no-print">
         <select id="supplierFilter" onchange="renderAll()" style="width:170px;">
           <option value="ALL">All Suppliers</option>
@@ -242,7 +242,7 @@
         <select id="monthFilter" onchange="renderAll()" style="width:140px;">
           <option value="ALL">All Months</option>
         </select>
-        <button class="sm" onclick="exportCSV()">📄 CSV</button>
+        <button class="sm" onclick="exportCSV()">CSV</button>
       </div>
     </div>
     <div class="table-wrap">
@@ -272,11 +272,11 @@
 <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>⚙️ Settings (Google Apps Script Link)</h3>
-      <button class="sm" onclick="closeSettingsModal()">✕</button>
+      <h3>Settings (Google Apps Script Link)</h3>
+      <button class="sm" onclick="closeSettingsModal()">X</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन दूध व पेमेंट नोंदी आपोआप Google Sheet मध्ये Sync होतील.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -284,9 +284,9 @@
     </div>
     <div id="scriptUrlStatus"></div>
     <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
+      <button type="button" class="danger" onclick="clearScriptUrl()">Clear Link</button>
       <button type="button" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="primary" onclick="saveScriptUrl()">💾 Save Link</button>
+      <button type="button" class="primary" onclick="saveScriptUrl()">Save Link</button>
     </div>
   </div>
 </div>
@@ -295,8 +295,8 @@
 <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>✏️ Edit Milk Entry</h3>
-      <button class="sm" onclick="closeModal()">✕</button>
+      <h3>Edit Milk Entry</h3>
+      <button class="sm" onclick="closeModal()">X</button>
     </div>
     <form onsubmit="saveEdit(event)">
       <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
@@ -312,7 +312,7 @@
           <div id="editPreviewWrap" class="preview-box" style="display:none;">
             <img id="editPreviewImg" src="" alt="Preview" onclick="openLightbox(this.src, 'Receipt Preview')" style="cursor:pointer;" />
             <span id="editPreviewName"></span>
-            <button type="button" class="sm danger" style="margin-left:auto;" onclick="clearSelectedImage('edit')">✕ Remove</button>
+            <button type="button" class="sm danger" style="margin-left:auto;" onclick="clearSelectedImage('edit')">Remove</button>
           </div>
         </div>
         <div class="field" style="grid-column: 1 / -1;">
@@ -332,13 +332,13 @@
 <div id="lightboxModal" class="modal-backdrop" onclick="if(event.target===this) closeLightbox()">
   <div class="modal" style="max-width:650px; text-align:center;">
     <div class="modal-header">
-      <h3 id="lightboxTitle">🧾 Payment Screenshot</h3>
-      <button class="sm" onclick="closeLightbox()">✕</button>
+      <h3 id="lightboxTitle">Payment Screenshot</h3>
+      <button class="sm" onclick="closeLightbox()">X</button>
     </div>
     <img id="lightboxImg" src="" alt="Payment Screenshot" />
     <div class="modal-footer" style="justify-content:center;">
       <a id="lightboxDownload" download="payment_receipt.jpg" style="text-decoration:none;">
-        <button type="button" class="primary">📥 Download Image</button>
+        <button type="button" class="primary">Download Image</button>
       </a>
       <button type="button" onclick="closeLightbox()">Close</button>
     </div>
@@ -349,8 +349,8 @@
 <div id="supplierModal" class="modal-backdrop" onclick="if(event.target===this) closeSupplierModal()">
   <div class="modal" style="max-width:560px;">
     <div class="modal-header">
-      <h3>🥛 Manage Milk Suppliers</h3>
-      <button class="sm" onclick="closeSupplierModal()">✕</button>
+      <h3>Manage Milk Suppliers</h3>
+      <button class="sm" onclick="closeSupplierModal()">X</button>
     </div>
     <form onsubmit="saveSupplier(event)" style="background:var(--panel-2);padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:14px;">
       <input type="hidden" id="sup_editId" />
@@ -393,26 +393,23 @@
 </div>
 
 <script>
-const STORAGE_KEY = 'daily_milk_sheet_clean_v1';
-const SUPPLIERS_KEY = 'daily_milk_suppliers_clean_v1';
+const STORAGE_KEY = 'daily_milk_sheet_clean_v2';
+const SUPPLIERS_KEY = 'daily_milk_suppliers_clean_v2';
 const SCRIPT_URL_KEY = 'milk_tracker_apps_script_url';
 
-// GitHub साठी स्वच्छ (Clean) डीफॉल्ट डेटा
+// Clean default data for GitHub
 const DEFAULT_SUPPLIERS = [
-  { "id": "s_default", "name": "Default Supplier", "mobile": "", "rate": 80 }
+  { id: 's_default', name: 'Default Supplier', mobile: '', rate: 80 }
 ];
-
 const DEFAULT_ENTRIES = [];
 
 let suppliers = loadSuppliers();
 let entries = loadEntries();
 let editId = null;
+let tempAddImage = '';
+let tempEditImage = '';
 
-// Temporary state for uploaded screenshots
-let tempAddImage = "";
-let tempEditImage = "";
-
-// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
+// ===== SETTINGS & GOOGLE SHEETS SYNC =====
 function openSettingsModal() {
   updateScriptUrlStatus();
   document.getElementById('scriptUrlInput').value = '';
@@ -423,11 +420,17 @@ function closeSettingsModal() {
   document.getElementById('settingsModal').classList.remove('open');
 }
 
+function setSyncStatus(msg, isError = false) {
+  const el = document.getElementById('syncStatusBar');
+  if (!el) return;
+  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:12px;">${esc(msg)}</div>`;
+}
+
 function updateScriptUrlStatus() {
   const el = document.getElementById('scriptUrlStatus');
   el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन दूध व पेमेंट नोंदी आपोआप Google Sheet मध्ये Sync होतील.</div>'
-    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
+    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
+    : '<div class="status-msg status-err">लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
 }
 
 function saveScriptUrl() {
@@ -448,8 +451,12 @@ function clearScriptUrl() {
   }
 }
 
+function getScriptUrl() {
+  return localStorage.getItem(SCRIPT_URL_KEY) || '';
+}
+
 function syncMilkToSheet(payload) {
-  const url = localStorage.getItem(SCRIPT_URL_KEY);
+  const url = getScriptUrl();
   if (!url) return;
   fetch(url, {
     method: 'POST',
@@ -457,6 +464,85 @@ function syncMilkToSheet(payload) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
+}
+
+async function backupToGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('सर्व Suppliers आणि Milk Entries Google Sheet मध्ये बॅकअप करायचे का? (सध्याचा Sheet मधील डेटा अपडेट होईल)')) return;
+
+  setSyncStatus('Google Sheet वर बॅकअप सुरू आहे...');
+  try {
+    const cleanEntries = entries.map(e => ({
+      id: e.id,
+      supplierId: e.supplierId,
+      supplier: getSupplierName(e.supplierId),
+      date: e.date,
+      liters: Number(e.liters) || 0,
+      rate: Number(e.rate) || 80,
+      paidAmount: Number(e.paidAmount) || 0,
+      paidDate: e.paidDate || '',
+      imageNote: e.imageNote || '',
+      hasScreenshot: e.imageData ? 'Yes' : 'No'
+    }));
+
+    await fetch(url, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'fullBackup',
+        suppliers: suppliers,
+        entries: cleanEntries
+      })
+    });
+    setSyncStatus('Google Sheet वर बॅकअप यशस्वीरित्या पाठवला!');
+    alert('Backup sent to Google Sheet successfully!');
+  } catch (err) {
+    setSyncStatus('बॅकअप फेल झाला: ' + err.message, true);
+    alert('Failed to backup to Google Sheet.');
+  }
+}
+
+async function restoreFromGoogleSheet() {
+  const url = getScriptUrl();
+  if (!url) {
+    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
+    openSettingsModal();
+    return;
+  }
+  if (!confirm('Google Sheet मधून डेटा Restore करायचा का? (यामुळे या ब्राउझरमधील सध्याचा डेटा रिप्लेस होईल)')) return;
+
+  setSyncStatus('Google Sheet मधून डेटा आणत आहे...');
+  try {
+    const res = await fetch(`${url}?action=restore`);
+    if (!res.ok) throw new Error('Network error');
+    const data = await res.json();
+
+    if (!data || !Array.isArray(data.entries)) {
+      throw new Error('Google Sheet मधून योग्य डेटा मिळाला नाही.');
+    }
+
+    if (Array.isArray(data.suppliers) && data.suppliers.length > 0) {
+      suppliers = data.suppliers;
+    }
+    const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
+    entries = data.entries.map(e => ({
+      ...e,
+      supplierId: e.supplierId || defaultSupId,
+      imageData: e.imageData || ''
+    }));
+    persist();
+    setSyncStatus(`Restore यशस्वी! (${suppliers.length} Suppliers, ${entries.length} Entries)`);
+    alert('Data restored from Google Sheet successfully!');
+  } catch (err) {
+    setSyncStatus('Restore फेल झाला: ' + err.message, true);
+    alert('Restore failed. Please check Apps Script deployment (Anyone).');
+  }
 }
 
 // ===== CORE APP FUNCTIONS =====
@@ -496,7 +582,6 @@ function persist() {
   renderAll();
 }
 
-// Image Compression Helper (max width 800px, JPEG 65% quality to fit localStorage)
 function handleFileSelect(event, mode) {
   const file = event.target.files?.[0];
   if (!file) return;
@@ -514,8 +599,7 @@ function handleFileSelect(event, mode) {
       }
       canvas.width = width;
       canvas.height = height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(img, 0, 0, width, height);
+      canvas.getContext('2d').drawImage(img, 0, 0, width, height);
       const dataUrl = canvas.toDataURL('image/jpeg', 0.65);
 
       if (mode === 'add') {
@@ -537,12 +621,12 @@ function handleFileSelect(event, mode) {
 
 function clearSelectedImage(mode) {
   if (mode === 'add') {
-    tempAddImage = "";
-    document.getElementById('inImageFile').value = "";
+    tempAddImage = '';
+    document.getElementById('inImageFile').value = '';
     document.getElementById('addPreviewWrap').style.display = 'none';
   } else {
-    tempEditImage = "";
-    document.getElementById('ed_imageFile').value = "";
+    tempEditImage = '';
+    document.getElementById('ed_imageFile').value = '';
     document.getElementById('editPreviewWrap').style.display = 'none';
   }
 }
@@ -550,7 +634,7 @@ function clearSelectedImage(mode) {
 function openLightbox(src, title) {
   document.getElementById('lightboxImg').src = src;
   document.getElementById('lightboxDownload').href = src;
-  document.getElementById('lightboxTitle').textContent = title || '🧾 Payment Screenshot';
+  document.getElementById('lightboxTitle').textContent = title || 'Payment Screenshot';
   document.getElementById('lightboxModal').classList.add('open');
 }
 
@@ -667,8 +751,8 @@ function renderSupplierList() {
       <td>${esc(s.mobile || '—')}</td>
       <td class="num">₹${Number(s.rate).toFixed(2)}</td>
       <td>
-        <button type="button" class="sm" onclick="editSupplier('${s.id}')">✏️</button>
-        <button type="button" class="sm danger" onclick="deleteSupplier('${s.id}')">🗑️</button>
+        <button type="button" class="sm" onclick="editSupplier('${s.id}')">Edit</button>
+        <button type="button" class="sm danger" onclick="deleteSupplier('${s.id}')">Del</button>
       </td>
     </tr>
   `).join('');
@@ -717,30 +801,15 @@ function renderAll() {
   const currentDue = totalAmt - totalPaid;
 
   document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi-card">
-      <div class="kpi-label">Total Milk Taken</div>
-      <div class="kpi-value">${totalL.toFixed(1)} L</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Total Amount</div>
-      <div class="kpi-value amber">${fmtINR(totalAmt)}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Total Paid</div>
-      <div class="kpi-value green">${fmtINR(totalPaid)}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Current Due</div>
-      <div class="kpi-value ${currentDue > 0 ? 'red' : 'green'}">${fmtINR(currentDue)}</div>
-    </div>
-    <div class="kpi-card">
-      <div class="kpi-label">Total Entries</div>
-      <div class="kpi-value">${rows.length} Days</div>
-    </div>
+    <div class="kpi-card"><div class="kpi-label">Total Milk Taken</div><div class="kpi-value">${totalL.toFixed(1)} L</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Amount</div><div class="kpi-value amber">${fmtINR(totalAmt)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Paid</div><div class="kpi-value green">${fmtINR(totalPaid)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Current Due</div><div class="kpi-value ${currentDue > 0 ? 'red' : 'green'}">${fmtINR(currentDue)}</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Entries</div><div class="kpi-value">${rows.length} Days</div></div>
   `;
 
   document.getElementById('milkBody').innerHTML = visible.length === 0
-    ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No entries yet. Add your first entry or restore a JSON backup.</td></tr>`
+    ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No entries yet. Add your first entry or restore from Google Sheet / JSON.</td></tr>`
     : visible.map(r => {
       const imgCell = r.imageData
         ? `<div class="thumb-wrap">
@@ -762,8 +831,8 @@ function renderAll() {
           <td>${r.paidDate ? fmtDateIN(r.paidDate) : '—'}</td>
           <td>${imgCell}</td>
           <td class="no-print">
-            <button class="sm" onclick="openEdit('${r.id}')" title="Edit">✏️</button>
-            <button class="sm danger" onclick="deleteEntry('${r.id}')" title="Delete">🗑️</button>
+            <button class="sm" onclick="openEdit('${r.id}')" title="Edit">Edit</button>
+            <button class="sm danger" onclick="deleteEntry('${r.id}')" title="Delete">Del</button>
           </td>
         </tr>
       `;
@@ -803,12 +872,13 @@ function addEntry(e) {
   document.getElementById('inPaid').value = '0';
   persist();
 
-  // Auto-sync to Google Sheets if link is saved in Settings
   const supRows = computeRows(entries.filter(x => x.supplierId === supplierId));
   const lastRow = supRows[supRows.length - 1];
   if (lastRow) {
     syncMilkToSheet({
       action: 'addMilk',
+      id: newEntry.id,
+      supplierId,
       date: lastRow.date,
       supplier: getSupplierName(supplierId),
       liters: lastRow.liters,
@@ -903,7 +973,7 @@ function shareWhatsApp() {
   const lastDate = monthRows[monthRows.length - 1] ? fmtDateIN(monthRows[monthRows.length - 1].date) : '-';
 
   const msg =
-    `*🥛 दूध हिशोब (${periodLabel})*\n` +
+    `*दूध हिशोब (${periodLabel})*\n` +
     `${supLine}` +
     `कालावधी: ${firstDate} – ${lastDate}\n` +
     `एकूण दूध: *${monthLiters.toFixed(1)} L*\n` +
@@ -971,33 +1041,6 @@ function exportCSV() {
   a.href = URL.createObjectURL(blob);
   a.download = 'Daily_Milk_Sheet.csv';
   a.click();
-}
-
-function exportExcel() {
-  if (typeof XLSX === 'undefined') { alert('Excel library failed to load.'); return; }
-  const rows = computeRows(entries);
-  const wb = XLSX.utils.book_new();
-  const ws = XLSX.utils.json_to_sheet(rows.map(r => ({
-    Date: fmtDateIN(r.date),
-    Supplier: getSupplierName(r.supplierId),
-    'Milk taken (L)': r.liters,
-    'Total Milk taken (L)': r.cumLiters,
-    Amount: r.amt,
-    'Total amount': r.cumAmount,
-    'Due amount': r.due,
-    'Paid amount': r.paid || '',
-    'Date of amount paid': r.paidDate ? fmtDateIN(r.paidDate) : '',
-    Note: r.imageNote || '',
-    'Has Screenshot': r.imageData ? 'Yes' : 'No'
-  })));
-  const wsSup = XLSX.utils.json_to_sheet(suppliers.map(s => ({
-    Name: s.name,
-    Mobile: s.mobile || '',
-    'Rate (Rs/L)': s.rate
-  })));
-  XLSX.utils.book_append_sheet(wb, ws, 'Daily Milk sheet');
-  XLSX.utils.book_append_sheet(wb, wsSup, 'Suppliers');
-  XLSX.writeFile(wb, `Daily_Milk_Sheet_${new Date().toISOString().slice(0,10)}.xlsx`);
 }
 
 document.getElementById('inDate').value = new Date().toISOString().slice(0, 10);

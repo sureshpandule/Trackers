@@ -8,7 +8,7 @@
     :root {
       --bg: #0b0f17; --panel: #131a26; --panel-2: #192232;
       --text: #eef2f7; --muted: #94a3b8; --border: #263248;
-      --accent: #38bdf8; --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+      --accent: #38bdf8; --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --purple: #8b5cf6;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body { background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; }
@@ -26,6 +26,7 @@
     button:hover { border-color: var(--accent); }
     button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
     button.success { background: #15803d; border-color: var(--green); color: #fff; font-weight: 600; }
+    button.transfer { background: #6d28d9; border-color: var(--purple); color: #fff; font-weight: 600; }
     button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
     button.warn { background: #b45309; border-color: var(--amber); color: #fff; font-weight: 600; }
     button.sm { padding: 4px 8px; font-size: 0.78rem; }
@@ -40,6 +41,7 @@
     .kpi-val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
     .pos { color: #4ade80; } .neg { color: #f87171; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
+    .card.trf-card { border-color: rgba(139,92,246,0.55); background: linear-gradient(180deg, rgba(109,40,217,0.12), var(--panel)); }
     .card h2 { font-size: 1rem; margin-bottom: 10px; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
     label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
@@ -55,6 +57,7 @@
     .badge { padding: 2px 8px; border-radius: 99px; font-size: 0.74rem; font-weight: 600; }
     .b-inc { background: rgba(34,197,94,0.2); color: #86efac; }
     .b-exp { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .b-trf { background: rgba(139,92,246,0.25); color: #ddd6fe; }
     .modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.75);
       display: none; align-items: center; justify-content: center; padding: 14px; z-index: 99;
@@ -77,13 +80,16 @@
       <button class="warn" onclick="openSettings()">Settings</button>
       <button class="success" onclick="backupSheet()">Sheet Backup</button>
       <button class="primary" onclick="restoreSheet()">Sheet Restore</button>
-      <button onclick="exportJSON()">JSON</button>
+      <button onclick="exportJSON()">JSON Backup</button>
+      <button onclick="document.getElementById('jsonRestoreFile').click()">JSON Restore</button>
+      <input type="file" id="jsonRestoreFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
     </div>
   </header>
 
   <div class="tabs">
     <button class="tab-btn active" onclick="showTab('dash', this)">Dashboard</button>
     <button class="tab-btn" onclick="showTab('entries', this)">Entries</button>
+    <button class="tab-btn" onclick="showTab('transfer', this)">Self Transfer</button>
     <button class="tab-btn" onclick="showTab('accounts', this)">Accounts</button>
     <button class="tab-btn" onclick="showTab('persons', this)">Persons</button>
     <button class="tab-btn" onclick="showTab('categories', this)">Categories</button>
@@ -129,6 +135,30 @@
         <table>
           <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th>Note</th><th>Action</th></tr></thead>
           <tbody id="entriesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- SELF TRANSFER -->
+  <div id="tab-transfer" class="tab">
+    <div class="card trf-card">
+      <h2>Self Transfer (Account to Account)</h2>
+      <form class="form-grid" onsubmit="addTransfer(event)">
+        <div><label>Date</label><input type="date" id="tDate" required /></div>
+        <div><label>From Account (Debit)</label><select id="tFrom" required></select></div>
+        <div><label>To Account (Credit)</label><select id="tTo" required></select></div>
+        <div><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="tAmt" required placeholder="0.00" /></div>
+        <div><label>Note (Optional)</label><input type="text" id="tNote" placeholder="e.g. Card payment" /></div>
+        <div><button type="submit" class="transfer" style="width:100%">Transfer Funds</button></div>
+      </form>
+    </div>
+    <div class="card">
+      <h2>Self Transfer History</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Category</th><th class="num">Amount</th><th>Note</th><th>Action</th></tr></thead>
+          <tbody id="trfBody"></tbody>
         </table>
       </div>
     </div>
@@ -250,7 +280,9 @@ const DEFAULT_STATE = {
     { id: 'cat-1', name: 'Salary', type: 'Income', opening: 0 },
     { id: 'cat-2', name: 'Food', type: 'Expense', opening: 0 },
     { id: 'cat-3', name: 'Fuel', type: 'Expense', opening: 0 },
-    { id: 'cat-4', name: 'Other', type: 'Expense', opening: 0 }
+    { id: 'cat-4', name: 'Other', type: 'Expense', opening: 0 },
+    { id: 'cat-5', name: 'Self Transfer In', type: 'Income', opening: 0 },
+    { id: 'cat-6', name: 'Self Transfer Out', type: 'Expense', opening: 0 }
   ],
   entries: []
 };
@@ -361,7 +393,17 @@ function renderAll() {
   const perOpts = state.persons.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
   const catOpts = state.categories.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
 
-  ['eAcc', 'edAcc'].forEach(id => { const el = document.getElementById(id); const v = el.value; el.innerHTML = accOpts; if (v) el.value = v; });
+  ['eAcc', 'edAcc', 'tFrom', 'tTo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const v = el.value;
+    el.innerHTML = accOpts;
+    if (v && state.accounts.some(a => a.name === v)) el.value = v;
+  });
+  if (state.accounts.length > 1 && document.getElementById('tTo').selectedIndex === document.getElementById('tFrom').selectedIndex) {
+    document.getElementById('tTo').selectedIndex = 1;
+  }
+
   ['ePer', 'edPer'].forEach(id => { const el = document.getElementById(id); const v = el.value; el.innerHTML = perOpts; if (v) el.value = v; });
   ['eCat', 'edCat'].forEach(id => { const el = document.getElementById(id); const v = el.value; el.innerHTML = catOpts; if (v) el.value = v; });
 
@@ -390,17 +432,39 @@ function renderAll() {
   ).join('');
 
   renderEntries();
+  renderTransfers();
 }
 
 function renderEntries() {
   const q = (document.getElementById('eSearch').value || '').toLowerCase();
   const list = state.entries.filter(e => [e.date, e.type, e.account, e.person, e.category, e.note, e.amount].some(v => String(v || '').toLowerCase().includes(q)));
-  document.getElementById('entriesBody').innerHTML = list.map(e => `
+  document.getElementById('entriesBody').innerHTML = list.map(e => {
+    const isTrf = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
+    const bCls = isTrf ? 'b-trf' : (e.type === 'Credit' ? 'b-inc' : 'b-exp');
+    return `
+      <tr>
+        <td>${esc(e.date)}</td>
+        <td><span class="badge ${bCls}">${esc(e.type)}</span></td>
+        <td>${esc(e.account)}</td>
+        <td>${esc(e.person)}</td>
+        <td>${esc(e.category)}</td>
+        <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
+        <td>${esc(e.note)}</td>
+        <td>
+          <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
+          <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function renderTransfers() {
+  const list = state.entries.filter(e => e.category === 'Self Transfer In' || e.category === 'Self Transfer Out');
+  document.getElementById('trfBody').innerHTML = list.map(e => `
     <tr>
       <td>${esc(e.date)}</td>
-      <td><span class="badge ${e.type === 'Credit' ? 'b-inc' : 'b-exp'}">${esc(e.type)}</span></td>
+      <td><span class="badge b-trf">${esc(e.type)}</span></td>
       <td>${esc(e.account)}</td>
-      <td>${esc(e.person)}</td>
       <td>${esc(e.category)}</td>
       <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
       <td>${esc(e.note)}</td>
@@ -429,6 +493,38 @@ function addEntry(ev) {
   document.getElementById('eNote').value = '';
   saveState();
   postSheet({ action: 'addEntry', entry: en });
+}
+
+function addTransfer(ev) {
+  ev.preventDefault();
+  const date = document.getElementById('tDate').value;
+  const from = document.getElementById('tFrom').value;
+  const to = document.getElementById('tTo').value;
+  const amount = Number(document.getElementById('tAmt').value) || 0;
+  const note = document.getElementById('tNote').value.trim();
+
+  if (from === to) return alert('From and To accounts cannot be the same.');
+  if (amount <= 0) return alert('Enter valid amount.');
+
+  const ts = Date.now();
+  const outEn = {
+    id: 'ent-' + ts + '-out', date, type: 'Debit', account: from,
+    person: 'Self', category: 'Self Transfer Out', amount,
+    note: note ? `To ${to} - ${note}` : `To ${to}`
+  };
+  const inEn = {
+    id: 'ent-' + ts + '-in', date, type: 'Credit', account: to,
+    person: 'Self', category: 'Self Transfer In', amount,
+    note: note ? `From ${from} - ${note}` : `From ${from}`
+  };
+
+  state.entries.unshift(inEn, outEn);
+  document.getElementById('tAmt').value = '';
+  document.getElementById('tNote').value = '';
+  saveState();
+  postSheet({ action: 'addEntry', entry: outEn });
+  postSheet({ action: 'addEntry', entry: inEn });
+  alert(`Transferred ${fmt(amount)} from ${from} to ${to}.`);
 }
 
 function openEdit(id) {
@@ -487,13 +583,42 @@ function addCategory(ev) {
 function delCat(id) { if (confirm('Delete category?')) { state.categories = state.categories.filter(x => x.id !== id); saveState(); } }
 
 function exportJSON() {
+  const stamp = new Date().toISOString().slice(0, 10);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-  a.download = 'income_expense_backup.json';
+  a.download = `income_expense_backup_${stamp}.json`;
   a.click();
 }
 
-document.getElementById('eDate').value = new Date().toISOString().slice(0, 10);
+function importJSON(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const p = JSON.parse(reader.result);
+      if (!p || !Array.isArray(p.accounts) || !Array.isArray(p.entries)) {
+        return alert('Invalid JSON backup file!');
+      }
+      state = {
+        accounts: p.accounts || [],
+        persons: p.persons || [],
+        categories: p.categories || [],
+        entries: p.entries || []
+      };
+      saveState();
+      alert('JSON Backup restored successfully!');
+    } catch (err) {
+      alert('Error reading JSON file.');
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+const today = new Date().toISOString().slice(0, 10);
+document.getElementById('eDate').value = today;
+document.getElementById('tDate').value = today;
 renderAll();
 </script>
 </body>

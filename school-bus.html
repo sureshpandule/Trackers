@@ -1,3 +1,263 @@
+
+Conversation with Gemini
+ya file sathi magil pramane badal karun app scrip ,html file code aani sheet banavun dya
+
+Tumchya school-bus.html sathi naveen Google Sheet, updated HTML file, ani Google Apps Script code khali dila aahe.
+
+1. Google Sheet (3 Tabs: Settings, Students, Entries)
+School Bus Fee Tracker
+
+
+2. Updated HTML File
+Tumchi updated HTML file tayar aahe:
+
+HTML icon
+school-bus-v2
+ HTML 
+Yat kelele mukhya badal:
+
+Full Auto-Sync: Settings save, Student add/delete, ani Fee entry add/edit/delete kelyavar lagech Google Sheet madhe update hoil.
+
+CORS / POST Fix: fetch madhe Content-Type: text/plain;charset=utf-8 vaparle aahe, tyamule browser madhun Google Apps Script la data reliable pane jato.
+
+3. Google Apps Script Code (Code.gs)
+Google Sheet open karun Extensions → Apps Script madhe jaa, juna code kadhun khali dilela code paste kara, save kara, ani Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone) karun .../exec URL tumchya app chya Settings madhe save kara:
+
+JavaScript
+function getOrCreateSheet(name, headers) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(name);
+  if (!sheet) {
+    sheet = ss.insertSheet(name);
+    if (headers && headers.length) {
+      sheet.appendRow(headers);
+    }
+  } else if (sheet.getLastRow() === 0 && headers && headers.length) {
+    sheet.appendRow(headers);
+  }
+  return sheet;
+}
+
+function formatDateValue(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  }
+  return String(val);
+}
+
+function doGet(e) {
+  const action = (e && e.parameter && e.parameter.action) ? e.parameter.action : '';
+
+  if (action === 'restore') {
+    const settingsSheet = getOrCreateSheet('Settings', ['Key', 'Value']);
+    const studentsSheet = getOrCreateSheet('Students', ['ID', 'Name', 'Class', 'DefaultFee']);
+    const entriesSheet = getOrCreateSheet('Entries', ['ID', 'StudentID', 'Month', 'Student', 'Class', 'Driver', 'Fee', 'Paid', 'Due', 'Status', 'PaidDate', 'Note']);
+
+    let driverName = '';
+    let driverPhone = '';
+    const sVals = settingsSheet.getDataRange().getValues();
+    for (let i = 1; i < sVals.length; i++) {
+      const k = String(sVals[i][0] || '').trim();
+      const v = String(sVals[i][1] || '').trim();
+      if (k === 'driverName') driverName = v;
+      if (k === 'driverPhone') driverPhone = v;
+    }
+
+    const stVals = studentsSheet.getDataRange().getValues();
+    const students = [];
+    for (let i = 1; i < stVals.length; i++) {
+      if (!stVals[i][0]) continue;
+      students.push({
+        id: String(stVals[i][0]),
+        name: String(stVals[i][1] || ''),
+        studentClass: String(stVals[i][2] || ''),
+        defaultFee: Number(stVals[i][3]) || 0
+      });
+    }
+
+    const eVals = entriesSheet.getDataRange().getValues();
+    const entries = [];
+    for (let i = 1; i < eVals.length; i++) {
+      if (!eVals[i][0]) continue;
+      entries.push({
+        id: String(eVals[i][0]),
+        studentId: String(eVals[i][1] || ''),
+        month: String(eVals[i][2] || ''),
+        fee: Number(eVals[i][6]) || 0,
+        paid: Number(eVals[i][7]) || 0,
+        paidDate: formatDateValue(eVals[i][10]),
+        note: String(eVals[i][11] || '')
+      });
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ driverName, driverPhone, students, entries }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  return ContentService
+    .createTextOutput(JSON.stringify({ status: 'ok', message: 'School Bus Fee Tracker API running' }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    const data = JSON.parse(raw);
+    const action = data.action || '';
+
+    const settingsSheet = getOrCreateSheet('Settings', ['Key', 'Value']);
+    const studentsSheet = getOrCreateSheet('Students', ['ID', 'Name', 'Class', 'DefaultFee']);
+    const entriesSheet = getOrCreateSheet('Entries', ['ID', 'StudentID', 'Month', 'Student', 'Class', 'Driver', 'Fee', 'Paid', 'Due', 'Status', 'PaidDate', 'Note']);
+
+    if (action === 'saveSettings') {
+      updateSetting(settingsSheet, 'driverName', data.driverName || '');
+      updateSetting(settingsSheet, 'driverPhone', data.driverPhone || '');
+    }
+
+    else if (action === 'addStudent') {
+      studentsSheet.appendRow([
+        data.id || ('st_' + Date.now()),
+        data.name || '',
+        data.studentClass || '',
+        Number(data.defaultFee) || 0
+      ]);
+    }
+
+    else if (action === 'deleteStudent') {
+      deleteRowById(studentsSheet, data.id);
+    }
+
+    else if (action === 'addBusFee') {
+      entriesSheet.appendRow([
+        data.id || ('bus_' + Date.now()),
+        data.studentId || '',
+        data.month || '',
+        data.student || '',
+        data.studentClass || '',
+        data.driver || '',
+        Number(data.fee) || 0,
+        Number(data.paid) || 0,
+        Number(data.due) || 0,
+        data.status || '',
+        data.paidDate || '',
+        data.note || ''
+      ]);
+    }
+
+    else if (action === 'editBusFee') {
+      const rows = entriesSheet.getDataRange().getValues();
+      for (let i = 1; i < rows.length; i++) {
+        if (String(rows[i][0]) === String(data.id)) {
+          entriesSheet.getRange(i + 1, 1, 1, 12).setValues([[
+            data.id,
+            data.studentId || '',
+            data.month || '',
+            data.student || '',
+            data.studentClass || '',
+            data.driver || '',
+            Number(data.fee) || 0,
+            Number(data.paid) || 0,
+            Number(data.due) || 0,
+            data.status || '',
+            data.paidDate || '',
+            data.note || ''
+          ]]);
+          break;
+        }
+      }
+    }
+
+    else if (action === 'deleteBusFee') {
+      deleteRowById(entriesSheet, data.id);
+    }
+
+    else if (action === 'fullBackup') {
+      updateSetting(settingsSheet, 'driverName', data.driverName || '');
+      updateSetting(settingsSheet, 'driverPhone', data.driverPhone || '');
+
+      const stMap = {};
+      const students = Array.isArray(data.students) ? data.students : [];
+      studentsSheet.clearContents();
+      studentsSheet.appendRow(['ID', 'Name', 'Class', 'DefaultFee']);
+      if (students.length > 0) {
+        const stRows = students.map(s => {
+          stMap[s.id] = s;
+          return [s.id, s.name || '', s.studentClass || '', Number(s.defaultFee) || 0];
+        });
+        studentsSheet.getRange(2, 1, stRows.length, 4).setValues(stRows);
+      }
+
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+      entriesSheet.clearContents();
+      entriesSheet.appendRow(['ID', 'StudentID', 'Month', 'Student', 'Class', 'Driver', 'Fee', 'Paid', 'Due', 'Status', 'PaidDate', 'Note']);
+      if (entries.length > 0) {
+        const eRows = entries.map(en => {
+          const st = stMap[en.studentId] || { name: '—', studentClass: '' };
+          const fee = Number(en.fee) || 0;
+          const paid = Number(en.paid) || 0;
+          const due = Math.max(0, fee - paid);
+          const status = (due === 0 && fee > 0) ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
+          return [
+            en.id,
+            en.studentId || '',
+            en.month || '',
+            st.name || '',
+            st.studentClass || '',
+            data.driverName || '',
+            fee,
+            paid,
+            due,
+            status,
+            en.paidDate || '',
+            en.note || ''
+          ];
+        });
+        entriesSheet.getRange(2, 1, eRows.length, 12).setValues(eRows);
+      }
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'success', action }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: 'error', message: err.message }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function updateSetting(sheet, key, value) {
+  const rows = sheet.getDataRange().getValues();
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === key) {
+      sheet.getRange(i + 1, 2).setValue(value);
+      return;
+    }
+  }
+  sheet.appendRow([key, value]);
+}
+
+function deleteRowById(sheet, id) {
+  const rows = sheet.getDataRange().getValues();
+  for (let i = rows.length - 1; i >= 1; i--) {
+    if (String(rows[i][0]) === String(id)) {
+      sheet.deleteRow(i + 1);
+      return;
+    }
+  }
+}
+Gemini is AI and can make mistakes.
+
+
+
+
+
+
+
+
+Analyzing
 <!DOCTYPE html>
 <html lang="mr">
 <head>
@@ -220,7 +480,7 @@
     </div>
     <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;" />
     <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि Add/Edit/Delete ऑटो-सिंक काम करेल.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -345,6 +605,12 @@ function getStudent(id) {
   return state.students.find(s => s.id === id) || { name: '—', studentClass: '', defaultFee: 0 };
 }
 
+function calcStatus(fee, paid) {
+  const due = Math.max(0, (Number(fee) || 0) - (Number(paid) || 0));
+  const status = due === 0 && Number(fee) > 0 ? 'Paid' : (Number(paid) > 0 ? 'Partial' : 'Pending');
+  return { due, status };
+}
+
 function setSyncStatus(msg, isError = false) {
   const el = document.getElementById('syncStatusBar');
   if (!el) return;
@@ -387,6 +653,12 @@ function saveSettings() {
   updateScriptUrlStatus();
   saveState();
   closeSettingsModal();
+
+  syncBusToSheet({
+    action: 'saveSettings',
+    driverName: state.driverName,
+    driverPhone: state.driverPhone
+  });
 }
 
 function clearScriptUrl() {
@@ -406,7 +678,7 @@ function syncBusToSheet(payload) {
   fetch(url, {
     method: 'POST',
     mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify(payload)
   }).catch(err => console.warn('Sync failed:', err));
 }
@@ -425,7 +697,7 @@ async function backupToGoogleSheet() {
     await fetch(url, {
       method: 'POST',
       mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({
         action: 'fullBackup',
         driverName: state.driverName || '',
@@ -488,15 +760,24 @@ function closeStudentsModal() {
 
 function addStudent(e) {
   e.preventDefault();
-  state.students.push({
+  const st = {
     id: 'st_' + Date.now(),
     name: document.getElementById('stName').value.trim(),
     studentClass: document.getElementById('stClass').value.trim(),
     defaultFee: Number(document.getElementById('stFee').value) || 0
-  });
+  };
+  state.students.push(st);
   e.target.reset();
   renderStudentsList();
   saveState();
+
+  syncBusToSheet({
+    action: 'addStudent',
+    id: st.id,
+    name: st.name,
+    studentClass: st.studentClass,
+    defaultFee: st.defaultFee
+  });
 }
 
 function deleteStudent(id) {
@@ -504,6 +785,11 @@ function deleteStudent(id) {
   state.students = state.students.filter(s => s.id !== id);
   renderStudentsList();
   saveState();
+
+  syncBusToSheet({
+    action: 'deleteStudent',
+    id
+  });
 }
 
 function renderStudentsList() {
@@ -554,8 +840,7 @@ function addEntry(e) {
   const month = document.getElementById('inMonth').value;
   const fee = Number(document.getElementById('inFee').value) || 0;
   const paid = Number(document.getElementById('inPaid').value) || 0;
-  const due = Math.max(0, fee - paid);
-  const status = due === 0 && fee > 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Pending');
+  const { due, status } = calcStatus(fee, paid);
   const paidDate = document.getElementById('inPaidDate').value;
   const note = document.getElementById('inNote').value.trim();
 
@@ -608,6 +893,25 @@ function saveEdit(e) {
     item.paid = Number(document.getElementById('edPaid').value) || 0;
     item.paidDate = document.getElementById('edPaidDate').value;
     item.note = document.getElementById('edNote').value.trim();
+
+    const st = getStudent(item.studentId);
+    const { due, status } = calcStatus(item.fee, item.paid);
+
+    syncBusToSheet({
+      action: 'editBusFee',
+      id: item.id,
+      studentId: item.studentId,
+      month: item.month,
+      student: st.name,
+      studentClass: st.studentClass || '',
+      driver: state.driverName || '',
+      fee: item.fee,
+      paid: item.paid,
+      due,
+      status,
+      paidDate: item.paidDate,
+      note: item.note
+    });
   }
   closeEditModal();
   saveState();
@@ -617,6 +921,11 @@ function deleteEntry(id) {
   if (!confirm('ही नोंद डिलीट करायची का?')) return;
   state.entries = state.entries.filter(x => x.id !== id);
   saveState();
+
+  syncBusToSheet({
+    action: 'deleteBusFee',
+    id
+  });
 }
 
 function sendWA(id) {
@@ -725,3 +1034,5 @@ onStudentChange();
 </script>
 </body>
 </html>
+school-bus-v2.html
+Displaying school-bus-v2.html.

@@ -16,10 +16,11 @@
       --success: #16a34a;
       --danger: #dc2626;
       --warning: #d97706;
+      --purple: #7c3aed;
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
-    .container { max-width: 960px; margin: 0 auto; }
+    .container { max-width: 980px; margin: 0 auto; }
     .header {
       background: linear-gradient(135deg, #1e3a8a, #2563eb);
       color: #fff;
@@ -35,7 +36,7 @@
     .header h1 { margin: 0; font-size: 1.35rem; }
     .header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
     .header-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
-    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .card {
       background: var(--card);
       border-radius: 12px;
@@ -44,11 +45,29 @@
       border: 1px solid var(--border);
       margin-bottom: 14px;
     }
-    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
-    .stat-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
     .text-green { color: var(--success); }
     .text-red { color: var(--danger); }
     .text-blue { color: var(--primary); }
+    .text-amber { color: var(--warning); }
+    .text-purple { color: var(--purple); }
+    .advance-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .advance-metrics { display: flex; flex-wrap: wrap; gap: 18px; }
+    .advance-metrics div span { display: block; font-size: 0.76rem; color: #92400e; text-transform: uppercase; }
+    .advance-metrics div strong { font-size: 1.15rem; color: #78350f; }
     .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
     label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
     input, select, textarea {
@@ -87,11 +106,13 @@
       display: inline-block;
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 600;
+      white-space: nowrap;
     }
     .badge-salary { background: #dcfce7; color: #166534; }
     .badge-advance { background: #fef3c7; color: #92400e; }
+    .badge-recovery { background: #ede9fe; color: #5b21b6; }
     .badge-bonus { background: #dbeafe; color: #1e40af; }
     .badge-deduct { background: #fee2e2; color: #991b1b; }
     .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -153,6 +174,27 @@
       </div>
     </div>
 
+    <!-- Overall Advance Ledger Summary (All Months Combined) -->
+    <div class="advance-box">
+      <div class="advance-metrics">
+        <div>
+          <span>एकूण उचल दिली (Total Advance Given)</span>
+          <strong id="advTotalGiven">₹0</strong>
+        </div>
+        <div>
+          <span>आत्तापर्यंत वसुली (Total Recovered)</span>
+          <strong id="advTotalRecovered" style="color:#5b21b6;">₹0</strong>
+        </div>
+        <div>
+          <span>उचल बाकी (Pending Advance)</span>
+          <strong id="advPending" style="color:#dc2626;">₹0</strong>
+        </div>
+      </div>
+      <div style="font-size:0.78rem; color:#92400e;">
+        सर्व महिन्यांचा मिळून एकत्रित उचल (Advance) हिशोब
+      </div>
+    </div>
+
     <!-- Monthly Settings -->
     <div class="card">
       <div class="row" style="align-items:end;">
@@ -166,23 +208,32 @@
       </div>
     </div>
 
-    <!-- Summary Cards -->
+    <!-- Monthly Summary Cards -->
     <div class="grid-3">
       <div class="card" style="margin-bottom:0;">
         <div class="stat-label">एकूण देय (Salary + Bonus)</div>
         <div class="stat-val text-blue" id="sumPayable">₹0</div>
+        <div class="stat-sub" id="sumPayableSub">Salary ₹0 + Bonus ₹0</div>
       </div>
       <div class="card" style="margin-bottom:0;">
-        <div class="stat-label">दिलेले (Paid + Advance)</div>
+        <div class="stat-label">पगार दिला (Salary Paid)</div>
         <div class="stat-val text-green" id="sumPaid">₹0</div>
+        <div class="stat-sub" id="sumPaidSub">या महिन्याचा पगार</div>
       </div>
       <div class="card" style="margin-bottom:0;">
-        <div class="stat-label">कपात / सुट्ट्या (Deductions)</div>
+        <div class="stat-label">उचल कपात (Advance Recovery)</div>
+        <div class="stat-val text-purple" id="sumAdvRecovery">₹0</div>
+        <div class="stat-sub">हप्ता / पगारातून कपात</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">सुट्टी / इतर कपात (Deduction)</div>
         <div class="stat-val text-red" id="sumDeduct">₹0</div>
+        <div class="stat-sub">सुट्ट्या व दंड</div>
       </div>
       <div class="card" style="margin-bottom:0;">
         <div class="stat-label">शिल्लक देणे (Balance Due)</div>
         <div class="stat-val" id="sumBalance">₹0</div>
+        <div class="stat-sub">या महिन्याचे देणे बाकी</div>
       </div>
     </div>
 
@@ -202,8 +253,9 @@
         <div>
           <label>प्रकार (Type)</label>
           <select id="entryType">
-            <option value="Advance">उचल (Advance)</option>
-            <option value="Salary">पगार (Salary Paid)</option>
+            <option value="Salary">पगार दिला (Salary Paid)</option>
+            <option value="Advance">उचल दिली (Advance Given)</option>
+            <option value="AdvanceRecovery">उचल कपात / वसुली (Advance Deduction/Recovery)</option>
             <option value="Bonus">बोनस / ओव्हरटाइम (Bonus/OT)</option>
             <option value="Deduction">कपात / सुट्टी (Deduction)</option>
           </select>
@@ -218,13 +270,13 @@
             <option value="Cash">रोख (Cash)</option>
             <option value="PhonePe/UPI">PhonePe / UPI</option>
             <option value="Bank Transfer">बँक ट्रान्सफर</option>
-            <option value="N/A">लागू नाही (Deduction/Bonus)</option>
+            <option value="N/A">लागू नाही (Deduction/Recovery/Bonus)</option>
           </select>
         </div>
       </div>
       <div style="margin-top:10px;">
         <label>तपशील / शेरा (Note)</label>
-        <input type="text" id="entryNote" placeholder="उदा. नोव्हेंबरचा पगार डिसेंबरमध्ये दिला..." />
+        <input type="text" id="entryNote" placeholder="उदा. ५००० उचल दिली, किंवा १००० चा पहिला हप्ता कपात..." />
       </div>
       <div class="btn-group">
         <button type="button" class="btn-primary" onclick="saveEntry()" id="saveBtn">नोंद सेव्ह करा</button>
@@ -354,6 +406,13 @@
         render();
       });
 
+      document.getElementById('entryType').addEventListener('change', (e) => {
+        const modeEl = document.getElementById('entryMode');
+        if (e.target.value === 'AdvanceRecovery' || e.target.value === 'Deduction' || e.target.value === 'Bonus') {
+          modeEl.value = 'N/A';
+        }
+      });
+
       updateUrlStatus();
       render();
     }
@@ -364,6 +423,15 @@
 
     function getCurrentMonth() {
       return document.getElementById('monthPicker').value;
+    }
+
+    function typeLabel(t) {
+      if (t === 'Salary') return 'Salary Paid';
+      if (t === 'Advance') return 'Advance Given';
+      if (t === 'AdvanceRecovery') return 'Advance Recovery';
+      if (t === 'Bonus') return 'Bonus/OT';
+      if (t === 'Deduction') return 'Deduction';
+      return t;
     }
 
     async function postToSheet(payload) {
@@ -519,28 +587,44 @@
       const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
       document.getElementById('monthlySalaryInput').value = baseSalary;
 
+      // Overall Advance Ledger (all months combined)
+      let totalAdvGiven = 0;
+      let totalAdvRecovered = 0;
+      state.entries.forEach(e => {
+        if (e.type === 'Advance') totalAdvGiven += Number(e.amount) || 0;
+        if (e.type === 'AdvanceRecovery') totalAdvRecovered += Number(e.amount) || 0;
+      });
+      const pendingAdv = totalAdvGiven - totalAdvRecovered;
+      document.getElementById('advTotalGiven').innerText = '₹' + totalAdvGiven.toLocaleString('en-IN');
+      document.getElementById('advTotalRecovered').innerText = '₹' + totalAdvRecovered.toLocaleString('en-IN');
+      document.getElementById('advPending').innerText = '₹' + pendingAdv.toLocaleString('en-IN');
+
+      // Selected month entries
       const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
-      let paid = 0, bonus = 0, deduct = 0;
+      let salaryPaid = 0, bonus = 0, deduct = 0, advRecovery = 0;
 
       const tbody = document.getElementById('entriesBody');
       if (list.length === 0) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>';
       } else {
         tbody.innerHTML = list.map(e => {
-          if (e.type === 'Advance' || e.type === 'Salary') paid += Number(e.amount);
-          if (e.type === 'Bonus') bonus += Number(e.amount);
-          if (e.type === 'Deduction') deduct += Number(e.amount);
+          const amt = Number(e.amount) || 0;
+          if (e.type === 'Salary') salaryPaid += amt;
+          if (e.type === 'AdvanceRecovery') advRecovery += amt;
+          if (e.type === 'Bonus') bonus += amt;
+          if (e.type === 'Deduction') deduct += amt;
 
           const badgeClass =
             e.type === 'Salary' ? 'badge-salary' :
             e.type === 'Advance' ? 'badge-advance' :
+            e.type === 'AdvanceRecovery' ? 'badge-recovery' :
             e.type === 'Bonus' ? 'badge-bonus' : 'badge-deduct';
 
           return `<tr>
             <td>${e.date}</td>
             <td><strong>${e.month}</strong></td>
-            <td><span class="badge ${badgeClass}">${e.type}</span></td>
-            <td><strong>₹${Number(e.amount).toLocaleString('en-IN')}</strong></td>
+            <td><span class="badge ${badgeClass}">${typeLabel(e.type)}</span></td>
+            <td><strong>₹${amt.toLocaleString('en-IN')}</strong></td>
             <td>${e.mode}</td>
             <td>${e.note || '-'}</td>
             <td>
@@ -552,11 +636,16 @@
       }
 
       const payable = Number(baseSalary) + bonus;
-      const balance = payable - deduct - paid;
+      // Note: Advance Given does NOT cut full amount from this month's salary;
+      // Only AdvanceRecovery (EMI/kapat) is deducted from monthly Balance Due.
+      const balance = payable - deduct - advRecovery - salaryPaid;
 
       document.getElementById('sumPayable').innerText = '₹' + payable.toLocaleString('en-IN');
-      document.getElementById('sumPaid').innerText = '₹' + paid.toLocaleString('en-IN');
+      document.getElementById('sumPayableSub').innerText = `Salary ₹${Number(baseSalary).toLocaleString('en-IN')} + Bonus ₹${bonus.toLocaleString('en-IN')}`;
+      document.getElementById('sumPaid').innerText = '₹' + salaryPaid.toLocaleString('en-IN');
+      document.getElementById('sumAdvRecovery').innerText = '₹' + advRecovery.toLocaleString('en-IN');
       document.getElementById('sumDeduct').innerText = '₹' + deduct.toLocaleString('en-IN');
+
       const balEl = document.getElementById('sumBalance');
       balEl.innerText = '₹' + balance.toLocaleString('en-IN');
       balEl.className = 'stat-val ' + (balance < 0 ? 'text-red' : 'text-blue');
@@ -566,23 +655,36 @@
       const m = getCurrentMonth();
       const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
       const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
-      let paid = 0, bonus = 0, deduct = 0;
-      let lines = list.map(e => {
-        if (e.type === 'Advance' || e.type === 'Salary') paid += Number(e.amount);
-        if (e.type === 'Bonus') bonus += Number(e.amount);
-        if (e.type === 'Deduction') deduct += Number(e.amount);
-        return `• ${e.date} (${e.month}): ${e.type} - ₹${e.amount} (${e.mode})${e.note ? ' [' + e.note + ']' : ''}`;
+
+      let totalAdvGiven = 0, totalAdvRecovered = 0;
+      state.entries.forEach(e => {
+        if (e.type === 'Advance') totalAdvGiven += Number(e.amount) || 0;
+        if (e.type === 'AdvanceRecovery') totalAdvRecovered += Number(e.amount) || 0;
       });
-      const balance = Number(baseSalary) + bonus - deduct - paid;
+      const pendingAdv = totalAdvGiven - totalAdvRecovered;
+
+      let salaryPaid = 0, bonus = 0, deduct = 0, advRecovery = 0;
+      let lines = list.map(e => {
+        const amt = Number(e.amount) || 0;
+        if (e.type === 'Salary') salaryPaid += amt;
+        if (e.type === 'AdvanceRecovery') advRecovery += amt;
+        if (e.type === 'Bonus') bonus += amt;
+        if (e.type === 'Deduction') deduct += amt;
+        return `• ${e.date} (${e.month}): ${typeLabel(e.type)} - ₹${amt} (${e.mode})${e.note ? ' [' + e.note + ']' : ''}`;
+      });
+      const balance = Number(baseSalary) + bonus - deduct - advRecovery - salaryPaid;
       const msg = `*ड्रायव्हर पगार हिशोब (${m})*\n` +
                   `ड्रायव्हर: Sonu Shinde (Shinde Mama)\n` +
                   `गाडी: Maruti Dzire Plus (MH22AM0521)\n` +
                   `--------------------------\n` +
                   `मासिक पगार: ₹${baseSalary}\n` +
                   `बोनस/OT: ₹${bonus}\n` +
-                  `कपात/सुट्ट्या: ₹${deduct}\n` +
-                  `दिलेले (Paid/Adv): ₹${paid}\n` +
+                  `सुट्टी / इतर कपात: ₹${deduct}\n` +
+                  `उचल कपात (EMI/Recovery): ₹${advRecovery}\n` +
+                  `पगार दिला (Salary Paid): ₹${salaryPaid}\n` +
                   `*शिल्लक देणे: ₹${balance}*\n` +
+                  `--------------------------\n` +
+                  `एकूण उचल बाकी: ₹${pendingAdv} (दिलेले ₹${totalAdvGiven} - वसूल ₹${totalAdvRecovered})\n` +
                   `--------------------------\n` +
                   (lines.length ? lines.join('\n') : 'कोणतीही नोंद नाही.');
       window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');

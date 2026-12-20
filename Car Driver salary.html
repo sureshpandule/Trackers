@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Car Driver Salary Tracker</title>
+  <title>Car Driver Salary Tracker - Sonu Shinde</title>
   <style>
     :root {
       --primary: #1e3a8a;
@@ -19,7 +19,7 @@
     }
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
-    .container { max-width: 920px; margin: 0 auto; }
+    .container { max-width: 960px; margin: 0 auto; }
     .header {
       background: linear-gradient(135deg, #1e3a8a, #2563eb);
       color: #fff;
@@ -126,7 +126,7 @@
     <div class="header">
       <div>
         <h1>🚗 Car Driver Salary Tracker</h1>
-        <p>ड्रायव्हर: <strong>Shinde Mama</strong> | गाडी: <strong>Maruti Dzire Plus (MH22AM0521)</strong></p>
+        <p>ड्रायव्हर: <strong>Sonu Shinde (Shinde Mama)</strong> | गाडी: <strong>Maruti Dzire Plus (MH22AM0521)</strong></p>
       </div>
       <div class="header-actions">
         <div>
@@ -192,8 +192,12 @@
       <input type="hidden" id="editId" />
       <div class="row">
         <div>
-          <label>तारीख (Date)</label>
+          <label>पेमेंट तारीख (Payment Date)</label>
           <input type="date" id="entryDate" />
+        </div>
+        <div>
+          <label>कोणत्या महिन्यासाठी (Salary Paid For Month)</label>
+          <input type="month" id="entryMonth" />
         </div>
         <div>
           <label>प्रकार (Type)</label>
@@ -220,7 +224,7 @@
       </div>
       <div style="margin-top:10px;">
         <label>तपशील / शेरा (Note)</label>
-        <input type="text" id="entryNote" placeholder="उदा. गावासाठी उचल, २ दिवस सुट्टी..." />
+        <input type="text" id="entryNote" placeholder="उदा. नोव्हेंबरचा पगार डिसेंबरमध्ये दिला..." />
       </div>
       <div class="btn-group">
         <button type="button" class="btn-primary" onclick="saveEntry()" id="saveBtn">नोंद सेव्ह करा</button>
@@ -243,7 +247,8 @@
         <table>
           <thead>
             <tr>
-              <th>तारीख</th>
+              <th>पेमेंट तारीख</th>
+              <th>ज्या महिन्याचा</th>
               <th>प्रकार</th>
               <th>रक्कम</th>
               <th>माध्यम</th>
@@ -252,7 +257,7 @@
             </tr>
           </thead>
           <tbody id="entriesBody">
-            <tr><td colspan="6" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>
+            <tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>
           </tbody>
         </table>
       </div>
@@ -336,9 +341,19 @@
       const yyyy = today.getFullYear();
       const mm = String(today.getMonth() + 1).padStart(2, '0');
       const dd = String(today.getDate()).padStart(2, '0');
-      document.getElementById('monthPicker').value = `${yyyy}-${mm}`;
+      const curMonth = `${yyyy}-${mm}`;
+
+      document.getElementById('monthPicker').value = curMonth;
       document.getElementById('entryDate').value = `${yyyy}-${mm}-${dd}`;
-      document.getElementById('monthPicker').addEventListener('change', render);
+      document.getElementById('entryMonth').value = curMonth;
+
+      document.getElementById('monthPicker').addEventListener('change', () => {
+        if (!document.getElementById('editId').value) {
+          document.getElementById('entryMonth').value = getCurrentMonth();
+        }
+        render();
+      });
+
       updateUrlStatus();
       render();
     }
@@ -430,17 +445,17 @@
     function saveEntry() {
       const id = document.getElementById('editId').value;
       const date = document.getElementById('entryDate').value;
+      const month = document.getElementById('entryMonth').value || (date ? date.slice(0, 7) : '');
       const type = document.getElementById('entryType').value;
       const amount = parseFloat(document.getElementById('entryAmount').value);
       const mode = document.getElementById('entryMode').value;
       const note = document.getElementById('entryNote').value.trim();
 
-      if (!date || isNaN(amount) || amount <= 0) {
-        alert('कृपया तारीख आणि योग्य रक्कम भरा.');
+      if (!date || !month || isNaN(amount) || amount <= 0) {
+        alert('कृपया तारीख, महिना आणि योग्य रक्कम भरा.');
         return;
       }
 
-      const month = date.slice(0, 7);
       let entryObj;
       if (id) {
         entryObj = { id, date, month, type, amount, mode, note };
@@ -469,6 +484,7 @@
       if (!e) return;
       document.getElementById('editId').value = e.id;
       document.getElementById('entryDate').value = e.date;
+      document.getElementById('entryMonth').value = e.month || e.date.slice(0, 7);
       document.getElementById('entryType').value = e.type;
       document.getElementById('entryAmount').value = e.amount;
       document.getElementById('entryMode').value = e.mode;
@@ -490,6 +506,7 @@
 
     function resetForm() {
       document.getElementById('editId').value = '';
+      document.getElementById('entryMonth').value = getCurrentMonth();
       document.getElementById('entryAmount').value = '';
       document.getElementById('entryNote').value = '';
       document.getElementById('formTitle').innerText = 'नवीन नोंद करा (Add Entry)';
@@ -507,7 +524,7 @@
 
       const tbody = document.getElementById('entriesBody');
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>';
       } else {
         tbody.innerHTML = list.map(e => {
           if (e.type === 'Advance' || e.type === 'Salary') paid += Number(e.amount);
@@ -521,6 +538,7 @@
 
           return `<tr>
             <td>${e.date}</td>
+            <td><strong>${e.month}</strong></td>
             <td><span class="badge ${badgeClass}">${e.type}</span></td>
             <td><strong>₹${Number(e.amount).toLocaleString('en-IN')}</strong></td>
             <td>${e.mode}</td>
@@ -553,7 +571,7 @@
         if (e.type === 'Advance' || e.type === 'Salary') paid += Number(e.amount);
         if (e.type === 'Bonus') bonus += Number(e.amount);
         if (e.type === 'Deduction') deduct += Number(e.amount);
-        return `• ${e.date}: ${e.type} - ₹${e.amount} (${e.mode})${e.note ? ' [' + e.note + ']' : ''}`;
+        return `• ${e.date} (${e.month}): ${e.type} - ₹${e.amount} (${e.mode})${e.note ? ' [' + e.note + ']' : ''}`;
       });
       const balance = Number(baseSalary) + bonus - deduct - paid;
       const msg = `*ड्रायव्हर पगार हिशोब (${m})*\n` +

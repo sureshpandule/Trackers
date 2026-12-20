@@ -52,6 +52,17 @@
     .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 500px; padding: 18px; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* Print Styles */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      .actions, .no-print, .modal-bg, #statusBar, #addFormCard { display: none !important; }
+      header { background: #fff !important; color: #000 !important; border: none; border-bottom: 2px solid #000; border-radius: 0; padding: 0 0 10px; }
+      .card { background: #fff !important; border: none; padding: 0; }
+      th { background: #f1f5f9 !important; color: #000 !important; border: 1px solid #cbd5e1; }
+      td { border: 1px solid #cbd5e1; color: #000 !important; }
+      .col-action { display: none !important; }
+    }
   </style>
 </head>
 <body>
@@ -61,20 +72,21 @@
       <h1>Daily Diary Tracker</h1>
       <span style="font-size:0.8rem;color:var(--muted)">Offline + Google Sheets Sync</span>
     </div>
-    <div class="actions">
+    <div class="actions no-print">
       <button class="warn" onclick="openSettings()">Settings</button>
       <button class="success" onclick="backupSheet()">Sheet Backup</button>
       <button class="primary" onclick="restoreSheet()">Sheet Restore</button>
+      <button onclick="window.print()">Print / PDF</button>
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('jsonFile').click()">JSON Restore</button>
       <input type="file" id="jsonFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
     </div>
   </header>
 
-  <div id="statusBar"></div>
+  <div id="statusBar" class="no-print"></div>
 
   <!-- Add Diary Form -->
-  <div class="card">
+  <div class="card no-print" id="addFormCard">
     <h2>Add Daily Entry</h2>
     <form class="form-grid" onsubmit="addDiary(event)">
       <div>
@@ -99,7 +111,10 @@
   <div class="card">
     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
       <h2 style="margin:0">Diary Entries</h2>
-      <input type="text" id="dSearch" placeholder="Search date or note..." oninput="renderEntries()" style="max-width:240px;" />
+      <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="dSearch" placeholder="Search date or note..." oninput="renderEntries()" style="max-width:240px;" />
+        <button onclick="window.print()">Print</button>
+      </div>
     </div>
     <div class="table-wrap">
       <table>
@@ -108,7 +123,7 @@
             <th style="width:110px;">Date</th>
             <th>Note</th>
             <th>Plan</th>
-            <th style="width:120px;">Action</th>
+            <th class="col-action" style="width:120px;">Action</th>
           </tr>
         </thead>
         <tbody id="diaryBody"></tbody>
@@ -266,7 +281,7 @@ function renderEntries() {
       <td style="white-space:nowrap;"><strong>${esc(e.date)}</strong></td>
       <td class="note-cell">${esc(e.note)}</td>
       <td class="note-cell" style="color:#cbd5e1;">${esc(e.plan || '—')}</td>
-      <td style="white-space:nowrap;">
+      <td class="col-action" style="white-space:nowrap;">
         <button class="sm" onclick="openEdit('${esc(e.id)}')">Edit</button>
         <button class="sm danger" onclick="deleteDiary('${esc(e.id)}')">Del</button>
       </td>

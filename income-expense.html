@@ -155,6 +155,7 @@
         <h2 style="margin:0">Account & Person Statement</h2>
         <div class="actions">
           <button id="btnAllStmt" class="active-filter" onclick="showAllStmt()">All Transactions</button>
+          <button id="btnClearStmtDates" onclick="clearStmtDates()">Clear Dates</button>
           <button id="btnStmtWA" class="success" style="display:none;" onclick="sendPersonStmtWA()">Send on WhatsApp</button>
           <button onclick="window.print()">Print Statement</button>
         </div>
@@ -167,6 +168,14 @@
         <div>
           <label>Single Person Statement</label>
           <select id="stmtPer" onchange="selectPerStmt()"><option value="">-- Select Person --</option></select>
+        </div>
+        <div>
+          <label>From Date</label>
+          <input type="date" id="stmtFrom" onchange="renderStatement()" />
+        </div>
+        <div>
+          <label>To Date</label>
+          <input type="date" id="stmtTo" onchange="renderStatement()" />
         </div>
         <div>
           <label>Filter Type</label>
@@ -361,6 +370,23 @@
   </div>
 </div>
 
+<!-- EDIT CATEGORY MODAL -->
+<div class="modal-bg" id="editCatModal" onclick="if(event.target===this) closeEditCat()">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Category</h3><button class="sm" onclick="closeEditCat()">X</button></div>
+    <form class="form-grid" onsubmit="saveEditCat(event)">
+      <div><label>Category Name</label><input type="text" id="edCatName" required /></div>
+      <div><label>Type</label>
+        <select id="edCatType"><option>Expense</option><option>Income</option></select>
+      </div>
+      <div class="modal-foot" style="grid-column:1/-1">
+        <button type="button" onclick="closeEditCat()">Cancel</button>
+        <button type="submit" class="primary">Update Category</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
 const KEY = 'inc_exp_v2_clean';
 const URL_KEY = 'my_google_apps_script_url';
@@ -386,6 +412,7 @@ let state = loadState();
 let editingId = null;
 let editingAccId = null;
 let editingPerId = null;
+let editingCatId = null;
 let stmtMode = 'ALL';
 
 function loadState() {
@@ -506,6 +533,12 @@ function showAllStmt() {
   renderStatement();
 }
 
+function clearStmtDates() {
+  document.getElementById('stmtFrom').value = '';
+  document.getElementById('stmtTo').value = '';
+  renderStatement();
+}
+
 function selectAccStmt() {
   const val = document.getElementById('stmtAcc').value;
   if (!val) return showAllStmt();
@@ -532,23 +565,31 @@ function sendPersonStmtWA() {
   if (!clean) return alert(`No mobile number saved for "${name}". Add one in the Persons tab.`);
   const waPhone = clean.length === 10 ? '91' + clean : clean;
 
+  const fromD = document.getElementById('stmtFrom').value;
+  const toD = document.getElementById('stmtTo').value;
+
   const b = computeBalances();
   const obj = b.perList.find(x => x.name === name);
   const open = obj ? Number(obj.opening) || 0 : 0;
   const curr = obj ? Number(obj.current) || 0 : 0;
-  const list = state.entries.filter(e => e.person === name);
+  let list = state.entries.filter(e => e.person === name);
+  if (fromD) list = list.filter(e => (e.date || '') >= fromD);
+  if (toD) list = list.filter(e => (e.date || '') <= toD);
+
   const cr = list.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
   const dr = list.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
+  const rangeText = (fromD || toD) ? `Period: ${fromD || 'Start'} to ${toD || 'Today'}\n` : '';
   const msg = [
     `Hello ${name},`,
     `Your account statement summary:`,
+    rangeText ? rangeText.trim() : null,
     `- Opening Balance: ${fmt(open)}`,
     `- Total Credit: ${fmt(cr)}`,
     `- Total Debit: ${fmt(dr)}`,
     `------------`,
-    `- Current Balance: ${fmt(curr)}`
-  ].join('\n');
+    `- Overall Current Balance: ${fmt(curr)}`
+  ].filter(Boolean).join('\n');
 
   window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
 }
@@ -556,6 +597,8 @@ function sendPersonStmtWA() {
 function renderStatement() {
   const b = computeBalances();
   const tFilter = document.getElementById('stmtType').value;
+  const fromD = document.getElementById('stmtFrom').value;
+  const toD = document.getElementById('stmtTo').value;
   const q = (document.getElementById('stmtSearch').value || '').toLowerCase().trim();
 
   let list = [...state.entries];
@@ -579,24 +622,31 @@ function renderStatement() {
     curr = obj ? Number(obj.current) || 0 : 0;
   }
 
+  if (fromD || toD) {
+    title += ` (${fromD || 'Start'} to ${toD || 'End'})`;
+  }
+
+  const visible = list.filter(e => {
+    const d = e.date || '';
+    const mFrom = !fromD || d >= fromD;
+    const mTo = !toD || d <= toD;
+    const mType = tFilter === 'ALL' || e.type === tFilter;
+    const mQ = !q || [e.date, e.type, e.account, e.person, e.category, e.note, e.amount].some(v => String(v || '').toLowerCase().includes(q));
+    return mFrom && mTo && mType && mQ;
+  });
+
   document.getElementById('btnStmtWA').style.display = stmtMode === 'PERSON' ? 'inline-block' : 'none';
   document.getElementById('stmtTitle').textContent = title;
 
-  const cr = list.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const dr = list.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const cr = visible.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const dr = visible.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
 
   document.getElementById('stmtKpis').innerHTML = `
     <div class="kpi"><div class="kpi-label">Opening Balance</div><div class="kpi-val">${fmt(open)}</div></div>
-    <div class="kpi"><div class="kpi-label">Total Credit</div><div class="kpi-val pos">${fmt(cr)}</div></div>
-    <div class="kpi"><div class="kpi-label">Total Debit</div><div class="kpi-val neg">${fmt(dr)}</div></div>
-    <div class="kpi"><div class="kpi-label">Current Balance</div><div class="kpi-val ${curr >= 0 ? 'pos' : 'neg'}">${fmt(curr)}</div></div>
+    <div class="kpi"><div class="kpi-label">Filtered Credit</div><div class="kpi-val pos">${fmt(cr)}</div></div>
+    <div class="kpi"><div class="kpi-label">Filtered Debit</div><div class="kpi-val neg">${fmt(dr)}</div></div>
+    <div class="kpi"><div class="kpi-label">Overall Balance</div><div class="kpi-val ${curr >= 0 ? 'pos' : 'neg'}">${fmt(curr)}</div></div>
   `;
-
-  const visible = list.filter(e => {
-    const mType = tFilter === 'ALL' || e.type === tFilter;
-    const mQ = !q || [e.date, e.type, e.account, e.person, e.category, e.note, e.amount].some(v => String(v || '').toLowerCase().includes(q));
-    return mType && mQ;
-  });
 
   document.getElementById('stmtCount').textContent = `${visible.length} transactions`;
   document.getElementById('stmtBody').innerHTML = visible.length === 0
@@ -671,7 +721,7 @@ function renderAll() {
   ).join('');
 
   document.getElementById('catBody').innerHTML = state.categories.map(c =>
-    `<tr><td><strong>${esc(c.name)}</strong></td><td><span class="badge ${c.type === 'Income' ? 'b-inc' : 'b-exp'}">${esc(c.type)}</span></td><td class="no-print"><button class="sm danger" onclick="delCat('${c.id}')">Del</button></td></tr>`
+    `<tr><td><strong>${esc(c.name)}</strong></td><td><span class="badge ${c.type === 'Income' ? 'b-inc' : 'b-exp'}">${esc(c.type)}</span></td><td class="no-print"><button class="sm" onclick="openEditCat('${c.id}')">Edit</button> <button class="sm danger" onclick="delCat('${c.id}')">Del</button></td></tr>`
   ).join('');
 
   renderEntries();
@@ -855,6 +905,30 @@ function saveEditPer(ev) {
   closeEditPer();
   saveState();
   postSheet({ action: 'editPerson', person: p });
+}
+
+function openEditCat(id) {
+  const c = state.categories.find(x => x.id === id);
+  if (!c) return;
+  editingCatId = id;
+  document.getElementById('edCatName').value = c.name;
+  document.getElementById('edCatType').value = c.type;
+  document.getElementById('editCatModal').classList.add('open');
+}
+function closeEditCat() { document.getElementById('editCatModal').classList.remove('open'); editingCatId = null; }
+function saveEditCat(ev) {
+  ev.preventDefault();
+  const c = state.categories.find(x => x.id === editingCatId);
+  if (!c) return;
+  const oldName = c.name;
+  c.name = document.getElementById('edCatName').value.trim();
+  c.type = document.getElementById('edCatType').value;
+  if (oldName !== c.name) {
+    state.entries.forEach(en => { if (en.category === oldName) en.category = c.name; });
+  }
+  closeEditCat();
+  saveState();
+  postSheet({ action: 'editCategory', category: c });
 }
 
 function delEntry(id) {

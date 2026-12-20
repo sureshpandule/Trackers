@@ -24,6 +24,7 @@
       padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
     }
     button:hover { border-color: var(--accent); }
+    button.active-filter { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
     button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
     button.success { background: #15803d; border-color: var(--green); color: #fff; font-weight: 600; }
     button.transfer { background: #6d28d9; border-color: var(--purple); color: #fff; font-weight: 600; }
@@ -67,6 +68,12 @@
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
     .status { font-size: 0.82rem; padding: 8px; border-radius: 8px; margin-top: 8px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); }
+    @media print {
+      .actions, .tabs, .no-print, .modal-bg { display: none !important; }
+      body { background: #fff; color: #000; padding: 0; }
+      .card, .kpi { border: 1px solid #ccc; background: #fff; color: #000; }
+      th { background: #eee; color: #000; }
+    }
   </style>
 </head>
 <body>
@@ -76,7 +83,7 @@
       <h1>Income & Expense Dashboard v2</h1>
       <span style="font-size:0.8rem;color:var(--muted)">Clean Sync • Offline + Google Sheets</span>
     </div>
-    <div class="actions">
+    <div class="actions no-print">
       <button class="warn" onclick="openSettings()">Settings</button>
       <button class="success" onclick="backupSheet()">Sheet Backup</button>
       <button class="primary" onclick="restoreSheet()">Sheet Restore</button>
@@ -86,13 +93,14 @@
     </div>
   </header>
 
-  <div class="tabs">
-    <button class="tab-btn active" onclick="showTab('dash', this)">Dashboard</button>
-    <button class="tab-btn" onclick="showTab('entries', this)">Entries</button>
-    <button class="tab-btn" onclick="showTab('transfer', this)">Self Transfer</button>
-    <button class="tab-btn" onclick="showTab('accounts', this)">Accounts</button>
-    <button class="tab-btn" onclick="showTab('persons', this)">Persons</button>
-    <button class="tab-btn" onclick="showTab('categories', this)">Categories</button>
+  <div class="tabs no-print">
+    <button class="tab-btn active" data-tab="dash" onclick="showTab('dash')">Dashboard</button>
+    <button class="tab-btn" data-tab="entries" onclick="showTab('entries')">Entries</button>
+    <button class="tab-btn" data-tab="statements" onclick="showTab('statements')">Statements</button>
+    <button class="tab-btn" data-tab="transfer" onclick="showTab('transfer')">Self Transfer</button>
+    <button class="tab-btn" data-tab="accounts" onclick="showTab('accounts')">Accounts</button>
+    <button class="tab-btn" data-tab="persons" onclick="showTab('persons')">Persons</button>
+    <button class="tab-btn" data-tab="categories" onclick="showTab('categories')">Categories</button>
   </div>
 
   <!-- DASHBOARD -->
@@ -102,7 +110,7 @@
       <h2>Account Balances</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Account</th><th>Type</th><th class="num">Opening</th><th class="num">Current</th></tr></thead>
+          <thead><tr><th>Account</th><th>Type</th><th class="num">Opening</th><th class="num">Current</th><th class="no-print">Action</th></tr></thead>
           <tbody id="dashAccBody"></tbody>
         </table>
       </div>
@@ -111,7 +119,7 @@
 
   <!-- ENTRIES -->
   <div id="tab-entries" class="tab">
-    <div class="card">
+    <div class="card no-print">
       <h2>Add Entry</h2>
       <form class="form-grid" onsubmit="addEntry(event)">
         <div><label>Date</label><input type="date" id="eDate" required /></div>
@@ -129,12 +137,63 @@
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
         <h2 style="margin:0">All Entries</h2>
-        <input type="text" id="eSearch" placeholder="Search..." oninput="renderEntries()" style="max-width:200px;" />
+        <input type="text" id="eSearch" placeholder="Search..." oninput="renderEntries()" style="max-width:200px;" class="no-print" />
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th>Note</th><th>Action</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead>
           <tbody id="entriesBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- STATEMENTS -->
+  <div id="tab-statements" class="tab">
+    <div class="card no-print">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+        <h2 style="margin:0">Account & Person Statement</h2>
+        <div class="actions">
+          <button id="btnAllStmt" class="active-filter" onclick="showAllStmt()">All Transactions</button>
+          <button id="btnStmtWA" class="success" style="display:none;" onclick="sendPersonStmtWA()">Send on WhatsApp</button>
+          <button onclick="window.print()">Print Statement</button>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div>
+          <label>Single Account Statement</label>
+          <select id="stmtAcc" onchange="selectAccStmt()"><option value="">-- Select Account --</option></select>
+        </div>
+        <div>
+          <label>Single Person Statement</label>
+          <select id="stmtPer" onchange="selectPerStmt()"><option value="">-- Select Person --</option></select>
+        </div>
+        <div>
+          <label>Filter Type</label>
+          <select id="stmtType" onchange="renderStatement()">
+            <option value="ALL">All Types</option>
+            <option value="Credit">Credit Only</option>
+            <option value="Debit">Debit Only</option>
+          </select>
+        </div>
+        <div>
+          <label>Search</label>
+          <input type="text" id="stmtSearch" placeholder="Note, category, date..." oninput="renderStatement()" />
+        </div>
+      </div>
+    </div>
+
+    <div class="kpis" id="stmtKpis"></div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+        <h2 id="stmtTitle" style="margin:0">All Transactions</h2>
+        <span id="stmtCount" style="font-size:0.82rem;color:var(--muted)"></span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead>
+          <tbody id="stmtBody"></tbody>
         </table>
       </div>
     </div>
@@ -142,7 +201,7 @@
 
   <!-- SELF TRANSFER -->
   <div id="tab-transfer" class="tab">
-    <div class="card trf-card">
+    <div class="card trf-card no-print">
       <h2>Self Transfer (Account to Account)</h2>
       <form class="form-grid" onsubmit="addTransfer(event)">
         <div><label>Date</label><input type="date" id="tDate" required /></div>
@@ -157,7 +216,7 @@
       <h2>Self Transfer History</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Category</th><th class="num">Amount</th><th>Note</th><th>Action</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Category</th><th class="num">Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead>
           <tbody id="trfBody"></tbody>
         </table>
       </div>
@@ -166,7 +225,7 @@
 
   <!-- ACCOUNTS -->
   <div id="tab-accounts" class="tab">
-    <div class="card">
+    <div class="card no-print">
       <h2>Add Account</h2>
       <form class="form-grid" onsubmit="addAccount(event)">
         <div><label>Account Name</label><input type="text" id="aName" required placeholder="e.g. BOB" /></div>
@@ -181,7 +240,7 @@
       <h2>Accounts List</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Name</th><th>Type</th><th class="num">Opening</th><th class="num">Current</th><th>Action</th></tr></thead>
+          <thead><tr><th>Name</th><th>Type</th><th class="num">Opening</th><th class="num">Current</th><th class="no-print">Action</th></tr></thead>
           <tbody id="accBody"></tbody>
         </table>
       </div>
@@ -190,7 +249,7 @@
 
   <!-- PERSONS -->
   <div id="tab-persons" class="tab">
-    <div class="card">
+    <div class="card no-print">
       <h2>Add Person</h2>
       <form class="form-grid" onsubmit="addPerson(event)">
         <div><label>Name</label><input type="text" id="pName" required placeholder="Full Name" /></div>
@@ -203,7 +262,7 @@
       <h2>Persons List</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Name</th><th>Mobile</th><th class="num">Opening</th><th class="num">Current</th><th>Action</th></tr></thead>
+          <thead><tr><th>Name</th><th>Mobile</th><th class="num">Opening</th><th class="num">Current</th><th class="no-print">Action</th></tr></thead>
           <tbody id="perBody"></tbody>
         </table>
       </div>
@@ -212,7 +271,7 @@
 
   <!-- CATEGORIES -->
   <div id="tab-categories" class="tab">
-    <div class="card">
+    <div class="card no-print">
       <h2>Add Category</h2>
       <form class="form-grid" onsubmit="addCategory(event)">
         <div><label>Category Name</label><input type="text" id="cName" required placeholder="e.g. Fuel" /></div>
@@ -224,7 +283,7 @@
       <h2>Categories List</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Name</th><th>Type</th><th>Action</th></tr></thead>
+          <thead><tr><th>Name</th><th>Type</th><th class="no-print">Action</th></tr></thead>
           <tbody id="catBody"></tbody>
         </table>
       </div>
@@ -327,6 +386,7 @@ let state = loadState();
 let editingId = null;
 let editingAccId = null;
 let editingPerId = null;
+let stmtMode = 'ALL';
 
 function loadState() {
   try {
@@ -347,11 +407,10 @@ function saveState() {
 const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
 const fmt = n => (Number(n) < 0 ? '-' : '') + '₹' + Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function showTab(id, btn) {
+function showTab(id) {
   document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
   document.getElementById('tab-' + id).classList.add('active');
-  btn.classList.add('active');
   renderAll();
 }
 
@@ -422,8 +481,144 @@ function computeBalances() {
     if (perMap[e.person]) perMap[e.person].current += isCr ? amt : -amt;
   });
 
+  const totalOpen = state.accounts.reduce((s, a) => s + (Number(a.opening) || 0), 0);
   const totalBal = Object.values(accMap).reduce((s, a) => s + a.current, 0);
-  return { inc, exp, net: inc - exp, totalBal, accList: Object.values(accMap), perList: Object.values(perMap) };
+  return { inc, exp, net: inc - exp, totalOpen, totalBal, accList: Object.values(accMap), perList: Object.values(perMap) };
+}
+
+function openAccStmt(name) {
+  showTab('statements');
+  document.getElementById('stmtAcc').value = name;
+  selectAccStmt();
+}
+
+function openPerStmt(name) {
+  showTab('statements');
+  document.getElementById('stmtPer').value = name;
+  selectPerStmt();
+}
+
+function showAllStmt() {
+  stmtMode = 'ALL';
+  document.getElementById('stmtAcc').value = '';
+  document.getElementById('stmtPer').value = '';
+  document.getElementById('btnAllStmt').classList.add('active-filter');
+  renderStatement();
+}
+
+function selectAccStmt() {
+  const val = document.getElementById('stmtAcc').value;
+  if (!val) return showAllStmt();
+  stmtMode = 'ACCOUNT';
+  document.getElementById('stmtPer').value = '';
+  document.getElementById('btnAllStmt').classList.remove('active-filter');
+  renderStatement();
+}
+
+function selectPerStmt() {
+  const val = document.getElementById('stmtPer').value;
+  if (!val) return showAllStmt();
+  stmtMode = 'PERSON';
+  document.getElementById('stmtAcc').value = '';
+  document.getElementById('btnAllStmt').classList.remove('active-filter');
+  renderStatement();
+}
+
+function sendPersonStmtWA() {
+  const name = document.getElementById('stmtPer').value;
+  if (!name) return;
+  const p = state.persons.find(x => x.name === name);
+  const clean = p && p.contact ? String(p.contact).replace(/\D/g, '') : '';
+  if (!clean) return alert(`No mobile number saved for "${name}". Add one in the Persons tab.`);
+  const waPhone = clean.length === 10 ? '91' + clean : clean;
+
+  const b = computeBalances();
+  const obj = b.perList.find(x => x.name === name);
+  const open = obj ? Number(obj.opening) || 0 : 0;
+  const curr = obj ? Number(obj.current) || 0 : 0;
+  const list = state.entries.filter(e => e.person === name);
+  const cr = list.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const dr = list.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+  const msg = [
+    `Hello ${name},`,
+    `Your account statement summary:`,
+    `- Opening Balance: ${fmt(open)}`,
+    `- Total Credit: ${fmt(cr)}`,
+    `- Total Debit: ${fmt(dr)}`,
+    `------------`,
+    `- Current Balance: ${fmt(curr)}`
+  ].join('\n');
+
+  window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+}
+
+function renderStatement() {
+  const b = computeBalances();
+  const tFilter = document.getElementById('stmtType').value;
+  const q = (document.getElementById('stmtSearch').value || '').toLowerCase().trim();
+
+  let list = [...state.entries];
+  let open = b.totalOpen;
+  let curr = b.totalBal;
+  let title = 'All Transactions';
+
+  if (stmtMode === 'ACCOUNT') {
+    const name = document.getElementById('stmtAcc').value;
+    const obj = b.accList.find(a => a.name === name);
+    title = `Account Statement: ${name}`;
+    list = list.filter(e => e.account === name);
+    open = obj ? Number(obj.opening) || 0 : 0;
+    curr = obj ? Number(obj.current) || 0 : 0;
+  } else if (stmtMode === 'PERSON') {
+    const name = document.getElementById('stmtPer').value;
+    const obj = b.perList.find(p => p.name === name);
+    title = `Person Statement: ${name}`;
+    list = list.filter(e => e.person === name);
+    open = obj ? Number(obj.opening) || 0 : 0;
+    curr = obj ? Number(obj.current) || 0 : 0;
+  }
+
+  document.getElementById('btnStmtWA').style.display = stmtMode === 'PERSON' ? 'inline-block' : 'none';
+  document.getElementById('stmtTitle').textContent = title;
+
+  const cr = list.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+  const dr = list.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+
+  document.getElementById('stmtKpis').innerHTML = `
+    <div class="kpi"><div class="kpi-label">Opening Balance</div><div class="kpi-val">${fmt(open)}</div></div>
+    <div class="kpi"><div class="kpi-label">Total Credit</div><div class="kpi-val pos">${fmt(cr)}</div></div>
+    <div class="kpi"><div class="kpi-label">Total Debit</div><div class="kpi-val neg">${fmt(dr)}</div></div>
+    <div class="kpi"><div class="kpi-label">Current Balance</div><div class="kpi-val ${curr >= 0 ? 'pos' : 'neg'}">${fmt(curr)}</div></div>
+  `;
+
+  const visible = list.filter(e => {
+    const mType = tFilter === 'ALL' || e.type === tFilter;
+    const mQ = !q || [e.date, e.type, e.account, e.person, e.category, e.note, e.amount].some(v => String(v || '').toLowerCase().includes(q));
+    return mType && mQ;
+  });
+
+  document.getElementById('stmtCount').textContent = `${visible.length} transactions`;
+  document.getElementById('stmtBody').innerHTML = visible.length === 0
+    ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">No matching transactions found.</td></tr>`
+    : visible.map(e => {
+        const isTrf = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
+        const bCls = isTrf ? 'b-trf' : (e.type === 'Credit' ? 'b-inc' : 'b-exp');
+        return `
+          <tr>
+            <td>${esc(e.date)}</td>
+            <td><span class="badge ${bCls}">${esc(e.type)}</span></td>
+            <td>${esc(e.account)}</td>
+            <td>${esc(e.person)}</td>
+            <td>${esc(e.category)}</td>
+            <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
+            <td>${esc(e.note)}</td>
+            <td class="no-print">
+              <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
+              <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
+            </td>
+          </tr>`;
+      }).join('');
 }
 
 function renderAll() {
@@ -442,6 +637,16 @@ function renderAll() {
     document.getElementById('tTo').selectedIndex = 1;
   }
 
+  const sAcc = document.getElementById('stmtAcc');
+  const prevSA = sAcc.value;
+  sAcc.innerHTML = `<option value="">-- Select Account --</option>` + accOpts;
+  if (prevSA && state.accounts.some(a => a.name === prevSA)) sAcc.value = prevSA;
+
+  const sPer = document.getElementById('stmtPer');
+  const prevSP = sPer.value;
+  sPer.innerHTML = `<option value="">-- Select Person --</option>` + perOpts;
+  if (prevSP && state.persons.some(p => p.name === prevSP)) sPer.value = prevSP;
+
   ['ePer', 'edPer'].forEach(id => { const el = document.getElementById(id); const v = el.value; el.innerHTML = perOpts; if (v) el.value = v; });
   ['eCat', 'edCat'].forEach(id => { const el = document.getElementById(id); const v = el.value; el.innerHTML = catOpts; if (v) el.value = v; });
 
@@ -454,23 +659,24 @@ function renderAll() {
   `;
 
   document.getElementById('dashAccBody').innerHTML = b.accList.map(a =>
-    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}"><strong>${fmt(a.current)}</strong></td></tr>`
+    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}"><strong>${fmt(a.current)}</strong></td><td class="no-print"><button class="sm primary" onclick="openAccStmt('${esc(a.name)}')">Stmt</button></td></tr>`
   ).join('');
 
   document.getElementById('accBody').innerHTML = b.accList.map(a =>
-    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}">${fmt(a.current)}</td><td><button class="sm" onclick="openEditAcc('${a.id}')">Edit</button> <button class="sm danger" onclick="delAcc('${a.id}')">Del</button></td></tr>`
+    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}">${fmt(a.current)}</td><td class="no-print"><button class="sm primary" onclick="openAccStmt('${esc(a.name)}')">Stmt</button> <button class="sm" onclick="openEditAcc('${a.id}')">Edit</button> <button class="sm danger" onclick="delAcc('${a.id}')">Del</button></td></tr>`
   ).join('');
 
   document.getElementById('perBody').innerHTML = b.perList.map(p =>
-    `<tr><td><strong>${esc(p.name)}</strong></td><td>${esc(p.contact || '—')}</td><td class="num">${fmt(p.opening)}</td><td class="num ${p.current < 0 ? 'neg' : 'pos'}">${fmt(p.current)}</td><td><button class="sm" onclick="openEditPer('${p.id}')">Edit</button> <button class="sm danger" onclick="delPer('${p.id}')">Del</button></td></tr>`
+    `<tr><td><strong>${esc(p.name)}</strong></td><td>${esc(p.contact || '—')}</td><td class="num">${fmt(p.opening)}</td><td class="num ${p.current < 0 ? 'neg' : 'pos'}">${fmt(p.current)}</td><td class="no-print"><button class="sm primary" onclick="openPerStmt('${esc(p.name)}')">Stmt</button> <button class="sm" onclick="openEditPer('${p.id}')">Edit</button> <button class="sm danger" onclick="delPer('${p.id}')">Del</button></td></tr>`
   ).join('');
 
   document.getElementById('catBody').innerHTML = state.categories.map(c =>
-    `<tr><td><strong>${esc(c.name)}</strong></td><td><span class="badge ${c.type === 'Income' ? 'b-inc' : 'b-exp'}">${esc(c.type)}</span></td><td><button class="sm danger" onclick="delCat('${c.id}')">Del</button></td></tr>`
+    `<tr><td><strong>${esc(c.name)}</strong></td><td><span class="badge ${c.type === 'Income' ? 'b-inc' : 'b-exp'}">${esc(c.type)}</span></td><td class="no-print"><button class="sm danger" onclick="delCat('${c.id}')">Del</button></td></tr>`
   ).join('');
 
   renderEntries();
   renderTransfers();
+  renderStatement();
 }
 
 function renderEntries() {
@@ -488,7 +694,7 @@ function renderEntries() {
         <td>${esc(e.category)}</td>
         <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
         <td>${esc(e.note)}</td>
-        <td>
+        <td class="no-print">
           <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
           <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
         </td>
@@ -506,7 +712,7 @@ function renderTransfers() {
       <td>${esc(e.category)}</td>
       <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
       <td>${esc(e.note)}</td>
-      <td>
+      <td class="no-print">
         <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
         <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
       </td>

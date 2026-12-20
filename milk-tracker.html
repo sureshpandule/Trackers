@@ -22,7 +22,6 @@
     body { background: var(--bg); color: var(--text); padding: 12px; line-height: 1.5; }
     .container { max-width: 1280px; margin: 0 auto; }
 
-    /* Header */
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
       background: linear-gradient(135deg, #0c4a6e, #0369a1); border: 1px solid #0284c7;
@@ -32,7 +31,6 @@
     header h1 { font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
     .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 
-    /* Buttons */
     button {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
@@ -50,7 +48,6 @@
     button.danger:hover { background: #7f1d1d; }
     button.sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 8px; }
 
-    /* KPI Grid */
     .kpi-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
       gap: 12px; margin-bottom: 16px;
@@ -65,7 +62,6 @@
     .kpi-value.red { color: #f87171; }
     .kpi-value.amber { color: #fbbf24; }
 
-    /* Card */
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
       padding: 16px; margin-bottom: 16px;
@@ -77,7 +73,6 @@
     .card-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
     .filters-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
-    /* Forms */
     .form-grid {
       display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
       align-items: end;
@@ -91,7 +86,6 @@
     input[type="file"] { padding: 6px 8px; font-size: 0.78rem; cursor: pointer; }
     input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
 
-    /* File Preview inside form */
     .preview-box {
       display: flex; align-items: center; gap: 8px; margin-top: 4px;
       background: var(--panel-2); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border);
@@ -99,7 +93,6 @@
     .preview-box img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--accent); }
     .preview-box span { font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
 
-    /* Table */
     .table-wrap { overflow-x: auto; max-height: 620px; border-radius: 10px; border: 1px solid var(--border); }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     thead th {
@@ -115,7 +108,6 @@
     .amt-orange { color: #fb923c; font-weight: 600; }
     .amt-green { color: #4ade80; font-weight: 700; }
 
-    /* Screenshot thumbnail in table */
     .thumb-wrap { display: inline-flex; align-items: center; gap: 6px; }
     .receipt-thumb {
       width: 34px; height: 34px; object-fit: cover; border-radius: 6px;
@@ -123,7 +115,6 @@
     }
     .receipt-thumb:hover { transform: scale(1.12); }
 
-    /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
@@ -141,7 +132,6 @@
     .status-ok { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
     .status-err { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
 
-    /* Lightbox */
     #lightboxImg { max-width: 100%; max-height: 75vh; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 0 auto; }
 
     @media (max-width: 640px) {
@@ -276,7 +266,7 @@
       <button class="sm" onclick="closeSettingsModal()">X</button>
     </div>
     <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
+      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील.
     </p>
     <div class="field">
       <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
@@ -397,7 +387,6 @@ const STORAGE_KEY = 'daily_milk_sheet_clean_v2';
 const SUPPLIERS_KEY = 'daily_milk_suppliers_clean_v2';
 const SCRIPT_URL_KEY = 'milk_tracker_apps_script_url';
 
-// Clean default data for GitHub
 const DEFAULT_SUPPLIERS = [
   { id: 's_default', name: 'Default Supplier', mobile: '', rate: 80 }
 ];
@@ -466,6 +455,21 @@ function syncMilkToSheet(payload) {
   }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
 }
 
+function serializeEntry(e) {
+  return {
+    id: e.id,
+    supplierId: e.supplierId,
+    supplier: getSupplierName(e.supplierId),
+    date: e.date,
+    liters: Number(e.liters) || 0,
+    rate: Number(e.rate) || 80,
+    paidAmount: Number(e.paidAmount) || 0,
+    paidDate: e.paidDate || '',
+    imageNote: e.imageNote || '',
+    hasScreenshot: e.imageData ? 'Yes' : 'No'
+  };
+}
+
 async function backupToGoogleSheet() {
   const url = getScriptUrl();
   if (!url) {
@@ -477,19 +481,6 @@ async function backupToGoogleSheet() {
 
   setSyncStatus('Google Sheet वर बॅकअप सुरू आहे...');
   try {
-    const cleanEntries = entries.map(e => ({
-      id: e.id,
-      supplierId: e.supplierId,
-      supplier: getSupplierName(e.supplierId),
-      date: e.date,
-      liters: Number(e.liters) || 0,
-      rate: Number(e.rate) || 80,
-      paidAmount: Number(e.paidAmount) || 0,
-      paidDate: e.paidDate || '',
-      imageNote: e.imageNote || '',
-      hasScreenshot: e.imageData ? 'Yes' : 'No'
-    }));
-
     await fetch(url, {
       method: 'POST',
       mode: 'no-cors',
@@ -497,7 +488,7 @@ async function backupToGoogleSheet() {
       body: JSON.stringify({
         action: 'fullBackup',
         suppliers: suppliers,
-        entries: cleanEntries
+        entries: entries.map(serializeEntry)
       })
     });
     setSyncStatus('Google Sheet वर बॅकअप यशस्वीरित्या पाठवला!');
@@ -712,15 +703,20 @@ function saveSupplier(e) {
   const rate = Number(document.getElementById('sup_rate').value) || 0;
   if (!name) return;
 
+  let savedSup = null;
   if (id) {
     const s = suppliers.find(x => x.id === id);
-    if (s) { s.name = name; s.mobile = mobile; s.rate = rate; }
+    if (s) { s.name = name; s.mobile = mobile; s.rate = rate; savedSup = s; }
   } else {
-    suppliers.push({ id: 's_' + Date.now(), name, mobile, rate });
+    savedSup = { id: 's_' + Date.now(), name, mobile, rate };
+    suppliers.push(savedSup);
   }
   resetSupplierForm();
   renderSupplierList();
   persist();
+  if (savedSup) {
+    syncMilkToSheet({ action: 'saveSupplier', supplier: savedSup });
+  }
 }
 
 function editSupplier(id) {
@@ -742,6 +738,7 @@ function deleteSupplier(id) {
   suppliers = suppliers.filter(s => s.id !== id);
   renderSupplierList();
   persist();
+  syncMilkToSheet({ action: 'deleteSupplier', id });
 }
 
 function renderSupplierList() {
@@ -848,7 +845,6 @@ function addEntry(e) {
   const paidAmount = Number(document.getElementById('inPaid').value) || 0;
   const paidDate = document.getElementById('inPaidDate').value || (paidAmount > 0 ? date : '');
   const imageNote = document.getElementById('inImageNote').value.trim();
-  const hasScreenshot = tempAddImage ? 'Yes' : 'No';
 
   const newEntry = {
     id: 'm_' + Date.now(),
@@ -872,27 +868,10 @@ function addEntry(e) {
   document.getElementById('inPaid').value = '0';
   persist();
 
-  const supRows = computeRows(entries.filter(x => x.supplierId === supplierId));
-  const lastRow = supRows[supRows.length - 1];
-  if (lastRow) {
-    syncMilkToSheet({
-      action: 'addMilk',
-      id: newEntry.id,
-      supplierId,
-      date: lastRow.date,
-      supplier: getSupplierName(supplierId),
-      liters: lastRow.liters,
-      totalLiters: lastRow.cumLiters,
-      rate: lastRow.rate,
-      amount: lastRow.amt,
-      totalAmount: lastRow.cumAmount,
-      dueAmount: lastRow.due,
-      paidAmount: lastRow.paid,
-      paidDate: lastRow.paidDate,
-      note: lastRow.imageNote,
-      hasScreenshot: hasScreenshot
-    });
-  }
+  syncMilkToSheet({
+    action: 'addMilk',
+    entry: serializeEntry(newEntry)
+  });
 }
 
 function openEdit(id) {
@@ -938,6 +917,10 @@ function saveEdit(e) {
     item.paidDate = document.getElementById('ed_paidDate').value || '';
     item.imageNote = document.getElementById('ed_imageNote').value.trim();
     item.imageData = tempEditImage;
+    syncMilkToSheet({
+      action: 'editMilk',
+      entry: serializeEntry(item)
+    });
   }
   closeModal();
   persist();
@@ -947,6 +930,7 @@ function deleteEntry(id) {
   if (!confirm('Delete this entry?')) return;
   entries = entries.filter(x => x.id !== id);
   persist();
+  syncMilkToSheet({ action: 'deleteMilk', id });
 }
 
 function shareWhatsApp() {

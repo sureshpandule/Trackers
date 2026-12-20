@@ -1,426 +1,169 @@
 <!DOCTYPE html>
-<html lang="mr">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>माझी दैनंदिनी (Daily Diary - Offline + Sheet Sync)</title>
+  <title>Daily Diary Tracker (Offline + Sheet Sync)</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif; }
     :root {
-      --bg: #f1f5f9;
-      --card: #ffffff;
-      --text: #0f172a;
-      --muted: #64748b;
-      --border: #e2e8f0;
-      --primary: #1d4ed8;
-      --primary-hover: #1e40af;
-      --success: #15803d;
-      --danger: #dc2626;
-      --warning: #b45309;
-      --plan-bg: #f5f3ff;
-      --plan-border: #ddd6fe;
-      --plan-text: #4c1d95;
+      --bg: #0b0f17; --panel: #131a26; --panel-2: #192232;
+      --text: #eef2f7; --muted: #94a3b8; --border: #263248;
+      --accent: #38bdf8; --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
     }
-    body {
-      background: var(--bg);
-      color: var(--text);
-      padding: 14px;
-      line-height: 1.6;
-    }
-    .container { max-width: 860px; margin: 0 auto; }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; line-height: 1.5; }
+    .container { max-width: 1000px; margin: 0 auto; }
     header {
-      background: linear-gradient(135deg, #1e3a8a, #1d4ed8);
-      color: #fff;
-      padding: 18px;
-      border-radius: 14px;
-      margin-bottom: 16px;
-      box-shadow: 0 4px 12px rgba(29, 78, 216, 0.2);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); padding: 14px 16px; border-radius: 12px; margin-bottom: 14px;
     }
-    header h1 { font-size: 1.35rem; font-weight: 800; }
-    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    header h1 { font-size: 1.25rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     button {
-      cursor: pointer;
-      border: none;
-      border-radius: 8px;
-      padding: 8px 12px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      transition: 0.15s;
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
     }
-    .btn-white { background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
-    .btn-white:hover { background: rgba(255,255,255,0.28); }
-    .btn-success { background: #16a34a; color: #fff; border: 1px solid #22c55e; }
-    .btn-success:hover { background: #15803d; }
-    .btn-warning { background: #d97706; color: #fff; border: 1px solid #f59e0b; }
-    .btn-warning:hover { background: #b45309; }
-    .btn-primary { background: var(--primary); color: #fff; }
-    .btn-primary:hover { background: var(--primary-hover); }
-    .btn-secondary { background: #e2e8f0; color: #1e293b; }
-    .btn-secondary:hover { background: #cbd5e1; }
-    .btn-danger { background: #fee2e2; color: var(--danger); }
-    .btn-danger:hover { background: #fecaca; }
-    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
-
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      margin-bottom: 16px;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.success { background: #15803d; border-color: var(--green); color: #fff; }
+    button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+    button.warn { background: #b45309; border-color: var(--amber); color: #fff; }
+    button.sm { padding: 4px 8px; font-size: 0.78rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, textarea {
+      width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 8px; font-size: 0.9rem; font-family: inherit;
     }
-    .card h2 { font-size: 1rem; color: #0f172a; margin-bottom: 12px; border-bottom: 1px solid var(--border); padding-bottom: 8px; }
-    .form-group { margin-bottom: 12px; }
-    label { display: block; font-size: 0.85rem; font-weight: 700; margin-bottom: 5px; color: #334155; }
-    input[type="date"], input[type="text"], input[type="password"], textarea {
-      width: 100%;
-      padding: 9px 11px;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
-      font-size: 0.94rem;
-      background: #fff;
-      color: var(--text);
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--panel-2); color: #bae6fd; white-space: nowrap; }
+    .note-cell { white-space: pre-wrap; min-width: 180px; }
+    .status { font-size: 0.82rem; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 99;
     }
-    textarea { resize: vertical; min-height: 95px; }
-    input:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(29,78,216,0.12); }
-
-    .toolbar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      margin-bottom: 14px;
-    }
-    .toolbar input[type="text"] { flex: 1; min-width: 220px; }
-    .count-badge {
-      background: #dbeafe;
-      color: #1e40af;
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 6px 12px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .entry-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--primary);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 14px;
-      box-shadow: 0 1px 4px rgba(0,0,0,0.04);
-      page-break-inside: avoid;
-    }
-    .entry-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-      margin-bottom: 10px;
-    }
-    .entry-date { font-weight: 800; font-size: 1.02rem; color: var(--primary); }
-    .entry-actions { display: flex; gap: 6px; }
-    .section-title { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
-    .section-content { white-space: pre-wrap; font-size: 0.95rem; color: #1e293b; }
-    .plan-box {
-      margin-top: 10px;
-      background: var(--plan-bg);
-      border: 1px solid var(--plan-border);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .plan-box .section-title { color: #6d28d9; }
-    .plan-box .section-content { color: var(--plan-text); font-weight: 500; }
-
-    /* Modal Styles */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(15, 23, 42, 0.65);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
-      z-index: 1000;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      width: 100%;
-      max-width: 500px;
-      padding: 18px;
-      box-shadow: 0 12px 30px rgba(0,0,0,0.2);
-    }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 12px;
-      border-bottom: 1px solid var(--border);
-      padding-bottom: 8px;
-    }
-    .modal-footer {
-      display: flex;
-      justify-content: flex-end;
-      gap: 8px;
-      margin-top: 14px;
-      flex-wrap: wrap;
-    }
-    .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
-    .status-ok { background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .status-err { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }
-
-    .toast {
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      background: #0f172a;
-      color: #fff;
-      padding: 10px 16px;
-      border-radius: 8px;
-      font-size: 0.88rem;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.25s;
-      z-index: 1001;
-    }
-    .toast.show { opacity: 1; }
-
-    @media print {
-      body { background: #fff; padding: 0; color: #000; }
-      .no-print, .header-actions, #entryFormCard, .toolbar, .entry-actions, .modal-backdrop { display: none !important; }
-      header { background: #fff; color: #000; box-shadow: none; border-bottom: 2px solid #000; border-radius: 0; padding: 0 0 10px; }
-      .entry-card { border: 1px solid #999; border-left: 4px solid #000; box-shadow: none; }
-      .entry-date { color: #000; }
-      .plan-box { background: #f8f8f8; border: 1px solid #bbb; }
-      .plan-box .section-content { color: #000; }
-      body.printing-single .entry-card:not(.print-target) { display: none !important; }
-    }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 500px; padding: 18px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
   </style>
 </head>
 <body>
 <div class="container">
   <header>
     <div>
-      <h1>📔 माझी दैनंदिनी (Daily Diary)</h1>
+      <h1>Daily Diary Tracker</h1>
+      <span style="font-size:0.8rem;color:var(--muted)">Offline + Google Sheets Sync</span>
     </div>
-    <div class="header-actions no-print">
-      <button class="btn-warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="btn-success" onclick="backupToGoogleSheet()">Sheet Backup</button>
-      <button class="btn-white" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
-      <button class="btn-white" onclick="printAll()">प्रिंट / PDF</button>
-      <button class="btn-white" onclick="exportJSON()">JSON बॅकअप</button>
-      <button class="btn-white" onclick="document.getElementById('importFile').click()">JSON रिस्टोअर</button>
-      <button class="btn-white" onclick="exportCSV()">CSV</button>
-      <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+    <div class="actions">
+      <button class="warn" onclick="openSettings()">Settings</button>
+      <button class="success" onclick="backupSheet()">Sheet Backup</button>
+      <button class="primary" onclick="restoreSheet()">Sheet Restore</button>
+      <button onclick="exportJSON()">JSON Backup</button>
+      <button onclick="document.getElementById('jsonFile').click()">JSON Restore</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
     </div>
   </header>
 
-  <div id="syncStatusBar"></div>
+  <div id="statusBar"></div>
 
-  <!-- Add / Edit Form -->
-  <div class="card no-print" id="entryFormCard">
-    <h2 id="formHeading">➕ नवीन दैनंदिनी नोंद करा</h2>
-    <input type="hidden" id="editId" />
-    <div class="form-group">
-      <label for="entryDate">📅 तारीख (Date)</label>
-      <input type="date" id="entryDate" required />
-    </div>
-    <div class="form-group">
-      <label for="todayNote">✍️ तपशील (Today's Note)</label>
-      <textarea id="todayNote" placeholder="आजच्या दिवसभरातील नोंदी येथे लिहा..."></textarea>
-    </div>
-    <div class="form-group">
-      <label for="tomorrowPlan">📋 उद्याचे नियोजन (Tomorrow's Plan)</label>
-      <textarea id="tomorrowPlan" style="min-height:70px;" placeholder="उद्याची कामे व नियोजन येथे लिहा..."></textarea>
-    </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
-      <button class="btn-primary" id="saveBtn" onclick="saveEntry()">💾 नोंद सेव्ह करा</button>
-      <button class="btn-secondary" id="cancelEditBtn" style="display:none;" onclick="resetForm()">रद्द करा</button>
-    </div>
+  <!-- Add Diary Form -->
+  <div class="card">
+    <h2>Add Daily Entry</h2>
+    <form class="form-grid" onsubmit="addDiary(event)">
+      <div>
+        <label>Date</label>
+        <input type="date" id="dDate" required style="max-width:220px;" />
+      </div>
+      <div>
+        <label>Today's Note / Events</label>
+        <textarea id="dNote" rows="3" placeholder="Aaj kay ghadle..." required></textarea>
+      </div>
+      <div>
+        <label>Tomorrow's Plan (Optional)</label>
+        <textarea id="dPlan" rows="2" placeholder="Udya che planning..."></textarea>
+      </div>
+      <div>
+        <button type="submit" class="primary">+ Save Entry</button>
+      </div>
+    </form>
   </div>
 
-  <!-- Search & Count -->
-  <div class="toolbar no-print">
-    <input type="text" id="searchInput" placeholder="🔍 तारीख किंवा शब्दांवरून नोंदी शोधा..." oninput="renderEntries()" />
-    <span class="count-badge" id="countBadge">0 नोंदी</span>
+  <!-- Entries Table -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+      <h2 style="margin:0">Diary Entries</h2>
+      <input type="text" id="dSearch" placeholder="Search date or note..." oninput="renderEntries()" style="max-width:240px;" />
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:110px;">Date</th>
+            <th>Note</th>
+            <th>Plan</th>
+            <th style="width:120px;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="diaryBody"></tbody>
+      </table>
+    </div>
   </div>
-
-  <!-- Entries List -->
-  <div id="entriesList"></div>
 </div>
 
 <!-- SETTINGS MODAL -->
-<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
+<div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
   <div class="modal">
-    <div class="modal-header">
-      <h3>⚙️ Settings (Google Apps Script Link)</h3>
-      <button class="btn-secondary btn-sm" onclick="closeSettingsModal()">✕</button>
-    </div>
-    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
-    </p>
-    <div class="form-group">
-      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
-      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    </div>
-    <div id="scriptUrlStatus"></div>
-    <div class="modal-footer">
-      <button type="button" class="btn-danger" onclick="clearScriptUrl()">Clear Link</button>
-      <button type="button" class="btn-secondary" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="btn-primary" onclick="saveScriptUrl()">Save Link</button>
+    <div class="modal-head"><h3>Google Apps Script URL</h3><button class="sm" onclick="closeSettings()">X</button></div>
+    <label>Web App URL (.../exec)</label>
+    <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+    <div id="urlStatus" style="margin-top:8px;"></div>
+    <div class="modal-foot">
+      <button type="button" class="danger" onclick="clearUrl()">Clear</button>
+      <button type="button" onclick="closeSettings()">Close</button>
+      <button type="button" class="primary" onclick="saveSettings()">Save Link</button>
     </div>
   </div>
 </div>
 
-<div id="toast" class="toast"></div>
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="editModal" onclick="if(event.target===this) closeEdit()">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Diary Entry</h3><button class="sm" onclick="closeEdit()">X</button></div>
+    <form class="form-grid" onsubmit="saveEdit(event)">
+      <div>
+        <label>Date</label>
+        <input type="date" id="edDate" required />
+      </div>
+      <div>
+        <label>Note</label>
+        <textarea id="edNote" rows="3" required></textarea>
+      </div>
+      <div>
+        <label>Plan</label>
+        <textarea id="edPlan" rows="2"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" onclick="closeEdit()">Cancel</button>
+        <button type="submit" class="primary">Update Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
 
 <script>
-const STORAGE_KEY = 'marathi_daily_diary_clean_v2';
-const SCRIPT_URL_KEY = 'daily_diary_apps_script_url';
-
-// GitHub वर अपलोड करण्यासाठी पूर्णपणे स्वच्छ (रिकामी) यादी
-const DEFAULT_ENTRIES = [];
+const STORAGE_KEY = 'daily_diary_clean_v1';
+const URL_KEY = 'daily_diary_apps_script_url';
 
 let entries = loadEntries();
+let editingId = null;
 
-// ===== SETTINGS & GOOGLE SHEETS SYNC =====
-function openSettingsModal() {
-  updateScriptUrlStatus();
-  document.getElementById('scriptUrlInput').value = '';
-  document.getElementById('settingsModal').classList.add('open');
-}
-
-function closeSettingsModal() {
-  document.getElementById('settingsModal').classList.remove('open');
-}
-
-function setSyncStatus(msg, isError = false) {
-  const el = document.getElementById('syncStatusBar');
-  if (!el) return;
-  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:14px;">${escapeHtml(msg)}</div>`;
-}
-
-function updateScriptUrlStatus() {
-  const el = document.getElementById('scriptUrlStatus');
-  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
-    : '<div class="status-msg status-err">लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
-}
-
-function saveScriptUrl() {
-  const url = document.getElementById('scriptUrlInput').value.trim();
-  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
-    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
-    return;
-  }
-  localStorage.setItem(SCRIPT_URL_KEY, url);
-  document.getElementById('scriptUrlInput').value = '';
-  updateScriptUrlStatus();
-  showToast('Google Apps Script लिंक सेव्ह झाली!');
-}
-
-function clearScriptUrl() {
-  if (confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) {
-    localStorage.removeItem(SCRIPT_URL_KEY);
-    updateScriptUrlStatus();
-  }
-}
-
-function getScriptUrl() {
-  return localStorage.getItem(SCRIPT_URL_KEY) || '';
-}
-
-function syncDiaryToSheet(entry) {
-  const url = getScriptUrl();
-  if (!url) return;
-  fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      action: 'addDiary',
-      id: entry.id,
-      date: entry.date,
-      note: entry.note,
-      plan: entry.plan
-    })
-  }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
-}
-
-async function backupToGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('सर्व दैनंदिनी नोंदी Google Sheet मध्ये बॅकअप करायच्या का? (सध्याचा Sheet मधील डेटा अपडेट होईल)')) return;
-
-  setSyncStatus('Google Sheet वर बॅकअप सुरू आहे...');
-  try {
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'fullBackup',
-        entries: entries
-      })
-    });
-    setSyncStatus('Google Sheet वर बॅकअप यशस्वीरित्या पाठवला!');
-    showToast('Sheet Backup यशस्वी!');
-  } catch (err) {
-    setSyncStatus('बॅकअप फेल झाला: ' + err.message, true);
-    alert('Failed to backup to Google Sheet.');
-  }
-}
-
-async function restoreFromGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('Google Sheet मधून दैनंदिनी नोंदी Restore करायच्या का? (यामुळे या ब्राउझरमधील सध्याच्या नोंदी रिप्लेस होतील)')) return;
-
-  setSyncStatus('Google Sheet मधून नोंदी आणत आहे...');
-  try {
-    const res = await fetch(`${url}?action=restore`);
-    if (!res.ok) throw new Error('Network error');
-    const data = await res.json();
-
-    if (!data || !Array.isArray(data.entries)) {
-      throw new Error('Google Sheet मधून योग्य डेटा मिळाला नाही.');
-    }
-
-    entries = data.entries.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
-    persist();
-    renderEntries();
-    setSyncStatus(`Restore यशस्वी! (${entries.length} नोंदी)`);
-    showToast('Sheet Restore यशस्वी!');
-  } catch (err) {
-    setSyncStatus('Restore फेल झाला: ' + err.message, true);
-    alert('Restore failed. Please check Apps Script deployment (Anyone).');
-  }
-}
-
-// ===== CORE APP FUNCTIONS =====
 function loadEntries() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -428,219 +171,183 @@ function loadEntries() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) return parsed;
     }
-  } catch (e) { console.error(e); }
-  return JSON.parse(JSON.stringify(DEFAULT_ENTRIES));
+  } catch (e) {}
+  return [];
 }
 
-function persist() {
+function saveEntries() {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  renderEntries();
 }
 
-function showToast(msg) {
-  const el = document.getElementById('toast');
-  el.textContent = msg;
-  el.classList.add('show');
-  setTimeout(() => el.classList.remove('show'), 2500);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function showStatus(msg) {
+  const el = document.getElementById('statusBar');
+  el.innerHTML = `<div class="status">${esc(msg)}</div>`;
 }
 
-function setTodayDate() {
-  const today = new Date();
-  const y = today.getFullYear();
-  const m = String(today.getMonth() + 1).padStart(2, '0');
-  const d = String(today.getDate()).padStart(2, '0');
-  document.getElementById('entryDate').value = `${y}-${m}-${d}`;
+function getScriptUrl() { return localStorage.getItem(URL_KEY) || ''; }
+
+function openSettings() {
+  const u = getScriptUrl();
+  document.getElementById('scriptUrlInput').value = u;
+  document.getElementById('urlStatus').innerHTML = u
+    ? '<span style="color:#4ade80;font-size:0.82rem;">Link saved in browser.</span>'
+    : '<span style="color:#fbbf24;font-size:0.82rem;">No link saved yet.</span>';
+  document.getElementById('settingsModal').classList.add('open');
 }
-
-function formatMarathiDate(isoDate) {
-  if (!isoDate || !isoDate.includes('-')) return isoDate || '';
-  const [y, m, d] = isoDate.split('-');
-  const months = ['जानेवारी','फेब्रुवारी','मार्च','एप्रिल','मे','जून','जुलै','ऑगस्ट','सप्टेंबर','ऑक्टोबर','नोव्हेंबर','डिसेंबर'];
-  const days = ['रविवार','सोमवार','मंगळवार','बुधवार','गुरुवार','शुक्रवार','शनिवार'];
-  const obj = new Date(Number(y), Number(m) - 1, Number(d));
-  const dd = String(d).padStart(2, '0');
-  const mm = String(m).padStart(2, '0');
-  return `${dd}/${mm}/${y} — ${parseInt(d,10)} ${months[parseInt(m,10)-1]} (${days[obj.getDay()]})`;
-}
-
-function escapeHtml(text) {
-  const div = document.createElement('div');
-  div.textContent = text || '';
-  return div.innerHTML;
-}
-
-function saveEntry() {
-  const date = document.getElementById('entryDate').value;
-  const note = document.getElementById('todayNote').value.trim();
-  const plan = document.getElementById('tomorrowPlan').value.trim();
-  const editId = document.getElementById('editId').value;
-
-  if (!date) { alert('कृपया तारीख निवडा.'); return; }
-  if (!note && !plan) { alert('कृपया तपशील किंवा उद्याचे नियोजन लिहा.'); return; }
-
-  const entryObj = { id: editId || ('d_' + Date.now()), date, note, plan };
-
-  if (editId) {
-    const idx = entries.findIndex(e => e.id === editId);
-    if (idx !== -1) {
-      entries[idx] = { ...entries[idx], date, note, plan };
-    }
-    showToast('नोंद अपडेट झाली!');
-  } else {
-    entries.push(entryObj);
-    showToast('नवीन नोंद सेव्ह झाली!');
-    syncDiaryToSheet(entryObj);
+function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
+function saveSettings() {
+  const u = document.getElementById('scriptUrlInput').value.trim();
+  if (!u.startsWith('https://script.google.com/macros/s/') || !u.endsWith('/exec')) {
+    return alert('Please enter a valid Google Apps Script Web App URL (.../exec).');
   }
-
-  entries.sort((a, b) => b.date.localeCompare(a.date));
-  persist();
-  resetForm();
-  renderEntries();
+  localStorage.setItem(URL_KEY, u);
+  closeSettings();
+  showStatus('Google Apps Script link saved successfully.');
+}
+function clearUrl() {
+  if (!confirm('Remove saved URL?')) return;
+  localStorage.removeItem(URL_KEY);
+  openSettings();
 }
 
-function editEntry(id) {
-  const e = entries.find(item => item.id === id);
-  if (!e) return;
-  document.getElementById('editId').value = e.id;
-  document.getElementById('entryDate').value = e.date;
-  document.getElementById('todayNote').value = e.note || '';
-  document.getElementById('tomorrowPlan').value = e.plan || '';
-  document.getElementById('formHeading').textContent = '✏️ नोंद संपादित करा (Edit Mode)';
-  document.getElementById('saveBtn').textContent = '✅ बदल सेव्ह करा';
-  document.getElementById('cancelEditBtn').style.display = 'inline-flex';
-  window.scrollTo({ top: 0, behavior: 'smooth' });
+function postSheet(payload) {
+  const u = getScriptUrl();
+  if (!u) return;
+  fetch(u, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload)
+  }).catch(err => console.warn('Sync failed (saved locally):', err));
 }
 
-function deleteEntry(id) {
-  if (!confirm('ही नोंद काढून टाकायची आहे का?')) return;
-  entries = entries.filter(e => e.id !== id);
-  persist();
-  renderEntries();
-  showToast('नोंद डिलीट केली.');
+function backupSheet() {
+  const u = getScriptUrl();
+  if (!u) return openSettings();
+  if (!confirm('Backup all current entries to Google Sheet?')) return;
+  postSheet({ action: 'fullBackup', entries });
+  showStatus('Full backup sent to Google Sheet.');
 }
 
-function resetForm() {
-  document.getElementById('editId').value = '';
-  document.getElementById('todayNote').value = '';
-  document.getElementById('tomorrowPlan').value = '';
-  document.getElementById('formHeading').textContent = '➕ नवीन दैनंदिनी नोंद करा';
-  document.getElementById('saveBtn').textContent = '💾 नोंद सेव्ह करा';
-  document.getElementById('cancelEditBtn').style.display = 'none';
-  setTodayDate();
+async function restoreSheet() {
+  const u = getScriptUrl();
+  if (!u) return openSettings();
+  if (!confirm('Replace current browser data with Google Sheet data?')) return;
+  showStatus('Fetching data from Google Sheet...');
+  try {
+    const res = await fetch(u + '?action=restore');
+    const data = await res.json();
+    if (!data || !Array.isArray(data.entries)) throw new Error('Invalid response format');
+    entries = data.entries;
+    saveEntries();
+    showStatus(`Restored ${entries.length} entries from Google Sheet.`);
+  } catch (err) {
+    alert('Restore failed: ' + err.message);
+  }
 }
 
 function renderEntries() {
-  const q = document.getElementById('searchInput').value.toLowerCase().trim();
-  const sorted = [...entries].sort((a, b) => b.date.localeCompare(a.date));
-  const filtered = sorted.filter(e => {
-    if (!q) return true;
-    return (e.date || '').includes(q) ||
-           formatMarathiDate(e.date).toLowerCase().includes(q) ||
-           (e.note || '').toLowerCase().includes(q) ||
-           (e.plan || '').toLowerCase().includes(q);
-  });
+  const q = (document.getElementById('dSearch').value || '').toLowerCase();
+  const list = [...entries]
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .filter(e => [e.date, e.note, e.plan].some(v => String(v || '').toLowerCase().includes(q)));
 
-  document.getElementById('countBadge').textContent = `${filtered.length} नोंदी`;
-  const container = document.getElementById('entriesList');
-
-  if (filtered.length === 0) {
-    container.innerHTML = '<div class="card" style="text-align:center;color:#64748b;padding:30px;">अजून कोणतीही नोंद नाही. नवीन नोंद करा किंवा Sheet / JSON मधून रिस्टोअर करा.</div>';
+  const tbody = document.getElementById('diaryBody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px;">No diary entries found.</td></tr>';
     return;
   }
 
-  container.innerHTML = filtered.map(e => `
-    <div class="entry-card" id="card-${e.id}">
-      <div class="entry-header">
-        <div class="entry-date">📅 ${formatMarathiDate(e.date)}</div>
-        <div class="entry-actions no-print">
-          <button class="btn-secondary btn-sm" onclick="printSingle('${e.id}')" title="ही नोंद प्रिंट करा">प्रिंट</button>
-          <button class="btn-secondary btn-sm" onclick="editEntry('${e.id}')" title="संपादित करा">Edit</button>
-          <button class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')" title="काढून टाका">Del</button>
-        </div>
-      </div>
-      ${e.note ? `
-        <div class="section-title">तपशील</div>
-        <div class="section-content">${escapeHtml(e.note)}</div>
-      ` : ''}
-      ${e.plan ? `
-        <div class="plan-box">
-          <div class="section-title">उद्याचे नियोजन</div>
-          <div class="section-content">${escapeHtml(e.plan)}</div>
-        </div>
-      ` : ''}
-    </div>
+  tbody.innerHTML = list.map(e => `
+    <tr>
+      <td style="white-space:nowrap;"><strong>${esc(e.date)}</strong></td>
+      <td class="note-cell">${esc(e.note)}</td>
+      <td class="note-cell" style="color:#cbd5e1;">${esc(e.plan || '—')}</td>
+      <td style="white-space:nowrap;">
+        <button class="sm" onclick="openEdit('${esc(e.id)}')">Edit</button>
+        <button class="sm danger" onclick="deleteDiary('${esc(e.id)}')">Del</button>
+      </td>
+    </tr>
   `).join('');
 }
 
-function printAll() {
-  document.body.classList.remove('printing-single');
-  document.querySelectorAll('.entry-card').forEach(c => c.classList.remove('print-target'));
-  window.print();
+function addDiary(ev) {
+  ev.preventDefault();
+  const en = {
+    id: 'd_' + Date.now(),
+    date: document.getElementById('dDate').value,
+    note: document.getElementById('dNote').value.trim(),
+    plan: document.getElementById('dPlan').value.trim()
+  };
+  entries.unshift(en);
+  document.getElementById('dNote').value = '';
+  document.getElementById('dPlan').value = '';
+  saveEntries();
+  postSheet({ action: 'addDiary', entry: en });
+  showStatus('Entry saved and synced to Google Sheet.');
 }
 
-function printSingle(id) {
-  document.body.classList.add('printing-single');
-  document.querySelectorAll('.entry-card').forEach(c => c.classList.remove('print-target'));
-  const card = document.getElementById('card-' + id);
-  if (card) card.classList.add('print-target');
-  window.print();
-  setTimeout(() => {
-    document.body.classList.remove('printing-single');
-    if (card) card.classList.remove('print-target');
-  }, 500);
+function openEdit(id) {
+  const en = entries.find(x => x.id === id);
+  if (!en) return;
+  editingId = id;
+  document.getElementById('edDate').value = en.date;
+  document.getElementById('edNote').value = en.note;
+  document.getElementById('edPlan').value = en.plan || '';
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEdit() { document.getElementById('editModal').classList.remove('open'); editingId = null; }
+function saveEdit(ev) {
+  ev.preventDefault();
+  const en = entries.find(x => x.id === editingId);
+  if (!en) return;
+  en.date = document.getElementById('edDate').value;
+  en.note = document.getElementById('edNote').value.trim();
+  en.plan = document.getElementById('edPlan').value.trim();
+  closeEdit();
+  saveEntries();
+  postSheet({ action: 'editDiary', entry: en });
+  showStatus('Entry updated and synced to Google Sheet.');
+}
+
+function deleteDiary(id) {
+  if (!confirm('Delete this diary entry?')) return;
+  entries = entries.filter(x => x.id !== id);
+  saveEntries();
+  postSheet({ action: 'deleteDiary', id: id });
+  showStatus('Entry deleted from app and Google Sheet.');
 }
 
 function exportJSON() {
-  const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+  const stamp = new Date().toISOString().slice(0, 10);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `Daily_Diary_Backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries }, null, 2)], { type: 'application/json' }));
+  a.download = `daily_diary_backup_${stamp}.json`;
   a.click();
-  showToast('बॅकअप डाउनलोड झाला!');
 }
 
-function importJSON(event) {
-  const file = event.target.files[0];
+function importJSON(ev) {
+  const file = ev.target.files?.[0];
   if (!file) return;
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = () => {
     try {
-      const imported = JSON.parse(e.target.result);
-      if (!Array.isArray(imported)) throw new Error('Invalid');
-      const existing = new Set(entries.map(x => x.id));
-      let added = 0;
-      imported.forEach(item => {
-        if (item.date && !existing.has(item.id)) {
-          entries.push({ id: item.id || ('d_' + Date.now() + Math.random()), date: item.date, note: item.note || '', plan: item.plan || '' });
-          added++;
-        }
-      });
-      entries.sort((a, b) => b.date.localeCompare(a.date));
-      persist();
-      renderEntries();
-      showToast(`${added} नवीन नोंदी रिस्टोअर झाल्या!`);
-    } catch (err) {
-      alert('चुकीची JSON फाईल.');
-    }
-    event.target.value = '';
+      const parsed = JSON.parse(reader.result);
+      const list = Array.isArray(parsed) ? parsed : parsed.entries;
+      if (!Array.isArray(list)) return alert('Invalid JSON file.');
+      entries = list;
+      saveEntries();
+      showStatus('JSON backup restored.');
+    } catch { alert('Error reading JSON file.'); }
+    ev.target.value = '';
   };
   reader.readAsText(file);
 }
 
-function exportCSV() {
-  let csv = '\uFEFFDate,तपशील,उद्याचे नियोजन\n';
-  [...entries].sort((a, b) => a.date.localeCompare(b.date)).forEach(e => {
-    const n = (e.note || '').replace(/"/g, '""');
-    const p = (e.plan || '').replace(/"/g, '""');
-    csv += `${e.date},"${n}","${p}"\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'Daily_Diary_Entries.csv';
-  a.click();
-}
-
-setTodayDate();
+document.getElementById('dDate').value = new Date().toISOString().slice(0, 10);
 renderEntries();
 </script>
 </body>

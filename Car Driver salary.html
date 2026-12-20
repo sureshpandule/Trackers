@@ -95,12 +95,14 @@
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-warning { background: var(--warning); color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; }
     .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
     .btn-light { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
     .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
     th { background: #f8fafc; font-weight: 600; color: #334155; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
     .table-wrap { overflow-x: auto; }
     .badge {
       display: inline-block;
@@ -129,17 +131,91 @@
     .status-bar.err { background: #fee2e2; color: #991b1b; display: block; }
     .status-bar.info { background: #e0f2fe; color: #0369a1; display: block; }
     .hidden { display: none; }
+
     /* Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
       display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 520px;
+      max-height: 90vh; overflow-y: auto;
       box-shadow: 0 10px 30px rgba(0,0,0,0.2);
     }
+    .modal.modal-lg { max-width: 960px; }
     .modal h3 { margin: 0 0 10px; }
+    .stmt-header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stmt-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stmt-kpi {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stmt-kpi span { display: block; font-size: 0.72rem; color: #475569; text-transform: uppercase; }
+    .stmt-kpi strong { font-size: 1.05rem; }
+
+    /* Print Styles */
+    @media print {
+      body { background: #fff; padding: 0; color: #000; }
+      .container { max-width: 100%; }
+      .no-print, .header-actions, .status-bar { display: none !important; }
+      .header {
+        background: #fff !important;
+        color: #000 !important;
+        border: none;
+        border-bottom: 2px solid #000;
+        border-radius: 0;
+        padding: 0 0 10px;
+        margin-bottom: 12px;
+      }
+      .header p { color: #333; opacity: 1; }
+      .card, .advance-box {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        background: #fff !important;
+        break-inside: avoid;
+      }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      th { background: #f1f5f9 !important; color: #000 !important; }
+      .col-action { display: none !important; }
+      #printMonthTitle { display: block !important; font-size: 0.95rem; font-weight: 700; margin-top: 4px; color: #000; }
+
+      /* When printing only the All-Months Statement modal */
+      body.printing-statement .container { display: none !important; }
+      body.printing-statement #settingsModal { display: none !important; }
+      body.printing-statement #statementModal {
+        position: static !important;
+        display: block !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      body.printing-statement #statementModal .modal {
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      body:not(.printing-statement) .modal-backdrop { display: none !important; }
+    }
+    #printMonthTitle { display: none; }
   </style>
 </head>
 <body>
@@ -148,20 +224,23 @@
       <div>
         <h1>🚗 Car Driver Salary Tracker</h1>
         <p>ड्रायव्हर: <strong>Sonu Shinde (Shinde Mama)</strong> | गाडी: <strong>Maruti Dzire Plus (MH22AM0521)</strong></p>
+        <div id="printMonthTitle"></div>
       </div>
-      <div class="header-actions">
+      <div class="header-actions no-print">
         <div>
           <label style="color:#e2e8f0; margin-bottom:2px;">महिना निवडा</label>
           <input type="month" id="monthPicker" style="padding:6px 8px; font-weight:600;" />
         </div>
+        <button type="button" class="btn-light" onclick="openStatement()">📊 सर्व महिन्यांचे स्टेटमेंट</button>
+        <button type="button" class="btn-light" onclick="printReport()">🖨️ Print / PDF</button>
         <button type="button" class="btn-light" onclick="openSettings()">⚙️ Settings</button>
       </div>
     </div>
 
-    <div id="statusBar" class="status-bar"></div>
+    <div id="statusBar" class="status-bar no-print"></div>
 
     <!-- Google Sheet Sync Bar -->
-    <div class="card">
+    <div class="card no-print">
       <div class="controls-bar" style="margin-bottom:0;">
         <div>
           <strong>☁️ Google Sheet Backup & Restore</strong>
@@ -190,13 +269,13 @@
           <strong id="advPending" style="color:#dc2626;">₹0</strong>
         </div>
       </div>
-      <div style="font-size:0.78rem; color:#92400e;">
-        सर्व महिन्यांचा मिळून एकत्रित उचल (Advance) हिशोब
+      <div class="no-print">
+        <button type="button" class="btn-purple btn-sm" onclick="openStatement()">📊 एकत्रित स्टेटमेंट पहा</button>
       </div>
     </div>
 
     <!-- Monthly Settings -->
-    <div class="card">
+    <div class="card no-print">
       <div class="row" style="align-items:end;">
         <div>
           <label>मासिक पगार (Monthly Fixed Salary ₹)</label>
@@ -238,7 +317,7 @@
     </div>
 
     <!-- Entry Form -->
-    <div class="card">
+    <div class="card no-print">
       <h3 style="margin:0 0 12px; font-size:1.05rem;" id="formTitle">नवीन नोंद करा (Add Entry)</h3>
       <input type="hidden" id="editId" />
       <div class="row">
@@ -282,6 +361,8 @@
         <button type="button" class="btn-primary" onclick="saveEntry()" id="saveBtn">नोंद सेव्ह करा</button>
         <button type="button" class="btn-outline hidden" onclick="resetForm()" id="cancelEditBtn">रद्द करा</button>
         <button type="button" class="btn-success" onclick="shareWhatsApp()">📲 WhatsApp वर हिशोब पाठवा</button>
+        <button type="button" class="btn-purple" onclick="openStatement()">📊 सर्व महिन्यांचे स्टेटमेंट</button>
+        <button type="button" class="btn-outline" onclick="printReport()">🖨️ Print / PDF</button>
       </div>
     </div>
 
@@ -289,7 +370,8 @@
     <div class="card">
       <div class="controls-bar">
         <h3 style="margin:0; font-size:1.05rem;">महिन्याच्या नोंदी (Transactions)</h3>
-        <div class="btn-group" style="margin:0;">
+        <div class="btn-group no-print" style="margin:0;">
+          <button type="button" class="btn-outline btn-sm" onclick="printReport()">🖨️ Print</button>
           <button type="button" class="btn-outline btn-sm" onclick="exportBackup()">⬇ Backup (JSON)</button>
           <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('importFile').click()">⬆ Restore (JSON)</button>
           <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
@@ -302,16 +384,78 @@
               <th>पेमेंट तारीख</th>
               <th>ज्या महिन्याचा</th>
               <th>प्रकार</th>
-              <th>रक्कम</th>
+              <th class="num">रक्कम</th>
               <th>माध्यम</th>
               <th>तपशील</th>
-              <th>क्रिया</th>
+              <th class="col-action">क्रिया</th>
             </tr>
           </thead>
           <tbody id="entriesBody">
             <tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>
           </tbody>
         </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Months Combined Statement Modal -->
+  <div class="modal-backdrop" id="statementModal">
+    <div class="modal modal-lg">
+      <div class="stmt-header">
+        <div>
+          <h3 style="margin:0;">📊 सर्व महिन्यांचा एकत्रित Advance व Salary स्टेटमेंट</h3>
+          <div style="font-size:0.84rem; color:#475569; margin-top:2px;">
+            ड्रायव्हर: <strong>Sonu Shinde (Shinde Mama)</strong> | गाडी: <strong>Maruti Dzire Plus (MH22AM0521)</strong>
+          </div>
+          <div style="font-size:0.78rem; color:#64748b;" id="stmtPrintDate"></div>
+        </div>
+        <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary btn-sm" onclick="printStatement()">🖨️ स्टेटमेंट प्रिंट करा</button>
+          <button type="button" class="btn-outline btn-sm" onclick="closeStatement()">✕ बंद करा</button>
+        </div>
+      </div>
+
+      <div class="stmt-summary-grid" id="stmtKpiGrid"></div>
+
+      <h4 style="margin:10px 0 6px; font-size:0.95rem;">१. महिनानिहाय एकत्रित सारांश (Month-wise Summary)</h4>
+      <div class="table-wrap" style="margin-bottom:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>महिना</th>
+              <th class="num">मासिक पगार</th>
+              <th class="num">बोनस/OT</th>
+              <th class="num">इतर कपात</th>
+              <th class="num">उचल कपात</th>
+              <th class="num">पगार दिला</th>
+              <th class="num">शिल्लक देणे</th>
+              <th class="num">उचल दिली</th>
+            </tr>
+          </thead>
+          <tbody id="stmtMonthlyBody"></tbody>
+        </table>
+      </div>
+
+      <h4 style="margin:10px 0 6px; font-size:0.95rem;">२. सर्व महिन्यांच्या नोंदी (All Transactions)</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>तारीख</th>
+              <th>महिना</th>
+              <th>प्रकार</th>
+              <th class="num">रक्कम</th>
+              <th>माध्यम</th>
+              <th>तपशील</th>
+            </tr>
+          </thead>
+          <tbody id="stmtAllBody"></tbody>
+        </table>
+      </div>
+
+      <div class="btn-group no-print" style="justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn-outline" onclick="closeStatement()">बंद करा</button>
+        <button type="button" class="btn-primary" onclick="printStatement()">🖨️ स्टेटमेंट प्रिंट करा</button>
       </div>
     </div>
   </div>
@@ -337,9 +481,9 @@
     const URL_KEY = 'car_driver_salary_script_url';
 
     let state = {
-      monthlySalary: {}, // { '2026-12': 12000 }
+      monthlySalary: {},
       defaultSalary: 12000,
-      entries: [] // { id, date, month, type, amount, mode, note }
+      entries: []
     };
 
     function getScriptUrl() {
@@ -382,6 +526,118 @@
       updateUrlStatus();
       closeSettings();
       showStatus(url ? 'Apps Script URL सेव्ह झाली!' : 'Apps Script URL काढली.', 'ok');
+    }
+
+    function printReport() {
+      document.body.classList.remove('printing-statement');
+      const m = getCurrentMonth();
+      document.getElementById('printMonthTitle').textContent = `महिना: ${m} | प्रिंट तारीख: ${new Date().toLocaleDateString('en-IN')}`;
+      window.print();
+    }
+
+    function openStatement() {
+      renderStatement();
+      document.getElementById('statementModal').classList.add('open');
+    }
+
+    function closeStatement() {
+      document.getElementById('statementModal').classList.remove('open');
+    }
+
+    function printStatement() {
+      renderStatement();
+      document.body.classList.add('printing-statement');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-statement');
+      }, 400);
+    }
+
+    function renderStatement() {
+      document.getElementById('stmtPrintDate').textContent = `प्रिंट तारीख: ${new Date().toLocaleDateString('en-IN')}`;
+
+      const monthsSet = new Set(Object.keys(state.monthlySalary || {}));
+      state.entries.forEach(e => {
+        if (e.month) monthsSet.add(e.month);
+        else if (e.date) monthsSet.add(e.date.slice(0, 7));
+      });
+      const months = Array.from(monthsSet).filter(Boolean).sort();
+
+      let grandPayable = 0, grandPaid = 0, grandDeduct = 0, grandAdvGiven = 0, grandAdvRec = 0, grandBalance = 0;
+
+      const monthlyRows = months.map(m => {
+        const base = (state.monthlySalary[m] !== undefined) ? Number(state.monthlySalary[m]) : (Number(state.defaultSalary) || 0);
+        const mEntries = state.entries.filter(e => (e.month || e.date.slice(0, 7)) === m);
+        let bonus = 0, deduct = 0, advRec = 0, salaryPaid = 0, advGiven = 0;
+        mEntries.forEach(e => {
+          const amt = Number(e.amount) || 0;
+          if (e.type === 'Bonus') bonus += amt;
+          if (e.type === 'Deduction') deduct += amt;
+          if (e.type === 'AdvanceRecovery') advRec += amt;
+          if (e.type === 'Salary') salaryPaid += amt;
+          if (e.type === 'Advance') advGiven += amt;
+        });
+        const bal = base + bonus - deduct - advRec - salaryPaid;
+        grandPayable += (base + bonus);
+        grandPaid += salaryPaid;
+        grandDeduct += deduct;
+        grandAdvGiven += advGiven;
+        grandAdvRec += advRec;
+        grandBalance += bal;
+
+        return `<tr>
+          <td><strong>${m}</strong></td>
+          <td class="num">₹${base.toLocaleString('en-IN')}</td>
+          <td class="num">₹${bonus.toLocaleString('en-IN')}</td>
+          <td class="num text-red">₹${deduct.toLocaleString('en-IN')}</td>
+          <td class="num text-purple">₹${advRec.toLocaleString('en-IN')}</td>
+          <td class="num text-green">₹${salaryPaid.toLocaleString('en-IN')}</td>
+          <td class="num ${bal < 0 ? 'text-red' : 'text-blue'}"><strong>₹${bal.toLocaleString('en-IN')}</strong></td>
+          <td class="num text-amber">₹${advGiven.toLocaleString('en-IN')}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('stmtMonthlyBody').innerHTML = monthlyRows
+        ? monthlyRows + `<tr style="background:#f1f5f9;font-weight:700;">
+            <td>एकूण (Total)</td>
+            <td class="num" colspan="2">देय: ₹${grandPayable.toLocaleString('en-IN')}</td>
+            <td class="num text-red">₹${grandDeduct.toLocaleString('en-IN')}</td>
+            <td class="num text-purple">₹${grandAdvRec.toLocaleString('en-IN')}</td>
+            <td class="num text-green">₹${grandPaid.toLocaleString('en-IN')}</td>
+            <td class="num">₹${grandBalance.toLocaleString('en-IN')}</td>
+            <td class="num text-amber">₹${grandAdvGiven.toLocaleString('en-IN')}</td>
+          </tr>`
+        : '<tr><td colspan="8" style="text-align:center;color:#64748b;">अजून कोणतीही नोंद नाही.</td></tr>';
+
+      const pendingAdv = grandAdvGiven - grandAdvRec;
+      document.getElementById('stmtKpiGrid').innerHTML = `
+        <div class="stmt-kpi"><span>एकूण पगार + बोनस देय</span><strong class="text-blue">₹${grandPayable.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण पगार दिला</span><strong class="text-green">₹${grandPaid.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण पगार शिल्लक</span><strong class="${grandBalance < 0 ? 'text-red' : 'text-blue'}">₹${grandBalance.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण उचल दिली</span><strong class="text-amber">₹${grandAdvGiven.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण उचल वसुली</span><strong class="text-purple">₹${grandAdvRec.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण उचल बाकी</span><strong class="text-red">₹${pendingAdv.toLocaleString('en-IN')}</strong></div>
+      `;
+
+      const allSorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById('stmtAllBody').innerHTML = allSorted.length
+        ? allSorted.map(e => {
+            const amt = Number(e.amount) || 0;
+            const badgeClass =
+              e.type === 'Salary' ? 'badge-salary' :
+              e.type === 'Advance' ? 'badge-advance' :
+              e.type === 'AdvanceRecovery' ? 'badge-recovery' :
+              e.type === 'Bonus' ? 'badge-bonus' : 'badge-deduct';
+            return `<tr>
+              <td>${e.date}</td>
+              <td><strong>${e.month || e.date.slice(0, 7)}</strong></td>
+              <td><span class="badge ${badgeClass}">${typeLabel(e.type)}</span></td>
+              <td class="num"><strong>₹${amt.toLocaleString('en-IN')}</strong></td>
+              <td>${e.mode}</td>
+              <td>${e.note || '-'}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" style="text-align:center;color:#64748b;">अजून कोणतीही नोंद नाही.</td></tr>';
     }
 
     function init() {
@@ -587,7 +843,6 @@
       const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
       document.getElementById('monthlySalaryInput').value = baseSalary;
 
-      // Overall Advance Ledger (all months combined)
       let totalAdvGiven = 0;
       let totalAdvRecovered = 0;
       state.entries.forEach(e => {
@@ -599,7 +854,6 @@
       document.getElementById('advTotalRecovered').innerText = '₹' + totalAdvRecovered.toLocaleString('en-IN');
       document.getElementById('advPending').innerText = '₹' + pendingAdv.toLocaleString('en-IN');
 
-      // Selected month entries
       const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
       let salaryPaid = 0, bonus = 0, deduct = 0, advRecovery = 0;
 
@@ -624,10 +878,10 @@
             <td>${e.date}</td>
             <td><strong>${e.month}</strong></td>
             <td><span class="badge ${badgeClass}">${typeLabel(e.type)}</span></td>
-            <td><strong>₹${amt.toLocaleString('en-IN')}</strong></td>
+            <td class="num"><strong>₹${amt.toLocaleString('en-IN')}</strong></td>
             <td>${e.mode}</td>
             <td>${e.note || '-'}</td>
-            <td>
+            <td class="col-action">
               <button type="button" class="btn-outline btn-sm" onclick="editEntry('${e.id}')">Edit</button>
               <button type="button" class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')">Del</button>
             </td>
@@ -636,8 +890,6 @@
       }
 
       const payable = Number(baseSalary) + bonus;
-      // Note: Advance Given does NOT cut full amount from this month's salary;
-      // Only AdvanceRecovery (EMI/kapat) is deducted from monthly Balance Due.
       const balance = payable - deduct - advRecovery - salaryPaid;
 
       document.getElementById('sumPayable').innerText = '₹' + payable.toLocaleString('en-IN');

@@ -266,6 +266,42 @@
   </div>
 </div>
 
+<!-- EDIT ACCOUNT MODAL -->
+<div class="modal-bg" id="editAccModal" onclick="if(event.target===this) closeEditAcc()">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Account</h3><button class="sm" onclick="closeEditAcc()">X</button></div>
+    <form class="form-grid" onsubmit="saveEditAcc(event)">
+      <div><label>Account Name</label><input type="text" id="edAccName" required /></div>
+      <div><label>Type</label>
+        <select id="edAccType"><option>Bank</option><option>Cash</option><option>CR Card</option><option>Saving</option></select>
+      </div>
+      <div><label>Opening Balance</label><input type="number" step="0.01" id="edAccOpen" required /></div>
+      <div><label>Alert</label><input type="text" id="edAccAlert" placeholder="Optional" /></div>
+      <div class="modal-foot" style="grid-column:1/-1">
+        <button type="button" onclick="closeEditAcc()">Cancel</button>
+        <button type="submit" class="primary">Update Account</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- EDIT PERSON MODAL -->
+<div class="modal-bg" id="editPerModal" onclick="if(event.target===this) closeEditPer()">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Person</h3><button class="sm" onclick="closeEditPer()">X</button></div>
+    <form class="form-grid" onsubmit="saveEditPer(event)">
+      <div><label>Name</label><input type="text" id="edPerName" required /></div>
+      <div><label>Mobile</label><input type="text" id="edPerPhone" placeholder="98XXXXXXXX" /></div>
+      <div><label>Opening Balance</label><input type="number" step="0.01" id="edPerOpen" required /></div>
+      <div><label>Notes</label><input type="text" id="edPerNotes" placeholder="Optional" /></div>
+      <div class="modal-foot" style="grid-column:1/-1">
+        <button type="button" onclick="closeEditPer()">Cancel</button>
+        <button type="submit" class="primary">Update Person</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <script>
 const KEY = 'inc_exp_v2_clean';
 const URL_KEY = 'my_google_apps_script_url';
@@ -289,6 +325,8 @@ const DEFAULT_STATE = {
 
 let state = loadState();
 let editingId = null;
+let editingAccId = null;
+let editingPerId = null;
 
 function loadState() {
   try {
@@ -420,11 +458,11 @@ function renderAll() {
   ).join('');
 
   document.getElementById('accBody').innerHTML = b.accList.map(a =>
-    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}">${fmt(a.current)}</td><td><button class="sm danger" onclick="delAcc('${a.id}')">Del</button></td></tr>`
+    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}">${fmt(a.current)}</td><td><button class="sm" onclick="openEditAcc('${a.id}')">Edit</button> <button class="sm danger" onclick="delAcc('${a.id}')">Del</button></td></tr>`
   ).join('');
 
   document.getElementById('perBody').innerHTML = b.perList.map(p =>
-    `<tr><td><strong>${esc(p.name)}</strong></td><td>${esc(p.contact || '—')}</td><td class="num">${fmt(p.opening)}</td><td class="num ${p.current < 0 ? 'neg' : 'pos'}">${fmt(p.current)}</td><td><button class="sm danger" onclick="delPer('${p.id}')">Del</button></td></tr>`
+    `<tr><td><strong>${esc(p.name)}</strong></td><td>${esc(p.contact || '—')}</td><td class="num">${fmt(p.opening)}</td><td class="num ${p.current < 0 ? 'neg' : 'pos'}">${fmt(p.current)}</td><td><button class="sm" onclick="openEditPer('${p.id}')">Edit</button> <button class="sm danger" onclick="delPer('${p.id}')">Del</button></td></tr>`
   ).join('');
 
   document.getElementById('catBody').innerHTML = state.categories.map(c =>
@@ -555,6 +593,62 @@ function saveEditEntry(ev) {
   closeEdit();
   saveState();
   postSheet({ action: 'editEntry', entry: en });
+}
+
+function openEditAcc(id) {
+  const a = state.accounts.find(x => x.id === id);
+  if (!a) return;
+  editingAccId = id;
+  document.getElementById('edAccName').value = a.name;
+  document.getElementById('edAccType').value = a.type;
+  document.getElementById('edAccOpen').value = a.opening;
+  document.getElementById('edAccAlert').value = a.alert || '';
+  document.getElementById('editAccModal').classList.add('open');
+}
+function closeEditAcc() { document.getElementById('editAccModal').classList.remove('open'); editingAccId = null; }
+function saveEditAcc(ev) {
+  ev.preventDefault();
+  const a = state.accounts.find(x => x.id === editingAccId);
+  if (!a) return;
+  const oldName = a.name;
+  a.name = document.getElementById('edAccName').value.trim();
+  a.type = document.getElementById('edAccType').value;
+  a.opening = Number(document.getElementById('edAccOpen').value) || 0;
+  a.alert = document.getElementById('edAccAlert').value.trim();
+  if (oldName !== a.name) {
+    state.entries.forEach(en => { if (en.account === oldName) en.account = a.name; });
+  }
+  closeEditAcc();
+  saveState();
+  postSheet({ action: 'editAccount', account: a });
+}
+
+function openEditPer(id) {
+  const p = state.persons.find(x => x.id === id);
+  if (!p) return;
+  editingPerId = id;
+  document.getElementById('edPerName').value = p.name;
+  document.getElementById('edPerPhone').value = p.contact || '';
+  document.getElementById('edPerOpen').value = p.opening;
+  document.getElementById('edPerNotes').value = p.notes || '';
+  document.getElementById('editPerModal').classList.add('open');
+}
+function closeEditPer() { document.getElementById('editPerModal').classList.remove('open'); editingPerId = null; }
+function saveEditPer(ev) {
+  ev.preventDefault();
+  const p = state.persons.find(x => x.id === editingPerId);
+  if (!p) return;
+  const oldName = p.name;
+  p.name = document.getElementById('edPerName').value.trim();
+  p.contact = document.getElementById('edPerPhone').value.trim();
+  p.opening = Number(document.getElementById('edPerOpen').value) || 0;
+  p.notes = document.getElementById('edPerNotes').value.trim();
+  if (oldName !== p.name) {
+    state.entries.forEach(en => { if (en.person === oldName) en.person = p.name; });
+  }
+  closeEditPer();
+  saveState();
+  postSheet({ action: 'editPerson', person: p });
 }
 
 function delEntry(id) {

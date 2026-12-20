@@ -1,0 +1,606 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Driver Salary Tracker</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
+    .container { max-width: 920px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 { margin: 0; font-size: 1.35rem; }
+    .header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .stat-label { font-size: 0.8rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-val { font-size: 1.4rem; font-weight: 700; margin-top: 4px; }
+    .text-green { color: var(--success); }
+    .text-red { color: var(--danger); }
+    .text-blue { color: var(--primary); }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-light { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    th, td { padding: 9px 8px; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f8fafc; font-weight: 600; color: #334155; }
+    .table-wrap { overflow-x: auto; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .badge-salary { background: #dcfce7; color: #166534; }
+    .badge-advance { background: #fef3c7; color: #92400e; }
+    .badge-bonus { background: #dbeafe; color: #1e40af; }
+    .badge-deduct { background: #fee2e2; color: #991b1b; }
+    .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .status-bar {
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      background: #e0f2fe;
+      color: #0369a1;
+      display: none;
+    }
+    .status-bar.ok { background: #dcfce7; color: #166534; display: block; }
+    .status-bar.err { background: #fee2e2; color: #991b1b; display: block; }
+    .status-bar.info { background: #e0f2fe; color: #0369a1; display: block; }
+    .hidden { display: none; }
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 520px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal h3 { margin: 0 0 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🚗 Car Driver Salary Tracker</h1>
+        <p>ड्रायव्हर: <strong>Shinde Mama</strong> | गाडी: <strong>Maruti Dzire Plus (MH22AM0521)</strong></p>
+      </div>
+      <div class="header-actions">
+        <div>
+          <label style="color:#e2e8f0; margin-bottom:2px;">महिना निवडा</label>
+          <input type="month" id="monthPicker" style="padding:6px 8px; font-weight:600;" />
+        </div>
+        <button type="button" class="btn-light" onclick="openSettings()">⚙️ Settings</button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar"></div>
+
+    <!-- Google Sheet Sync Bar -->
+    <div class="card">
+      <div class="controls-bar" style="margin-bottom:0;">
+        <div>
+          <strong>☁️ Google Sheet Backup & Restore</strong>
+          <div style="font-size:0.8rem; color:var(--muted);" id="syncUrlStatus">Apps Script URL सेट केलेली नाही (Settings मधून टाका).</div>
+        </div>
+        <div class="btn-group" style="margin:0;">
+          <button type="button" class="btn-primary btn-sm" onclick="sheetBackup()" id="btnSheetBackup">☁️ Sheet Backup</button>
+          <button type="button" class="btn-success btn-sm" onclick="sheetRestore()" id="btnSheetRestore">🔄 Sheet Restore</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly Settings -->
+    <div class="card">
+      <div class="row" style="align-items:end;">
+        <div>
+          <label>मासिक पगार (Monthly Fixed Salary ₹)</label>
+          <input type="number" id="monthlySalaryInput" placeholder="उदा. 12000" />
+        </div>
+        <div>
+          <button type="button" class="btn-primary" onclick="saveMonthlySalary()">पगार सेव्ह करा</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid-3">
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">एकूण देय (Salary + Bonus)</div>
+        <div class="stat-val text-blue" id="sumPayable">₹0</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">दिलेले (Paid + Advance)</div>
+        <div class="stat-val text-green" id="sumPaid">₹0</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">कपात / सुट्ट्या (Deductions)</div>
+        <div class="stat-val text-red" id="sumDeduct">₹0</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">शिल्लक देणे (Balance Due)</div>
+        <div class="stat-val" id="sumBalance">₹0</div>
+      </div>
+    </div>
+
+    <!-- Entry Form -->
+    <div class="card">
+      <h3 style="margin:0 0 12px; font-size:1.05rem;" id="formTitle">नवीन नोंद करा (Add Entry)</h3>
+      <input type="hidden" id="editId" />
+      <div class="row">
+        <div>
+          <label>तारीख (Date)</label>
+          <input type="date" id="entryDate" />
+        </div>
+        <div>
+          <label>प्रकार (Type)</label>
+          <select id="entryType">
+            <option value="Advance">उचल (Advance)</option>
+            <option value="Salary">पगार (Salary Paid)</option>
+            <option value="Bonus">बोनस / ओव्हरटाइम (Bonus/OT)</option>
+            <option value="Deduction">कपात / सुट्टी (Deduction)</option>
+          </select>
+        </div>
+        <div>
+          <label>रक्कम (Amount ₹)</label>
+          <input type="number" id="entryAmount" placeholder="0" />
+        </div>
+        <div>
+          <label>माध्यम (Mode)</label>
+          <select id="entryMode">
+            <option value="Cash">रोख (Cash)</option>
+            <option value="PhonePe/UPI">PhonePe / UPI</option>
+            <option value="Bank Transfer">बँक ट्रान्सफर</option>
+            <option value="N/A">लागू नाही (Deduction/Bonus)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>तपशील / शेरा (Note)</label>
+        <input type="text" id="entryNote" placeholder="उदा. गावासाठी उचल, २ दिवस सुट्टी..." />
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn-primary" onclick="saveEntry()" id="saveBtn">नोंद सेव्ह करा</button>
+        <button type="button" class="btn-outline hidden" onclick="resetForm()" id="cancelEditBtn">रद्द करा</button>
+        <button type="button" class="btn-success" onclick="shareWhatsApp()">📲 WhatsApp वर हिशोब पाठवा</button>
+      </div>
+    </div>
+
+    <!-- Entries Table -->
+    <div class="card">
+      <div class="controls-bar">
+        <h3 style="margin:0; font-size:1.05rem;">महिन्याच्या नोंदी (Transactions)</h3>
+        <div class="btn-group" style="margin:0;">
+          <button type="button" class="btn-outline btn-sm" onclick="exportBackup()">⬇ Backup (JSON)</button>
+          <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('importFile').click()">⬆ Restore (JSON)</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>तारीख</th>
+              <th>प्रकार</th>
+              <th>रक्कम</th>
+              <th>माध्यम</th>
+              <th>तपशील</th>
+              <th>क्रिया</th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody">
+            <tr><td colspan="6" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal">
+      <h3>⚙️ Google Sheet Settings</h3>
+      <label>Google Apps Script Web App URL</label>
+      <input type="url" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      <p style="font-size:0.8rem; color:var(--muted); margin:6px 0 12px;">
+        Apps Script Deploy केल्यावर मिळालेली <strong>Web App URL</strong> येथे पेस्ट करून सेव्ह करा.
+      </p>
+      <div class="btn-group" style="justify-content:flex-end;">
+        <button type="button" class="btn-outline" onclick="closeSettings()">बंद करा</button>
+        <button type="button" class="btn-primary" onclick="saveSettings()">URL सेव्ह करा</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'car_driver_salary_v1';
+    const URL_KEY = 'car_driver_salary_script_url';
+
+    let state = {
+      monthlySalary: {}, // { '2026-12': 12000 }
+      defaultSalary: 12000,
+      entries: [] // { id, date, month, type, amount, mode, note }
+    };
+
+    function getScriptUrl() {
+      return (localStorage.getItem(URL_KEY) || '').trim();
+    }
+
+    function showStatus(msg, type = 'info') {
+      const bar = document.getElementById('statusBar');
+      bar.textContent = msg;
+      bar.className = 'status-bar ' + type;
+      if (type === 'ok') {
+        setTimeout(() => { bar.className = 'status-bar'; }, 4000);
+      }
+    }
+
+    function updateUrlStatus() {
+      const url = getScriptUrl();
+      const el = document.getElementById('syncUrlStatus');
+      if (url) {
+        el.innerHTML = '✅ Apps Script जोडलेले आहे.';
+        el.style.color = '#166534';
+      } else {
+        el.innerHTML = 'Apps Script URL सेट केलेली नाही (Settings मधून टाका).';
+        el.style.color = '#64748b';
+      }
+    }
+
+    function openSettings() {
+      document.getElementById('scriptUrlInput').value = getScriptUrl();
+      document.getElementById('settingsModal').classList.add('open');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('open');
+    }
+
+    function saveSettings() {
+      const url = document.getElementById('scriptUrlInput').value.trim();
+      localStorage.setItem(URL_KEY, url);
+      updateUrlStatus();
+      closeSettings();
+      showStatus(url ? 'Apps Script URL सेव्ह झाली!' : 'Apps Script URL काढली.', 'ok');
+    }
+
+    function init() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try { state = JSON.parse(saved); } catch (e) {}
+      }
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      document.getElementById('monthPicker').value = `${yyyy}-${mm}`;
+      document.getElementById('entryDate').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('monthPicker').addEventListener('change', render);
+      updateUrlStatus();
+      render();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getCurrentMonth() {
+      return document.getElementById('monthPicker').value;
+    }
+
+    async function postToSheet(payload) {
+      const url = getScriptUrl();
+      if (!url) return false;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        return true;
+      } catch (err) {
+        showStatus('Google Sheet सिंक करताना त्रुटी: ' + err.message, 'err');
+        return false;
+      }
+    }
+
+    async function sheetBackup() {
+      const url = getScriptUrl();
+      if (!url) {
+        openSettings();
+        showStatus('कृपया आधी Settings मध्ये Apps Script URL टाका.', 'err');
+        return;
+      }
+      const btn = document.getElementById('btnSheetBackup');
+      btn.disabled = true;
+      showStatus('Google Sheet वर बॅकअप होत आहे...', 'info');
+      const ok = await postToSheet({ action: 'fullBackup', data: state });
+      btn.disabled = false;
+      if (ok) showStatus('✅ Google Sheet वर संपूर्ण बॅकअप पाठवला!', 'ok');
+    }
+
+    async function sheetRestore() {
+      const url = getScriptUrl();
+      if (!url) {
+        openSettings();
+        showStatus('कृपया आधी Settings मध्ये Apps Script URL टाका.', 'err');
+        return;
+      }
+      if (!confirm('Google Sheet मधून डेटा रिस्टोर करायचा का? सध्याचा लोकल डेटा बदलला जाईल.')) return;
+      const btn = document.getElementById('btnSheetRestore');
+      btn.disabled = true;
+      showStatus('Google Sheet मधून डेटा रिस्टोर होत आहे...', 'info');
+      try {
+        const res = await fetch(url + (url.includes('?') ? '&' : '?') + 'action=restore&t=' + Date.now());
+        const json = await res.json();
+        if (json && json.status === 'ok' && json.data) {
+          state = {
+            monthlySalary: json.data.monthlySalary || {},
+            defaultSalary: Number(json.data.defaultSalary) || 0,
+            entries: Array.isArray(json.data.entries) ? json.data.entries : []
+          };
+          saveState();
+          render();
+          showStatus(`✅ रिस्टोर यशस्वी! (${state.entries.length} नोंदी लोड झाल्या)`, 'ok');
+        } else {
+          showStatus('Sheet मधून योग्य डेटा मिळाला नाही.', 'err');
+        }
+      } catch (err) {
+        showStatus('Restore करताना त्रुटी: ' + err.message, 'err');
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    function saveMonthlySalary() {
+      const m = getCurrentMonth();
+      const val = parseFloat(document.getElementById('monthlySalaryInput').value) || 0;
+      state.monthlySalary[m] = val;
+      state.defaultSalary = val;
+      saveState();
+      render();
+      showStatus(`${m} साठी मासिक पगार ₹${val} सेव्ह झाला!`, 'ok');
+      postToSheet({ action: 'setSalary', month: m, salary: val });
+    }
+
+    function saveEntry() {
+      const id = document.getElementById('editId').value;
+      const date = document.getElementById('entryDate').value;
+      const type = document.getElementById('entryType').value;
+      const amount = parseFloat(document.getElementById('entryAmount').value);
+      const mode = document.getElementById('entryMode').value;
+      const note = document.getElementById('entryNote').value.trim();
+
+      if (!date || isNaN(amount) || amount <= 0) {
+        alert('कृपया तारीख आणि योग्य रक्कम भरा.');
+        return;
+      }
+
+      const month = date.slice(0, 7);
+      let entryObj;
+      if (id) {
+        entryObj = { id, date, month, type, amount, mode, note };
+        const idx = state.entries.findIndex(e => e.id === id);
+        if (idx !== -1) state.entries[idx] = entryObj;
+        postToSheet({ action: 'editEntry', entry: entryObj });
+        showStatus('नोंद अपडेट झाली!', 'ok');
+      } else {
+        entryObj = {
+          id: 'drv_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          date, month, type, amount, mode, note
+        };
+        state.entries.push(entryObj);
+        postToSheet({ action: 'addEntry', entry: entryObj });
+        showStatus('नवीन नोंद सेव्ह झाली!', 'ok');
+      }
+
+      saveState();
+      document.getElementById('monthPicker').value = month;
+      resetForm();
+      render();
+    }
+
+    function editEntry(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      document.getElementById('editId').value = e.id;
+      document.getElementById('entryDate').value = e.date;
+      document.getElementById('entryType').value = e.type;
+      document.getElementById('entryAmount').value = e.amount;
+      document.getElementById('entryMode').value = e.mode;
+      document.getElementById('entryNote').value = e.note || '';
+      document.getElementById('formTitle').innerText = 'नोंद बदला (Edit Entry)';
+      document.getElementById('saveBtn').innerText = 'अपडेट करा';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('ही नोंद नक्की डिलीट करायची का?')) return;
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveState();
+      render();
+      postToSheet({ action: 'deleteEntry', id: id });
+      showStatus('नोंद डिलीट झाली!', 'ok');
+    }
+
+    function resetForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('entryAmount').value = '';
+      document.getElementById('entryNote').value = '';
+      document.getElementById('formTitle').innerText = 'नवीन नोंद करा (Add Entry)';
+      document.getElementById('saveBtn').innerText = 'नोंद सेव्ह करा';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    function render() {
+      const m = getCurrentMonth();
+      const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
+      document.getElementById('monthlySalaryInput').value = baseSalary;
+
+      const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
+      let paid = 0, bonus = 0, deduct = 0;
+
+      const tbody = document.getElementById('entriesBody');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(e => {
+          if (e.type === 'Advance' || e.type === 'Salary') paid += Number(e.amount);
+          if (e.type === 'Bonus') bonus += Number(e.amount);
+          if (e.type === 'Deduction') deduct += Number(e.amount);
+
+          const badgeClass =
+            e.type === 'Salary' ? 'badge-salary' :
+            e.type === 'Advance' ? 'badge-advance' :
+            e.type === 'Bonus' ? 'badge-bonus' : 'badge-deduct';
+
+          return `<tr>
+            <td>${e.date}</td>
+            <td><span class="badge ${badgeClass}">${e.type}</span></td>
+            <td><strong>₹${Number(e.amount).toLocaleString('en-IN')}</strong></td>
+            <td>${e.mode}</td>
+            <td>${e.note || '-'}</td>
+            <td>
+              <button type="button" class="btn-outline btn-sm" onclick="editEntry('${e.id}')">Edit</button>
+              <button type="button" class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')">Del</button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      const payable = Number(baseSalary) + bonus;
+      const balance = payable - deduct - paid;
+
+      document.getElementById('sumPayable').innerText = '₹' + payable.toLocaleString('en-IN');
+      document.getElementById('sumPaid').innerText = '₹' + paid.toLocaleString('en-IN');
+      document.getElementById('sumDeduct').innerText = '₹' + deduct.toLocaleString('en-IN');
+      const balEl = document.getElementById('sumBalance');
+      balEl.innerText = '₹' + balance.toLocaleString('en-IN');
+      balEl.className = 'stat-val ' + (balance < 0 ? 'text-red' : 'text-blue');
+    }
+
+    function shareWhatsApp() {
+      const m = getCurrentMonth();
+      const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
+      const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
+      let paid = 0, bonus = 0, deduct = 0;
+      let lines = list.map(e => {
+        if (e.type === 'Advance' || e.type === 'Salary') paid += Number(e.amount);
+        if (e.type === 'Bonus') bonus += Number(e.amount);
+        if (e.type === 'Deduction') deduct += Number(e.amount);
+        return `• ${e.date}: ${e.type} - ₹${e.amount} (${e.mode})${e.note ? ' [' + e.note + ']' : ''}`;
+      });
+      const balance = Number(baseSalary) + bonus - deduct - paid;
+      const msg = `*ड्रायव्हर पगार हिशोब (${m})*\n` +
+                  `ड्रायव्हर: Sonu Shinde (Shinde Mama)\n` +
+                  `गाडी: Maruti Dzire Plus (MH22AM0521)\n` +
+                  `--------------------------\n` +
+                  `मासिक पगार: ₹${baseSalary}\n` +
+                  `बोनस/OT: ₹${bonus}\n` +
+                  `कपात/सुट्ट्या: ₹${deduct}\n` +
+                  `दिलेले (Paid/Adv): ₹${paid}\n` +
+                  `*शिल्लक देणे: ₹${balance}*\n` +
+                  `--------------------------\n` +
+                  (lines.length ? lines.join('\n') : 'कोणतीही नोंद नाही.');
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `driver-salary-backup-${getCurrentMonth()}.json`;
+      a.click();
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data && Array.isArray(data.entries)) {
+            state = data;
+            saveState();
+            render();
+            showStatus('JSON बॅकअप यशस्वीपणे रिस्टोर झाला!', 'ok');
+          } else {
+            alert('चुकीची JSON फाईल.');
+          }
+        } catch (err) {
+          alert('फाईल वाचताना त्रुटी आली.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

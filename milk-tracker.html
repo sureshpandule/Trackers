@@ -232,6 +232,7 @@
         <select id="monthFilter" onchange="renderAll()" style="width:140px;">
           <option value="ALL">All Months</option>
         </select>
+        <button class="sm" id="sortToggleBtn" onclick="toggleSortOrder()">Sort: Newest ↓</button>
         <button class="sm" onclick="exportCSV()">CSV</button>
       </div>
     </div>
@@ -397,6 +398,16 @@ let entries = loadEntries();
 let editId = null;
 let tempAddImage = '';
 let tempEditImage = '';
+let sortOrder = 'desc'; // 'desc' = Newest First, 'asc' = Oldest First
+
+function toggleSortOrder() {
+  sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
+  const btn = document.getElementById('sortToggleBtn');
+  if (btn) {
+    btn.textContent = sortOrder === 'desc' ? 'Sort: Newest ↓' : 'Sort: Oldest ↑';
+  }
+  renderAll();
+}
 
 // ===== SETTINGS & GOOGLE SHEETS SYNC =====
 function openSettingsModal() {
@@ -790,7 +801,10 @@ function renderAll() {
   populateMonthFilter(rows);
 
   const monthFilterVal = document.getElementById('monthFilter').value;
-  const visible = monthFilterVal === 'ALL' ? rows : rows.filter(r => r.date.startsWith(monthFilterVal));
+  const filteredRows = monthFilterVal === 'ALL'
+    ? rows
+    : rows.filter(r => r.date.startsWith(monthFilterVal));
+  const visible = sortOrder === 'desc' ? filteredRows.slice().reverse() : filteredRows;
 
   const totalL = rows.length ? rows[rows.length - 1].cumLiters : 0;
   const totalAmt = rows.length ? rows[rows.length - 1].cumAmount : 0;
@@ -798,7 +812,7 @@ function renderAll() {
   const currentDue = totalAmt - totalPaid;
 
   document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi-card"><div class="kpi-label">Total Milk Taken</div><div class="kpi-value">${totalL.toFixed(1)} L</div></div>
+    <div class="kpi-card"><div class="kpi-label">Total Milk Taken</div><div class="kpi-value">${totalL.toFixed(2)} L</div></div>
     <div class="kpi-card"><div class="kpi-label">Total Amount</div><div class="kpi-value amber">${fmtINR(totalAmt)}</div></div>
     <div class="kpi-card"><div class="kpi-label">Total Paid</div><div class="kpi-value green">${fmtINR(totalPaid)}</div></div>
     <div class="kpi-card"><div class="kpi-label">Current Due</div><div class="kpi-value ${currentDue > 0 ? 'red' : 'green'}">${fmtINR(currentDue)}</div></div>
@@ -819,8 +833,8 @@ function renderAll() {
         <tr class="${r.paid > 0 ? 'paid-row' : (r.liters === 0 ? 'zero-row' : '')}">
           <td>${fmtDateIN(r.date)}</td>
           <td>${esc(getSupplierName(r.supplierId))}</td>
-          <td class="num">${r.liters.toFixed(1)}</td>
-          <td class="num">${r.cumLiters.toFixed(1)}</td>
+          <td class="num">${r.liters.toFixed(2)}</td>
+          <td class="num">${r.cumLiters.toFixed(2)}</td>
           <td class="num">${fmtINR(r.amt)}</td>
           <td class="num amt-orange">${fmtINR(r.cumAmount)}</td>
           <td class="num amt-orange">${fmtINR(r.due)}</td>
@@ -960,7 +974,7 @@ function shareWhatsApp() {
     `*दूध हिशोब (${periodLabel})*\n` +
     `${supLine}` +
     `कालावधी: ${firstDate} – ${lastDate}\n` +
-    `एकूण दूध: *${monthLiters.toFixed(1)} L*\n` +
+    `एकूण दूध: *${monthLiters.toFixed(2)} L*\n` +
     `एकूण रक्कम: *${fmtINR(monthAmount)}*\n` +
     `जमा रक्कम: *${fmtINR(monthPaid)}*\n` +
     `*महिन्याची बाकी: ${fmtINR(monthDue)}*\n` +
@@ -1018,7 +1032,7 @@ function exportCSV() {
   let csv = 'Date,Supplier,Milk_taken_L,Total_Milk_taken_L,Amount,Total_amount,Due_amount,Paid_amount,Date_of_amount_paid,Note\n';
   rows.forEach(r => {
     const sName = getSupplierName(r.supplierId).replace(/"/g, '""');
-    csv += `${fmtDateIN(r.date)},"${sName}",${r.liters.toFixed(1)},${r.cumLiters.toFixed(1)},${r.amt.toFixed(2)},${r.cumAmount.toFixed(2)},${r.due.toFixed(2)},${r.paid ? r.paid.toFixed(2) : ''},${r.paidDate ? fmtDateIN(r.paidDate) : ''},"${(r.imageNote || '').replace(/"/g,'""')}"\n`;
+    csv += `${fmtDateIN(r.date)},"${sName}",${r.liters.toFixed(2)},${r.cumLiters.toFixed(2)},${r.amt.toFixed(2)},${r.cumAmount.toFixed(2)},${r.due.toFixed(2)},${r.paid ? r.paid.toFixed(2) : ''},${r.paidDate ? fmtDateIN(r.paidDate) : ''},"${(r.imageNote || '').replace(/"/g,'""')}"\n`;
   });
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
   const a = document.createElement('a');
@@ -1029,6 +1043,7 @@ function exportCSV() {
 
 document.getElementById('inDate').value = new Date().toISOString().slice(0, 10);
 renderAll();
+onInSupplierChange();
 </script>
 </body>
 </html>

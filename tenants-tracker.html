@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tenants & Room Rent Tracker (Offline + Sheet Sync)</title>
+  <title>Tenants & Room Rent Tracker (Offline)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -138,7 +138,6 @@
 
     .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
     .status-ok { background: rgba(34,197,94,0.15); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
-    .status-err { background: rgba(245,158,11,0.15); color: #fde68a; border: 1px solid rgba(245,158,11,0.35); }
 
     @media print {
       .top-actions, .tabs, .no-print, .modal-backdrop { display: none !important; }
@@ -156,9 +155,7 @@
       <p>Room Rent, Electricity Sub-Meter, Deposit & WhatsApp Receipt Manager</p>
     </div>
     <div class="top-actions no-print">
-      <button class="warning" onclick="openSettingsModal()">Settings</button>
-      <button class="success" onclick="backupToGoogleSheet()">Sheet Backup</button>
-      <button class="blue" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
+      <button class="success" onclick="exportCSV()">Export CSV</button>
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">JSON Restore</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
@@ -166,7 +163,7 @@
     </div>
   </header>
 
-  <div id="syncStatusBar"></div>
+  <div id="statusBar" class="no-print"></div>
 
   <div class="tabs no-print">
     <button class="tab-btn active" data-tab="overview" onclick="switchTab('overview')">Overview & Rooms</button>
@@ -240,6 +237,7 @@
           <select id="filterRoom" onchange="renderHistory()" style="width:160px;">
             <option value="ALL">All Rooms</option>
           </select>
+          <button class="sm success" onclick="exportCSV()">Export CSV</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -263,29 +261,6 @@
       </div>
     </div>
   </section>
-</div>
-
-<!-- SETTINGS MODAL -->
-<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
-  <div class="modal">
-    <div class="modal-header">
-      <h3>Settings (Google Apps Script Link)</h3>
-      <button class="sm" onclick="closeSettingsModal()">X</button>
-    </div>
-    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील—ती GitHub कोडमध्ये जात नाही. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि ऑटो-सिंक काम करेल.
-    </p>
-    <div class="field">
-      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
-      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    </div>
-    <div id="scriptUrlStatus"></div>
-    <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">Clear Link</button>
-      <button type="button" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="primary" onclick="saveScriptUrl()">Save Link</button>
-    </div>
-  </div>
 </div>
 
 <!-- ADD/EDIT ROOM & TENANT MODAL -->
@@ -346,7 +321,6 @@
 
 <script>
 const STORAGE_KEY = 'tenants_tracker_clean_v2';
-const SCRIPT_URL_KEY = 'tenants_tracker_apps_script_url';
 
 const DEFAULT_DATA = {
   rooms: [],
@@ -354,145 +328,11 @@ const DEFAULT_DATA = {
 };
 
 let state = loadState();
-let autoSyncTimer = null;
 
-// ===== SETTINGS & GOOGLE SHEETS SYNC =====
-function openSettingsModal() {
-  updateScriptUrlStatus();
-  document.getElementById('scriptUrlInput').value = '';
-  document.getElementById('settingsModal').classList.add('open');
-}
-
-function closeSettingsModal() {
-  document.getElementById('settingsModal').classList.remove('open');
-}
-
-function setSyncStatus(msg, isError = false) {
-  const el = document.getElementById('syncStatusBar');
+function showStatus(msg) {
+  const el = document.getElementById('statusBar');
   if (!el) return;
-  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:12px;">${esc(msg)}</div>`;
-}
-
-function updateScriptUrlStatus() {
-  const el = document.getElementById('scriptUrlStatus');
-  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
-    : '<div class="status-msg status-err">लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
-}
-
-function saveScriptUrl() {
-  const url = document.getElementById('scriptUrlInput').value.trim();
-  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
-    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
-    return;
-  }
-  localStorage.setItem(SCRIPT_URL_KEY, url);
-  document.getElementById('scriptUrlInput').value = '';
-  updateScriptUrlStatus();
-}
-
-function clearScriptUrl() {
-  if (confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) {
-    localStorage.removeItem(SCRIPT_URL_KEY);
-    updateScriptUrlStatus();
-  }
-}
-
-function getScriptUrl() {
-  return localStorage.getItem(SCRIPT_URL_KEY) || '';
-}
-
-function syncTenantDataToSheet(payload) {
-  const url = getScriptUrl();
-  if (!url) return;
-  fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
-}
-
-function scheduleFullSheetSync() {
-  const url = getScriptUrl();
-  if (!url) return;
-  clearTimeout(autoSyncTimer);
-  setSyncStatus('Sheet madhe auto-sync hot aahe...');
-  autoSyncTimer = setTimeout(() => {
-    fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'fullBackup',
-        rooms: state.rooms,
-        bills: state.bills
-      })
-    })
-      .then(() => setSyncStatus('Sheet auto-sync complete!'))
-      .catch(err => setSyncStatus('Auto-sync failed: ' + err.message, true));
-  }, 600);
-}
-
-async function backupToGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('Please save your Google Apps Script URL in Settings first.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('Backup all Rooms, Tenants, Bills & Payments to Google Sheet? This will overwrite the sheet tabs with current data.')) return;
-
-  setSyncStatus('Uploading backup to Google Sheet...');
-  try {
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'fullBackup',
-        rooms: state.rooms,
-        bills: state.bills
-      })
-    });
-    setSyncStatus('Backup sent to Google Sheet successfully!');
-    alert('Backup sent to Google Sheet successfully!');
-  } catch (err) {
-    setSyncStatus('Backup failed: ' + err.message, true);
-    alert('Failed to backup to Google Sheet.');
-  }
-}
-
-async function restoreFromGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('Please save your Google Apps Script URL in Settings first.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('Restore all Rooms & Bills from Google Sheet? This will replace your current local data.')) return;
-
-  setSyncStatus('Fetching data from Google Sheet...');
-  try {
-    const res = await fetch(`${url}?action=restore`);
-    if (!res.ok) throw new Error('Network response was not ok');
-    const data = await res.json();
-
-    if (!data || !Array.isArray(data.rooms) || !Array.isArray(data.bills)) {
-      throw new Error('Invalid data format received from Google Sheet.');
-    }
-
-    state = {
-      rooms: data.rooms,
-      bills: data.bills
-    };
-    saveState();
-    setSyncStatus(`Restored successfully! (${state.rooms.length} rooms, ${state.bills.length} bills)`);
-    alert('Data restored from Google Sheet successfully!');
-  } catch (err) {
-    setSyncStatus('Restore failed: ' + err.message, true);
-    alert('Restore failed. Please check your Apps Script deployment (Anyone).');
-  }
+  el.innerHTML = `<div class="status-msg status-ok" style="margin-bottom:12px;">${esc(msg)}</div>`;
 }
 
 // ===== CORE APP FUNCTIONS =====
@@ -773,25 +613,10 @@ function saveRoom(e) {
   if (id) {
     const idx = state.rooms.findIndex(x => x.id === id);
     if (idx !== -1) state.rooms[idx] = obj;
-    closeRoomModal();
-    saveState();
-    scheduleFullSheetSync();
-    return;
+    showStatus(`Updated ${obj.label}.`);
   } else {
     state.rooms.push(obj);
-    syncTenantDataToSheet({
-      action: 'addRoom',
-      id: obj.id,
-      room: obj.label,
-      status: obj.status,
-      tenant: obj.tenant,
-      phone: obj.phone,
-      rent: obj.rent,
-      deposit: obj.deposit,
-      lastMeter: obj.lastMeter,
-      checkIn: obj.checkIn,
-      notes: obj.notes
-    });
+    showStatus(`Added ${obj.label}.`);
   }
   closeRoomModal();
   saveState();
@@ -802,7 +627,7 @@ function deleteRoom(id) {
   state.rooms = state.rooms.filter(r => r.id !== id);
   state.bills = state.bills.filter(b => b.roomId !== id);
   saveState();
-  scheduleFullSheetSync();
+  showStatus('Room/tenant deleted.');
 }
 
 function quickBill(roomId) {
@@ -888,26 +713,11 @@ function saveBill(e) {
   room.lastMeter = currM;
   saveState();
 
-  syncTenantDataToSheet({
-    action: 'addBill',
-    id: billObj.id,
-    roomId: billObj.roomId,
-    month: billObj.month,
-    room: billObj.roomLabel,
-    tenant: billObj.tenant,
-    prevMeter: billObj.prevM,
-    currMeter: billObj.currM,
-    units: billObj.units,
-    rate: billObj.rate,
-    electricity: billObj.elecCost,
-    rent: billObj.rent,
-    total: billObj.total
-  });
-
   document.getElementById('b_month').value = getNextMonth(month);
   document.getElementById('b_prev').value = currM;
   document.getElementById('b_curr').value = '';
   calcBillPreview();
+  showStatus(`Bill saved for ${billObj.roomLabel} (${billObj.month}).`);
   alert('Bill saved! Previous meter reading is now set to ' + currM + '.');
 }
 
@@ -939,20 +749,7 @@ function savePayment(e) {
   bill.payments.push({ date: pDate, amount: pAmt, note: pNote });
   closePayModal();
   saveState();
-
-  const { paid, balance } = getBillTotals(bill);
-  syncTenantDataToSheet({
-    action: 'addPayment',
-    billId: bill.id,
-    date: pDate,
-    month: bill.month,
-    room: bill.roomLabel,
-    tenant: bill.tenant,
-    amount: pAmt,
-    note: pNote,
-    totalPaid: paid,
-    balance: balance
-  });
+  showStatus(`Payment of ${fmtINR(pAmt)} recorded.`);
 }
 
 function deletePayment(billId, idx) {
@@ -961,14 +758,14 @@ function deletePayment(billId, idx) {
   if (!bill) return;
   bill.payments.splice(idx, 1);
   saveState();
-  scheduleFullSheetSync();
+  showStatus('Payment entry removed.');
 }
 
 function deleteBill(billId) {
   if (!confirm('Delete this bill?')) return;
   state.bills = state.bills.filter(x => x.id !== billId);
   saveState();
-  scheduleFullSheetSync();
+  showStatus('Bill deleted.');
 }
 
 function shareBillWA(billId) {
@@ -994,12 +791,51 @@ Paid: ${fmtINR(paid)}
   window.open(url, '_blank');
 }
 
+function exportCSV() {
+  if (state.bills.length === 0) {
+    return alert('No bills to export.');
+  }
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Month', 'Room', 'Tenant', 'Prev_Meter', 'Curr_Meter', 'Units', 'Rate', 'Electricity_Cost', 'Rent', 'Total', 'Paid', 'Balance', 'Status', 'Payments'];
+  const sorted = [...state.bills].sort((a, b) => b.month.localeCompare(a.month) || b.id.localeCompare(a.id));
+  const rows = sorted.map(b => {
+    const { paid, balance } = getBillTotals(b);
+    const status = balance <= 0 ? 'Paid' : (paid > 0 ? 'Partial' : 'Due');
+    const paySummary = (b.payments || []).map(p => `${fmtDateIN(p.date)}: ${p.amount} (${p.note || ''})`).join('; ');
+    return [
+      csvEsc(b.month),
+      csvEsc(b.roomLabel),
+      csvEsc(b.tenant),
+      Number(b.prevM) || 0,
+      Number(b.currM) || 0,
+      Number(b.units).toFixed(1),
+      Number(b.rate) || 0,
+      Number(b.elecCost).toFixed(2),
+      Number(b.rent).toFixed(2),
+      Number(b.total).toFixed(2),
+      paid.toFixed(2),
+      balance.toFixed(2),
+      csvEsc(status),
+      csvEsc(paySummary)
+    ].join(',');
+  });
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const stamp = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `Tenants_Bills_${stamp}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showStatus(`Exported ${state.bills.length} bills to CSV.`);
+}
+
 function exportJSON() {
   const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
   a.download = `Tenants_Tracker_Backup_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function importJSON(event) {
@@ -1012,6 +848,7 @@ function importJSON(event) {
       if (parsed && Array.isArray(parsed.rooms)) {
         state = { rooms: parsed.rooms, bills: parsed.bills || [] };
         saveState();
+        showStatus('JSON backup restored successfully.');
         alert('Backup restored successfully!');
       } else alert('Invalid JSON backup.');
     } catch { alert('Error reading file.'); }
@@ -1026,5 +863,3 @@ onBillRoomChange();
 </script>
 </body>
 </html>
-tenants-tracker-v2.html
-Displaying tenants-tracker-v2.html.

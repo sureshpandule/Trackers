@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Milk Sheet Tracker (Offline + Sheet Sync)</title>
+  <title>Daily Milk Sheet Tracker (Offline)</title>
   <style>
     :root {
       --bg: #090e17;
@@ -130,7 +130,6 @@
 
     .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
     .status-ok { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
-    .status-err { background: rgba(245, 158, 11, 0.15); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.35); }
 
     #lightboxImg { max-width: 100%; max-height: 75vh; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 0 auto; }
 
@@ -157,10 +156,8 @@
       <h1>Daily Milk Sheet</h1>
     </div>
     <div class="top-actions no-print">
-      <button class="warning" onclick="openSettingsModal()">Settings</button>
       <button class="primary" onclick="openSupplierModal()">Suppliers</button>
-      <button class="success" onclick="backupToGoogleSheet()">Sheet Backup</button>
-      <button class="primary" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
+      <button class="success" onclick="exportCSV()">Export CSV</button>
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">JSON Restore</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
@@ -169,7 +166,7 @@
     </div>
   </header>
 
-  <div id="syncStatusBar"></div>
+  <div id="statusBar" class="no-print"></div>
   <div id="kpiGrid" class="kpi-grid"></div>
 
   <!-- Add Entry Form -->
@@ -233,7 +230,7 @@
           <option value="ALL">All Months</option>
         </select>
         <button class="sm" id="sortToggleBtn" onclick="toggleSortOrder()">Sort: Newest ↓</button>
-        <button class="sm" onclick="exportCSV()">CSV</button>
+        <button class="sm success" onclick="exportCSV()">Export CSV</button>
       </div>
     </div>
     <div class="table-wrap">
@@ -255,29 +252,6 @@
         </thead>
         <tbody id="milkBody"></tbody>
       </table>
-    </div>
-  </div>
-</div>
-
-<!-- SETTINGS MODAL -->
-<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
-  <div class="modal">
-    <div class="modal-header">
-      <h3>Settings (Google Apps Script Link)</h3>
-      <button class="sm" onclick="closeSettingsModal()">X</button>
-    </div>
-    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील.
-    </p>
-    <div class="field">
-      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
-      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    </div>
-    <div id="scriptUrlStatus"></div>
-    <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">Clear Link</button>
-      <button type="button" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="primary" onclick="saveScriptUrl()">Save Link</button>
     </div>
   </div>
 </div>
@@ -386,7 +360,6 @@
 <script>
 const STORAGE_KEY = 'daily_milk_sheet_clean_v2';
 const SUPPLIERS_KEY = 'daily_milk_suppliers_clean_v2';
-const SCRIPT_URL_KEY = 'milk_tracker_apps_script_url';
 
 const DEFAULT_SUPPLIERS = [
   { id: 's_default', name: 'Default Supplier', mobile: '', rate: 80 }
@@ -409,142 +382,10 @@ function toggleSortOrder() {
   renderAll();
 }
 
-// ===== SETTINGS & GOOGLE SHEETS SYNC =====
-function openSettingsModal() {
-  updateScriptUrlStatus();
-  document.getElementById('scriptUrlInput').value = '';
-  document.getElementById('settingsModal').classList.add('open');
-}
-
-function closeSettingsModal() {
-  document.getElementById('settingsModal').classList.remove('open');
-}
-
-function setSyncStatus(msg, isError = false) {
-  const el = document.getElementById('syncStatusBar');
+function showStatus(msg) {
+  const el = document.getElementById('statusBar');
   if (!el) return;
-  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:12px;">${esc(msg)}</div>`;
-}
-
-function updateScriptUrlStatus() {
-  const el = document.getElementById('scriptUrlStatus');
-  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
-    : '<div class="status-msg status-err">लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
-}
-
-function saveScriptUrl() {
-  const url = document.getElementById('scriptUrlInput').value.trim();
-  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
-    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
-    return;
-  }
-  localStorage.setItem(SCRIPT_URL_KEY, url);
-  document.getElementById('scriptUrlInput').value = '';
-  updateScriptUrlStatus();
-}
-
-function clearScriptUrl() {
-  if (confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) {
-    localStorage.removeItem(SCRIPT_URL_KEY);
-    updateScriptUrlStatus();
-  }
-}
-
-function getScriptUrl() {
-  return localStorage.getItem(SCRIPT_URL_KEY) || '';
-}
-
-function syncMilkToSheet(payload) {
-  const url = getScriptUrl();
-  if (!url) return;
-  fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
-}
-
-function serializeEntry(e) {
-  return {
-    id: e.id,
-    supplierId: e.supplierId,
-    supplier: getSupplierName(e.supplierId),
-    date: e.date,
-    liters: Number(e.liters) || 0,
-    rate: Number(e.rate) || 80,
-    paidAmount: Number(e.paidAmount) || 0,
-    paidDate: e.paidDate || '',
-    imageNote: e.imageNote || '',
-    hasScreenshot: e.imageData ? 'Yes' : 'No'
-  };
-}
-
-async function backupToGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('सर्व Suppliers आणि Milk Entries Google Sheet मध्ये बॅकअप करायचे का? (सध्याचा Sheet मधील डेटा अपडेट होईल)')) return;
-
-  setSyncStatus('Google Sheet वर बॅकअप सुरू आहे...');
-  try {
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'fullBackup',
-        suppliers: suppliers,
-        entries: entries.map(serializeEntry)
-      })
-    });
-    setSyncStatus('Google Sheet वर बॅकअप यशस्वीरित्या पाठवला!');
-    alert('Backup sent to Google Sheet successfully!');
-  } catch (err) {
-    setSyncStatus('बॅकअप फेल झाला: ' + err.message, true);
-    alert('Failed to backup to Google Sheet.');
-  }
-}
-
-async function restoreFromGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('Google Sheet मधून डेटा Restore करायचा का? (यामुळे या ब्राउझरमधील सध्याचा डेटा रिप्लेस होईल)')) return;
-
-  setSyncStatus('Google Sheet मधून डेटा आणत आहे...');
-  try {
-    const res = await fetch(`${url}?action=restore`);
-    if (!res.ok) throw new Error('Network error');
-    const data = await res.json();
-
-    if (!data || !Array.isArray(data.entries)) {
-      throw new Error('Google Sheet मधून योग्य डेटा मिळाला नाही.');
-    }
-
-    if (Array.isArray(data.suppliers) && data.suppliers.length > 0) {
-      suppliers = data.suppliers;
-    }
-    const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
-    entries = data.entries.map(e => ({
-      ...e,
-      supplierId: e.supplierId || defaultSupId,
-      imageData: e.imageData || ''
-    }));
-    persist();
-    setSyncStatus(`Restore यशस्वी! (${suppliers.length} Suppliers, ${entries.length} Entries)`);
-    alert('Data restored from Google Sheet successfully!');
-  } catch (err) {
-    setSyncStatus('Restore फेल झाला: ' + err.message, true);
-    alert('Restore failed. Please check Apps Script deployment (Anyone).');
-  }
+  el.innerHTML = `<div class="status-msg status-ok" style="margin-bottom:12px;">${esc(msg)}</div>`;
 }
 
 // ===== CORE APP FUNCTIONS =====
@@ -714,20 +555,16 @@ function saveSupplier(e) {
   const rate = Number(document.getElementById('sup_rate').value) || 0;
   if (!name) return;
 
-  let savedSup = null;
   if (id) {
     const s = suppliers.find(x => x.id === id);
-    if (s) { s.name = name; s.mobile = mobile; s.rate = rate; savedSup = s; }
+    if (s) { s.name = name; s.mobile = mobile; s.rate = rate; }
   } else {
-    savedSup = { id: 's_' + Date.now(), name, mobile, rate };
-    suppliers.push(savedSup);
+    suppliers.push({ id: 's_' + Date.now(), name, mobile, rate });
   }
   resetSupplierForm();
   renderSupplierList();
   persist();
-  if (savedSup) {
-    syncMilkToSheet({ action: 'saveSupplier', supplier: savedSup });
-  }
+  showStatus('Supplier saved locally.');
 }
 
 function editSupplier(id) {
@@ -749,7 +586,7 @@ function deleteSupplier(id) {
   suppliers = suppliers.filter(s => s.id !== id);
   renderSupplierList();
   persist();
-  syncMilkToSheet({ action: 'deleteSupplier', id });
+  showStatus('Supplier deleted.');
 }
 
 function renderSupplierList() {
@@ -820,7 +657,7 @@ function renderAll() {
   `;
 
   document.getElementById('milkBody').innerHTML = visible.length === 0
-    ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No entries yet. Add your first entry or restore from Google Sheet / JSON.</td></tr>`
+    ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No entries yet. Add your first entry or restore from JSON.</td></tr>`
     : visible.map(r => {
       const imgCell = r.imageData
         ? `<div class="thumb-wrap">
@@ -881,11 +718,7 @@ function addEntry(e) {
   document.getElementById('inRate').value = String(rate);
   document.getElementById('inPaid').value = '0';
   persist();
-
-  syncMilkToSheet({
-    action: 'addMilk',
-    entry: serializeEntry(newEntry)
-  });
+  showStatus('Entry saved locally.');
 }
 
 function openEdit(id) {
@@ -931,20 +764,17 @@ function saveEdit(e) {
     item.paidDate = document.getElementById('ed_paidDate').value || '';
     item.imageNote = document.getElementById('ed_imageNote').value.trim();
     item.imageData = tempEditImage;
-    syncMilkToSheet({
-      action: 'editMilk',
-      entry: serializeEntry(item)
-    });
   }
   closeModal();
   persist();
+  showStatus('Entry updated.');
 }
 
 function deleteEntry(id) {
   if (!confirm('Delete this entry?')) return;
   entries = entries.filter(x => x.id !== id);
   persist();
-  syncMilkToSheet({ action: 'deleteMilk', id });
+  showStatus('Entry deleted.');
 }
 
 function shareWhatsApp() {
@@ -998,6 +828,7 @@ function exportJSON() {
   a.href = URL.createObjectURL(blob);
   a.download = `Daily_Milk_Sheet_Backup_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function importJSON(event) {
@@ -1011,12 +842,14 @@ function importJSON(event) {
         const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
         entries = parsed.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
         persist();
+        showStatus('JSON backup restored.');
         alert('Backup restored!');
       } else if (parsed && Array.isArray(parsed.entries)) {
         if (Array.isArray(parsed.suppliers) && parsed.suppliers.length > 0) suppliers = parsed.suppliers;
         const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
         entries = parsed.entries.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
         persist();
+        showStatus('JSON backup restored (suppliers & entries).');
         alert('Backup restored (suppliers & entries)!');
       } else alert('Invalid JSON file.');
     } catch { alert('Error reading file.'); }
@@ -1029,16 +862,31 @@ function exportCSV() {
   const supFilterVal = document.getElementById('supplierFilter').value;
   const supFiltered = supFilterVal === 'ALL' ? entries : entries.filter(e => e.supplierId === supFilterVal);
   const rows = computeRows(supFiltered);
-  let csv = 'Date,Supplier,Milk_taken_L,Total_Milk_taken_L,Amount,Total_amount,Due_amount,Paid_amount,Date_of_amount_paid,Note\n';
-  rows.forEach(r => {
-    const sName = getSupplierName(r.supplierId).replace(/"/g, '""');
-    csv += `${fmtDateIN(r.date)},"${sName}",${r.liters.toFixed(2)},${r.cumLiters.toFixed(2)},${r.amt.toFixed(2)},${r.cumAmount.toFixed(2)},${r.due.toFixed(2)},${r.paid ? r.paid.toFixed(2) : ''},${r.paidDate ? fmtDateIN(r.paidDate) : ''},"${(r.imageNote || '').replace(/"/g,'""')}"\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  if (rows.length === 0) {
+    return alert('No entries to export.');
+  }
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Date', 'Supplier', 'Milk_taken_L', 'Total_Milk_taken_L', 'Amount', 'Total_amount', 'Due_amount', 'Paid_amount', 'Date_of_amount_paid', 'Note'];
+  const lines = rows.map(r => [
+    csvEsc(fmtDateIN(r.date)),
+    csvEsc(getSupplierName(r.supplierId)),
+    r.liters.toFixed(2),
+    r.cumLiters.toFixed(2),
+    r.amt.toFixed(2),
+    r.cumAmount.toFixed(2),
+    r.due.toFixed(2),
+    r.paid ? r.paid.toFixed(2) : '',
+    csvEsc(r.paidDate ? fmtDateIN(r.paidDate) : ''),
+    csvEsc(r.imageNote || '')
+  ].join(','));
+  const csv = '\uFEFF' + [headers.join(','), ...lines].join('\r\n');
+  const stamp = new Date().toISOString().slice(0, 10);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'Daily_Milk_Sheet.csv';
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `Daily_Milk_Sheet_${stamp}.csv`;
   a.click();
+  URL.revokeObjectURL(a.href);
+  showStatus(`Exported ${rows.length} entries to CSV.`);
 }
 
 document.getElementById('inDate').value = new Date().toISOString().slice(0, 10);

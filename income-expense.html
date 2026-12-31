@@ -90,6 +90,9 @@
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('jsonRestoreFile').click()">JSON Restore</button>
       <input type="file" id="jsonRestoreFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+      <button onclick="exportCSV()">CSV Export</button>
+      <button onclick="document.getElementById('csvRestoreFile').click()">CSV Import</button>
+      <input type="file" id="csvRestoreFile" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)" />
     </div>
   </header>
 
@@ -988,6 +991,139 @@ function importJSON(ev) {
     ev.target.value = '';
   };
   reader.readAsText(file);
+}
+
+function exportCSV() {
+  if (!state.entries || state.entries.length === 0) {
+    return alert('Export करण्यासाठी कोणतीही entry नाही.');
+  }
+
+  const headers = ['Date', 'Type', 'Account', 'Person', 'Category', 'Amount', 'Note'];
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+  const rows = state.entries.map(e => [
+    e.date, e.type, e.account, e.person, e.category, e.amount, e.note
+  ].map(csvEsc).join(','));
+
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `income_expense_${stamp}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function parseCSVLine(line) {
+  const result = [];
+  let cur = '';
+  let inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i + 1] === '"') {
+        cur += '"';
+        i++;
+      } else if (ch === '"') {
+        inQuotes = false;
+      } else {
+        cur += ch;
+      }
+    } else {
+      if (ch === '"') {
+        inQuotes = true;
+      } else if (ch === ',') {
+        result.push(cur.trim());
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+  }
+  result.push(cur.trim());
+  return result;
+}
+
+function importCSV(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const text = String(reader.result || '').replace(/^\uFEFF/, '').trim();
+      const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
+      if (lines.length < 2) {
+        return alert('CSV फाईलमध्ये डेटा सापडला नाही.');
+      }
+
+      const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase());
+      const idx = name => headers.indexOf(name);
+
+      const iDate = idx('date');
+      const iType = idx('type');
+      const iAcc = idx('account');
+      const iPer = idx('person');
+      const iCat = idx('category');
+      const iAmt = idx('amount');
+      const iNote = idx('note');
+
+      if (iDate === -1 || iAmt === -1 || iType === -1) {
+        return alert('CSV फॉरमॅट चुकीचा आहे! (Date, Type, Account, Person, Category, Amount, Note हे headers आवश्यक आहेत)');
+      }
+
+      const replaceAll = confirm('सध्याच्या entries बदलून (Replace) नवीन CSV लोड करायची का?\n\nOK = Replace All\nCancel = सध्याच्या यादीत Add (Append) करा');
+
+      const imported = [];
+      const ts = Date.now();
+
+      for (let i = 1; i < lines.length; i++) {
+        const cols = parseCSVLine(lines[i]);
+        const amount = Number(cols[iAmt]) || 0;
+        const rawType = (cols[iType] || '').toLowerCase();
+        const type = rawType.includes('credit') || rawType.includes('inc') ? 'Credit' : 'Debit';
+        const account = (iAcc !== -1 && cols[iAcc]) ? cols[iAcc] : (state.accounts[0]?.name || 'Cash');
+        const person = (iPer !== -1 && cols[iPer]) ? cols[iPer] : 'Self';
+        const category = (iCat !== -1 && cols[iCat]) ? cols[iCat] : 'Other';
+        const date = cols[iDate] || new Date().toISOString().slice(0, 10);
+        const note = iNote !== -1 ? (cols[iNote] || '') : '';
+
+        if (amount <= 0) continue;
+
+        if (!state.accounts.some(a => a.name === account)) {
+          state.accounts.push({ id: 'acc-' + ts + '-' + i, name: account, type: 'Bank', opening: 0, alert: '' });
+        }
+        if (!state.persons.some(p => p.name === person)) {
+          state.persons.push({ id: 'per-' + ts + '-' + i, name: person, contact: '', opening: 0, notes: '' });
+        }
+        if (!state.categories.some(c => c.name === category)) {
+          state.categories.push({ id: 'cat-' + ts + '-' + i, name: category, type: type === 'Credit' ? 'Income' : 'Expense', opening: 0 });
+        }
+
+        imported.push({
+          id: 'ent-' + ts + '-' + i,
+          date, type, account, person, category, amount, note
+        });
+      }
+
+      if (imported.length === 0) {
+        return alert('CSV मध्ये एकही वैध (valid) entry आढळली नाही.');
+      }
+
+      state.entries = replaceAll ? imported : [...imported, ...state.entries];
+      saveState();
+      alert(`${imported.length} entries CSV मधून यशस्वीरीत्या Import झाल्या!`);
+    } catch (err) {
+      alert('CSV फाईल वाचताना त्रुटी आली: ' + err.message);
+    }
+    ev.target.value = '';
+  };
+  reader.readAsText(file, 'UTF-8');
 }
 
 const today = new Date().toISOString().slice(0, 10);

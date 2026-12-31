@@ -27,7 +27,6 @@
     button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
     button.success { background: #15803d; border-color: var(--green); color: #fff; }
     button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
-    button.warn { background: #b45309; border-color: var(--amber); color: #fff; }
     button.sm { padding: 4px 8px; font-size: 0.78rem; }
     .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
     .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
@@ -70,12 +69,10 @@
   <header>
     <div>
       <h1>Daily Diary Tracker</h1>
-      <span style="font-size:0.8rem;color:var(--muted)">Offline + Google Sheets Sync</span>
+      <span style="font-size:0.8rem;color:var(--muted)">Offline Local Storage</span>
     </div>
     <div class="actions no-print">
-      <button class="warn" onclick="openSettings()">Settings</button>
-      <button class="success" onclick="backupSheet()">Sheet Backup</button>
-      <button class="primary" onclick="restoreSheet()">Sheet Restore</button>
+      <button class="success" onclick="exportCSV()">Export CSV</button>
       <button onclick="window.print()">Print / PDF</button>
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('jsonFile').click()">JSON Restore</button>
@@ -132,21 +129,6 @@
   </div>
 </div>
 
-<!-- SETTINGS MODAL -->
-<div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
-  <div class="modal">
-    <div class="modal-head"><h3>Google Apps Script URL</h3><button class="sm" onclick="closeSettings()">X</button></div>
-    <label>Web App URL (.../exec)</label>
-    <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    <div id="urlStatus" style="margin-top:8px;"></div>
-    <div class="modal-foot">
-      <button type="button" class="danger" onclick="clearUrl()">Clear</button>
-      <button type="button" onclick="closeSettings()">Close</button>
-      <button type="button" class="primary" onclick="saveSettings()">Save Link</button>
-    </div>
-  </div>
-</div>
-
 <!-- EDIT MODAL -->
 <div class="modal-bg" id="editModal" onclick="if(event.target===this) closeEdit()">
   <div class="modal">
@@ -174,7 +156,6 @@
 
 <script>
 const STORAGE_KEY = 'daily_diary_clean_v1';
-const URL_KEY = 'daily_diary_apps_script_url';
 
 let entries = loadEntries();
 let editingId = null;
@@ -200,68 +181,6 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt
 function showStatus(msg) {
   const el = document.getElementById('statusBar');
   el.innerHTML = `<div class="status">${esc(msg)}</div>`;
-}
-
-function getScriptUrl() { return localStorage.getItem(URL_KEY) || ''; }
-
-function openSettings() {
-  const u = getScriptUrl();
-  document.getElementById('scriptUrlInput').value = u;
-  document.getElementById('urlStatus').innerHTML = u
-    ? '<span style="color:#4ade80;font-size:0.82rem;">Link saved in browser.</span>'
-    : '<span style="color:#fbbf24;font-size:0.82rem;">No link saved yet.</span>';
-  document.getElementById('settingsModal').classList.add('open');
-}
-function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
-function saveSettings() {
-  const u = document.getElementById('scriptUrlInput').value.trim();
-  if (!u.startsWith('https://script.google.com/macros/s/') || !u.endsWith('/exec')) {
-    return alert('Please enter a valid Google Apps Script Web App URL (.../exec).');
-  }
-  localStorage.setItem(URL_KEY, u);
-  closeSettings();
-  showStatus('Google Apps Script link saved successfully.');
-}
-function clearUrl() {
-  if (!confirm('Remove saved URL?')) return;
-  localStorage.removeItem(URL_KEY);
-  openSettings();
-}
-
-function postSheet(payload) {
-  const u = getScriptUrl();
-  if (!u) return;
-  fetch(u, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).catch(err => console.warn('Sync failed (saved locally):', err));
-}
-
-function backupSheet() {
-  const u = getScriptUrl();
-  if (!u) return openSettings();
-  if (!confirm('Backup all current entries to Google Sheet?')) return;
-  postSheet({ action: 'fullBackup', entries });
-  showStatus('Full backup sent to Google Sheet.');
-}
-
-async function restoreSheet() {
-  const u = getScriptUrl();
-  if (!u) return openSettings();
-  if (!confirm('Replace current browser data with Google Sheet data?')) return;
-  showStatus('Fetching data from Google Sheet...');
-  try {
-    const res = await fetch(u + '?action=restore');
-    const data = await res.json();
-    if (!data || !Array.isArray(data.entries)) throw new Error('Invalid response format');
-    entries = data.entries;
-    saveEntries();
-    showStatus(`Restored ${entries.length} entries from Google Sheet.`);
-  } catch (err) {
-    alert('Restore failed: ' + err.message);
-  }
 }
 
 function renderEntries() {
@@ -301,8 +220,7 @@ function addDiary(ev) {
   document.getElementById('dNote').value = '';
   document.getElementById('dPlan').value = '';
   saveEntries();
-  postSheet({ action: 'addDiary', entry: en });
-  showStatus('Entry saved and synced to Google Sheet.');
+  showStatus('Entry saved locally.');
 }
 
 function openEdit(id) {
@@ -324,16 +242,33 @@ function saveEdit(ev) {
   en.plan = document.getElementById('edPlan').value.trim();
   closeEdit();
   saveEntries();
-  postSheet({ action: 'editDiary', entry: en });
-  showStatus('Entry updated and synced to Google Sheet.');
+  showStatus('Entry updated.');
 }
 
 function deleteDiary(id) {
   if (!confirm('Delete this diary entry?')) return;
   entries = entries.filter(x => x.id !== id);
   saveEntries();
-  postSheet({ action: 'deleteDiary', id: id });
-  showStatus('Entry deleted from app and Google Sheet.');
+  showStatus('Entry deleted.');
+}
+
+function exportCSV() {
+  if (entries.length === 0) {
+    return alert('No diary entries to export.');
+  }
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Date', 'Note', 'Plan'];
+  const sorted = [...entries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const rows = sorted.map(e => [csvEsc(e.date), csvEsc(e.note), csvEsc(e.plan || '')].join(','));
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `daily_diary_${stamp}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showStatus(`Exported ${entries.length} entries to CSV.`);
 }
 
 function exportJSON() {
@@ -342,6 +277,7 @@ function exportJSON() {
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries }, null, 2)], { type: 'application/json' }));
   a.download = `daily_diary_backup_${stamp}.json`;
   a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function importJSON(ev) {

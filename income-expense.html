@@ -29,7 +29,6 @@
     button.success { background: #15803d; border-color: var(--green); color: #fff; font-weight: 600; }
     button.transfer { background: #6d28d9; border-color: var(--purple); color: #fff; font-weight: 600; }
     button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
-    button.warn { background: #b45309; border-color: var(--amber); color: #fff; font-weight: 600; }
     button.sm { padding: 4px 8px; font-size: 0.78rem; }
     .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
     .tab-btn { background: var(--panel); color: var(--muted); font-weight: 600; }
@@ -67,7 +66,10 @@
     .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 480px; padding: 16px; }
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-    .status { font-size: 0.82rem; padding: 8px; border-radius: 8px; margin-top: 8px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); }
+    .status {
+      font-size: 0.85rem; padding: 10px 12px; border-radius: 8px; margin-top: 10px;
+      background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.4); color: #bbf7d0;
+    }
     @media print {
       .actions, .tabs, .no-print, .modal-bg { display: none !important; }
       body { background: #fff; color: #000; padding: 0; }
@@ -81,18 +83,13 @@
   <header>
     <div>
       <h1>Income & Expenses</h1>
-      <span style="font-size:0.8rem;color:var(--muted)">Clean Sync</span>
+      <span style="font-size:0.8rem;color:var(--muted)">Offline Tracker</span>
     </div>
     <div class="actions no-print">
-      <button class="warn" onclick="openSettings()">Settings</button>
-      <button class="success" onclick="backupSheet()">Sheet Backup</button>
-      <button class="primary" onclick="restoreSheet()">Sheet Restore</button>
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('jsonRestoreFile').click()">JSON Restore</button>
       <input type="file" id="jsonRestoreFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
-      <button onclick="exportCSV()">CSV Export</button>
-      <button onclick="document.getElementById('csvRestoreFile').click()">CSV Import</button>
-      <input type="file" id="csvRestoreFile" accept=".csv,text/csv" style="display:none" onchange="importCSV(event)" />
+      <button class="primary" onclick="exportCSV()">CSV Export</button>
     </div>
   </header>
 
@@ -136,6 +133,7 @@
         <div><label>Note</label><input type="text" id="eNote" placeholder="Details..." /></div>
         <div><button type="submit" class="primary" style="width:100%">+ Save Entry</button></div>
       </form>
+      <div id="entryStatus" class="status" style="display:none;"></div>
     </div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
@@ -144,7 +142,7 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th class="num">Running Bal</th><th>Note</th><th class="no-print">Action</th></tr></thead>
           <tbody id="entriesBody"></tbody>
         </table>
       </div>
@@ -204,7 +202,7 @@
       </div>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th class="num">Running Bal</th><th>Note</th><th class="no-print">Action</th></tr></thead>
           <tbody id="stmtBody"></tbody>
         </table>
       </div>
@@ -228,7 +226,7 @@
       <h2>Self Transfer History</h2>
       <div class="table-wrap">
         <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Category</th><th class="num">Amount</th><th>Note</th><th class="no-print">Action</th></tr></thead>
+          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Category</th><th class="num">Amount</th><th class="num">Running Bal</th><th>Note</th><th class="no-print">Action</th></tr></thead>
           <tbody id="trfBody"></tbody>
         </table>
       </div>
@@ -299,20 +297,6 @@
           <tbody id="catBody"></tbody>
         </table>
       </div>
-    </div>
-  </div>
-</div>
-
-<!-- SETTINGS MODAL -->
-<div class="modal-bg" id="settingsModal" onclick="if(event.target===this) closeSettings()">
-  <div class="modal">
-    <div class="modal-head"><h3>Google Apps Script URL</h3><button class="sm" onclick="closeSettings()">X</button></div>
-    <label>Web App URL (.../exec)</label>
-    <input type="text" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    <div id="urlStatus"></div>
-    <div class="modal-foot">
-      <button onclick="closeSettings()">Close</button>
-      <button class="primary" onclick="saveSettings()">Save</button>
     </div>
   </div>
 </div>
@@ -392,7 +376,6 @@
 
 <script>
 const KEY = 'inc_exp_v2_clean';
-const URL_KEY = 'my_google_apps_script_url';
 
 const DEFAULT_STATE = {
   accounts: [
@@ -444,64 +427,32 @@ function showTab(id) {
   renderAll();
 }
 
-function getScriptUrl() { return localStorage.getItem(URL_KEY) || ''; }
-function openSettings() {
-  const u = getScriptUrl();
-  document.getElementById('scriptUrlInput').value = u;
-  document.getElementById('urlStatus').innerHTML = u ? `<div class="status">URL saved.</div>` : '';
-  document.getElementById('settingsModal').classList.add('open');
-}
-function closeSettings() { document.getElementById('settingsModal').classList.remove('open'); }
-function saveSettings() {
-  const u = document.getElementById('scriptUrlInput').value.trim();
-  if (!u.startsWith('https://script.google.com/macros/s/') || !u.endsWith('/exec')) return alert('Invalid Apps Script URL');
-  localStorage.setItem(URL_KEY, u);
-  closeSettings();
-  alert('URL Saved!');
-}
-
-function postSheet(payload) {
-  const u = getScriptUrl();
-  if (!u) return;
-  fetch(u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
-    .catch(err => console.warn('Sync error:', err));
-}
-
-function backupSheet() {
-  const u = getScriptUrl();
-  if (!u) return openSettings();
-  if (!confirm('Overwrite Google Sheet with current browser data?')) return;
-  postSheet({ action: 'fullBackup', data: state });
-  alert('Backup sent to Google Sheet!');
-}
-
-async function restoreSheet() {
-  const u = getScriptUrl();
-  if (!u) return openSettings();
-  if (!confirm('Replace browser data with Google Sheet data?')) return;
-  try {
-    const res = await fetch(u + '?action=restore');
-    const data = await res.json();
-    if (!data || !Array.isArray(data.accounts)) throw new Error('Invalid response');
-    state = {
-      accounts: data.accounts.length ? data.accounts : DEFAULT_STATE.accounts,
-      persons: data.persons.length ? data.persons : DEFAULT_STATE.persons,
-      categories: data.categories.length ? data.categories : DEFAULT_STATE.categories,
-      entries: data.entries || []
-    };
-    saveState();
-    alert('Restored successfully!');
-  } catch (err) {
-    alert('Restore failed: ' + err.message);
-  }
-}
-
 function computeBalances() {
   let inc = 0, exp = 0;
   const accMap = {};
   state.accounts.forEach(a => accMap[a.name] = { ...a, current: Number(a.opening) || 0 });
   const perMap = {};
   state.persons.forEach(p => perMap[p.name] = { ...p, current: Number(p.opening) || 0 });
+
+  // Calculate chronological running balance per account
+  const accRunning = {};
+  state.accounts.forEach(a => accRunning[a.name] = Number(a.opening) || 0);
+  const runMap = {};
+
+  const chrono = state.entries.map((e, i) => ({ e, i })).sort((a, b) => {
+    const da = a.e.date || '';
+    const db = b.e.date || '';
+    if (da !== db) return da.localeCompare(db);
+    return b.i - a.i; // newest entries are at index 0, so reverse within same date
+  });
+
+  chrono.forEach(({ e }) => {
+    const amt = Number(e.amount) || 0;
+    const isCr = e.type === 'Credit';
+    if (accRunning[e.account] === undefined) accRunning[e.account] = 0;
+    accRunning[e.account] += isCr ? amt : -amt;
+    runMap[e.id] = accRunning[e.account];
+  });
 
   state.entries.forEach(e => {
     const amt = Number(e.amount) || 0;
@@ -513,7 +464,7 @@ function computeBalances() {
 
   const totalOpen = state.accounts.reduce((s, a) => s + (Number(a.opening) || 0), 0);
   const totalBal = Object.values(accMap).reduce((s, a) => s + a.current, 0);
-  return { inc, exp, net: inc - exp, totalOpen, totalBal, accList: Object.values(accMap), perList: Object.values(perMap) };
+  return { inc, exp, net: inc - exp, totalOpen, totalBal, accList: Object.values(accMap), perList: Object.values(perMap), runMap };
 }
 
 function openAccStmt(name) {
@@ -653,10 +604,11 @@ function renderStatement() {
 
   document.getElementById('stmtCount').textContent = `${visible.length} transactions`;
   document.getElementById('stmtBody').innerHTML = visible.length === 0
-    ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:16px;">No matching transactions found.</td></tr>`
+    ? `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:16px;">No matching transactions found.</td></tr>`
     : visible.map(e => {
         const isTrf = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
         const bCls = isTrf ? 'b-trf' : (e.type === 'Credit' ? 'b-inc' : 'b-exp');
+        const rBal = b.runMap[e.id] ?? 0;
         return `
           <tr>
             <td>${esc(e.date)}</td>
@@ -665,6 +617,7 @@ function renderStatement() {
             <td>${esc(e.person)}</td>
             <td>${esc(e.category)}</td>
             <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
+            <td class="num ${rBal >= 0 ? 'pos' : 'neg'}"><strong>${fmt(rBal)}</strong></td>
             <td>${esc(e.note)}</td>
             <td class="no-print">
               <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
@@ -733,11 +686,13 @@ function renderAll() {
 }
 
 function renderEntries() {
+  const b = computeBalances();
   const q = (document.getElementById('eSearch').value || '').toLowerCase();
   const list = state.entries.filter(e => [e.date, e.type, e.account, e.person, e.category, e.note, e.amount].some(v => String(v || '').toLowerCase().includes(q)));
   document.getElementById('entriesBody').innerHTML = list.map(e => {
     const isTrf = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
     const bCls = isTrf ? 'b-trf' : (e.type === 'Credit' ? 'b-inc' : 'b-exp');
+    const rBal = b.runMap[e.id] ?? 0;
     return `
       <tr>
         <td>${esc(e.date)}</td>
@@ -746,6 +701,7 @@ function renderEntries() {
         <td>${esc(e.person)}</td>
         <td>${esc(e.category)}</td>
         <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
+        <td class="num ${rBal >= 0 ? 'pos' : 'neg'}"><strong>${fmt(rBal)}</strong></td>
         <td>${esc(e.note)}</td>
         <td class="no-print">
           <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
@@ -756,21 +712,26 @@ function renderEntries() {
 }
 
 function renderTransfers() {
+  const b = computeBalances();
   const list = state.entries.filter(e => e.category === 'Self Transfer In' || e.category === 'Self Transfer Out');
-  document.getElementById('trfBody').innerHTML = list.map(e => `
-    <tr>
-      <td>${esc(e.date)}</td>
-      <td><span class="badge b-trf">${esc(e.type)}</span></td>
-      <td>${esc(e.account)}</td>
-      <td>${esc(e.category)}</td>
-      <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
-      <td>${esc(e.note)}</td>
-      <td class="no-print">
-        <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
-        <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
-      </td>
-    </tr>
-  `).join('');
+  document.getElementById('trfBody').innerHTML = list.map(e => {
+    const rBal = b.runMap[e.id] ?? 0;
+    return `
+      <tr>
+        <td>${esc(e.date)}</td>
+        <td><span class="badge b-trf">${esc(e.type)}</span></td>
+        <td>${esc(e.account)}</td>
+        <td>${esc(e.category)}</td>
+        <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
+        <td class="num ${rBal >= 0 ? 'pos' : 'neg'}"><strong>${fmt(rBal)}</strong></td>
+        <td>${esc(e.note)}</td>
+        <td class="no-print">
+          <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
+          <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
 }
 
 function addEntry(ev) {
@@ -789,7 +750,13 @@ function addEntry(ev) {
   document.getElementById('eAmt').value = '';
   document.getElementById('eNote').value = '';
   saveState();
-  postSheet({ action: 'addEntry', entry: en });
+
+  // Show account running balance right after adding entry
+  const b = computeBalances();
+  const accBal = b.runMap[en.id] ?? 0;
+  const statusEl = document.getElementById('entryStatus');
+  statusEl.style.display = 'block';
+  statusEl.innerHTML = `Entry सेव्ह झाली! <strong>${esc(en.account)}</strong> चे नवीन Running Balance: <strong>${fmt(accBal)}</strong>`;
 }
 
 function addTransfer(ev) {
@@ -819,9 +786,8 @@ function addTransfer(ev) {
   document.getElementById('tAmt').value = '';
   document.getElementById('tNote').value = '';
   saveState();
-  postSheet({ action: 'addEntry', entry: outEn });
-  postSheet({ action: 'addEntry', entry: inEn });
-  alert(`Transferred ${fmt(amount)} from ${from} to ${to}.`);
+  const b = computeBalances();
+  alert(`Transferred ${fmt(amount)} from ${from} to ${to}.\n${from} Balance: ${fmt(b.runMap[outEn.id] ?? 0)}\n${to} Balance: ${fmt(b.runMap[inEn.id] ?? 0)}`);
 }
 
 function openEdit(id) {
@@ -851,7 +817,6 @@ function saveEditEntry(ev) {
   en.note = document.getElementById('edNote').value.trim();
   closeEdit();
   saveState();
-  postSheet({ action: 'editEntry', entry: en });
 }
 
 function openEditAcc(id) {
@@ -879,7 +844,6 @@ function saveEditAcc(ev) {
   }
   closeEditAcc();
   saveState();
-  postSheet({ action: 'editAccount', account: a });
 }
 
 function openEditPer(id) {
@@ -907,7 +871,6 @@ function saveEditPer(ev) {
   }
   closeEditPer();
   saveState();
-  postSheet({ action: 'editPerson', person: p });
 }
 
 function openEditCat(id) {
@@ -931,14 +894,12 @@ function saveEditCat(ev) {
   }
   closeEditCat();
   saveState();
-  postSheet({ action: 'editCategory', category: c });
 }
 
 function delEntry(id) {
   if (!confirm('Delete this entry?')) return;
   state.entries = state.entries.filter(x => x.id !== id);
   saveState();
-  postSheet({ action: 'deleteEntry', id });
 }
 function addAccount(ev) {
   ev.preventDefault();
@@ -998,11 +959,12 @@ function exportCSV() {
     return alert('Export करण्यासाठी कोणतीही entry नाही.');
   }
 
-  const headers = ['Date', 'Type', 'Account', 'Person', 'Category', 'Amount', 'Note'];
+  const headers = ['Date', 'Type', 'Account', 'Person', 'Category', 'Amount', 'Running Balance', 'Note'];
   const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const b = computeBalances();
 
   const rows = state.entries.map(e => [
-    e.date, e.type, e.account, e.person, e.category, e.amount, e.note
+    e.date, e.type, e.account, e.person, e.category, e.amount, (b.runMap[e.id] ?? 0).toFixed(2), e.note
   ].map(csvEsc).join(','));
 
   const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
@@ -1017,113 +979,6 @@ function exportCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
-}
-
-function parseCSVLine(line) {
-  const result = [];
-  let cur = '';
-  let inQuotes = false;
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i];
-    if (inQuotes) {
-      if (ch === '"' && line[i + 1] === '"') {
-        cur += '"';
-        i++;
-      } else if (ch === '"') {
-        inQuotes = false;
-      } else {
-        cur += ch;
-      }
-    } else {
-      if (ch === '"') {
-        inQuotes = true;
-      } else if (ch === ',') {
-        result.push(cur.trim());
-        cur = '';
-      } else {
-        cur += ch;
-      }
-    }
-  }
-  result.push(cur.trim());
-  return result;
-}
-
-function importCSV(ev) {
-  const file = ev.target.files?.[0];
-  if (!file) return;
-
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const text = String(reader.result || '').replace(/^\uFEFF/, '').trim();
-      const lines = text.split(/\r?\n/).filter(l => l.trim() !== '');
-      if (lines.length < 2) {
-        return alert('CSV फाईलमध्ये डेटा सापडला नाही.');
-      }
-
-      const headers = parseCSVLine(lines[0]).map(h => h.toLowerCase());
-      const idx = name => headers.indexOf(name);
-
-      const iDate = idx('date');
-      const iType = idx('type');
-      const iAcc = idx('account');
-      const iPer = idx('person');
-      const iCat = idx('category');
-      const iAmt = idx('amount');
-      const iNote = idx('note');
-
-      if (iDate === -1 || iAmt === -1 || iType === -1) {
-        return alert('CSV फॉरमॅट चुकीचा आहे! (Date, Type, Account, Person, Category, Amount, Note हे headers आवश्यक आहेत)');
-      }
-
-      const replaceAll = confirm('सध्याच्या entries बदलून (Replace) नवीन CSV लोड करायची का?\n\nOK = Replace All\nCancel = सध्याच्या यादीत Add (Append) करा');
-
-      const imported = [];
-      const ts = Date.now();
-
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseCSVLine(lines[i]);
-        const amount = Number(cols[iAmt]) || 0;
-        const rawType = (cols[iType] || '').toLowerCase();
-        const type = rawType.includes('credit') || rawType.includes('inc') ? 'Credit' : 'Debit';
-        const account = (iAcc !== -1 && cols[iAcc]) ? cols[iAcc] : (state.accounts[0]?.name || 'Cash');
-        const person = (iPer !== -1 && cols[iPer]) ? cols[iPer] : 'Self';
-        const category = (iCat !== -1 && cols[iCat]) ? cols[iCat] : 'Other';
-        const date = cols[iDate] || new Date().toISOString().slice(0, 10);
-        const note = iNote !== -1 ? (cols[iNote] || '') : '';
-
-        if (amount <= 0) continue;
-
-        if (!state.accounts.some(a => a.name === account)) {
-          state.accounts.push({ id: 'acc-' + ts + '-' + i, name: account, type: 'Bank', opening: 0, alert: '' });
-        }
-        if (!state.persons.some(p => p.name === person)) {
-          state.persons.push({ id: 'per-' + ts + '-' + i, name: person, contact: '', opening: 0, notes: '' });
-        }
-        if (!state.categories.some(c => c.name === category)) {
-          state.categories.push({ id: 'cat-' + ts + '-' + i, name: category, type: type === 'Credit' ? 'Income' : 'Expense', opening: 0 });
-        }
-
-        imported.push({
-          id: 'ent-' + ts + '-' + i,
-          date, type, account, person, category, amount, note
-        });
-      }
-
-      if (imported.length === 0) {
-        return alert('CSV मध्ये एकही वैध (valid) entry आढळली नाही.');
-      }
-
-      state.entries = replaceAll ? imported : [...imported, ...state.entries];
-      saveState();
-      alert(`${imported.length} entries CSV मधून यशस्वीरीत्या Import झाल्या!`);
-    } catch (err) {
-      alert('CSV फाईल वाचताना त्रुटी आली: ' + err.message);
-    }
-    ev.target.value = '';
-  };
-  reader.readAsText(file, 'UTF-8');
 }
 
 const today = new Date().toISOString().slice(0, 10);

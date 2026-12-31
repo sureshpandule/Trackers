@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>स्कूल बस फी ट्रॅकर (School Bus Fee Tracker - Offline + Sheet Sync)</title>
+  <title>स्कूल बस फी ट्रॅकर (School Bus Fee Tracker - Offline)</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -102,7 +102,6 @@
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
     .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
     .status-ok { background: rgba(34,197,94,0.15); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
-    .status-err { background: rgba(245,158,11,0.15); color: #fde68a; border: 1px solid rgba(245,158,11,0.35); }
 
     @media print {
       .top-actions, .no-print, .modal-backdrop { display: none !important; }
@@ -122,8 +121,7 @@
     <div class="top-actions no-print">
       <button class="warning" onclick="openSettingsModal()">Settings</button>
       <button class="primary" onclick="openStudentsModal()">मुले / विद्यार्थी</button>
-      <button class="success" onclick="backupToGoogleSheet()">Sheet Backup</button>
-      <button class="primary" onclick="restoreFromGoogleSheet()">Sheet Restore</button>
+      <button class="success" onclick="exportCSV()">Export CSV</button>
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">JSON Restore</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
@@ -131,7 +129,7 @@
     </div>
   </header>
 
-  <div id="syncStatusBar"></div>
+  <div id="statusBar" class="no-print"></div>
   <div id="kpiGrid" class="kpi-grid"></div>
 
   <!-- Add Fee Entry -->
@@ -178,7 +176,7 @@
         <select id="filterStudent" onchange="renderAll()" style="width:180px;">
           <option value="ALL">सर्व विद्यार्थी</option>
         </select>
-        <button class="sm" onclick="exportCSV()">CSV</button>
+        <button class="sm success" onclick="exportCSV()">Export CSV</button>
       </div>
     </div>
     <div class="table-wrap">
@@ -207,7 +205,7 @@
 <div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
   <div class="modal">
     <div class="modal-header">
-      <h3>Settings (ड्रायव्हर आणि Google Sheets Sync)</h3>
+      <h3>Settings (ड्रायव्हर तपशील)</h3>
       <button class="sm" onclick="closeSettingsModal()">X</button>
     </div>
     <div class="field" style="margin-bottom:10px;">
@@ -218,17 +216,7 @@
       <label>ड्रायव्हर मोबाईल नंबर (WhatsApp)</label>
       <input type="tel" id="setDriverPhone" placeholder="उदा. 98XXXXXXXX" />
     </div>
-    <hr style="border:0;border-top:1px solid var(--border);margin:12px 0;" />
-    <p style="font-size:0.82rem; color:var(--muted); margin-bottom:8px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. लिंक सेव्ह असल्यास <strong>Sheet Backup</strong>, <strong>Sheet Restore</strong> आणि Add/Edit/Delete ऑटो-सिंक काम करेल.
-    </p>
-    <div class="field">
-      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
-      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    </div>
-    <div id="scriptUrlStatus"></div>
     <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">Clear Link</button>
       <button type="button" onclick="closeSettingsModal()">Close</button>
       <button type="button" class="primary" onclick="saveSettings()">Save Settings</button>
     </div>
@@ -305,7 +293,6 @@
 
 <script>
 const STORAGE_KEY = 'school_bus_fee_tracker_clean_v2';
-const SCRIPT_URL_KEY = 'school_bus_apps_script_url';
 
 const DEFAULT_STATE = {
   driverName: '',
@@ -345,24 +332,16 @@ function getStudent(id) {
   return state.students.find(s => s.id === id) || { name: '—', studentClass: '', defaultFee: 0 };
 }
 
-function calcStatus(fee, paid) {
-  const due = Math.max(0, (Number(fee) || 0) - (Number(paid) || 0));
-  const status = due === 0 && Number(fee) > 0 ? 'Paid' : (Number(paid) > 0 ? 'Partial' : 'Pending');
-  return { due, status };
-}
-
-function setSyncStatus(msg, isError = false) {
-  const el = document.getElementById('syncStatusBar');
+function showStatus(msg) {
+  const el = document.getElementById('statusBar');
   if (!el) return;
-  el.innerHTML = `<div class="status-msg ${isError ? 'status-err' : 'status-ok'}" style="margin-bottom:14px;">${esc(msg)}</div>`;
+  el.innerHTML = `<div class="status-msg status-ok" style="margin-bottom:14px;">${esc(msg)}</div>`;
 }
 
-// ===== SETTINGS & SYNC =====
+// ===== SETTINGS =====
 function openSettingsModal() {
   document.getElementById('setDriverName').value = state.driverName || '';
   document.getElementById('setDriverPhone').value = state.driverPhone || '';
-  document.getElementById('scriptUrlInput').value = '';
-  updateScriptUrlStatus();
   document.getElementById('settingsModal').classList.add('open');
 }
 
@@ -370,122 +349,12 @@ function closeSettingsModal() {
   document.getElementById('settingsModal').classList.remove('open');
 }
 
-function updateScriptUrlStatus() {
-  const el = document.getElementById('scriptUrlStatus');
-  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">लिंक सेव्ह आहे. Sheet Backup, Sheet Restore आणि ऑटो-सिंक सुरू आहे.</div>'
-    : '<div class="status-msg status-err">लिंक सेव्ह नाही. Google Sheets Sync साठी .../exec लिंक पेस्ट करा.</div>';
-}
-
 function saveSettings() {
   state.driverName = document.getElementById('setDriverName').value.trim();
   state.driverPhone = document.getElementById('setDriverPhone').value.trim();
-
-  const url = document.getElementById('scriptUrlInput').value.trim();
-  if (url) {
-    if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
-      alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
-      return;
-    }
-    localStorage.setItem(SCRIPT_URL_KEY, url);
-  }
-  document.getElementById('scriptUrlInput').value = '';
-  updateScriptUrlStatus();
   saveState();
   closeSettingsModal();
-
-  syncBusToSheet({
-    action: 'saveSettings',
-    driverName: state.driverName,
-    driverPhone: state.driverPhone
-  });
-}
-
-function clearScriptUrl() {
-  if (confirm('सेव्ह केलेली Google Apps Script लिंक काढून टाकायची का?')) {
-    localStorage.removeItem(SCRIPT_URL_KEY);
-    updateScriptUrlStatus();
-  }
-}
-
-function getScriptUrl() {
-  return localStorage.getItem(SCRIPT_URL_KEY) || '';
-}
-
-function syncBusToSheet(payload) {
-  const url = getScriptUrl();
-  if (!url) return;
-  fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  }).catch(err => console.warn('Sync failed:', err));
-}
-
-async function backupToGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('सर्व विद्यार्थी आणि बस फी नोंदी Google Sheet मध्ये बॅकअप करायच्या का? (सध्याचा Sheet मधील डेटा अपडेट होईल)')) return;
-
-  setSyncStatus('Google Sheet वर बॅकअप सुरू आहे...');
-  try {
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'fullBackup',
-        driverName: state.driverName || '',
-        driverPhone: state.driverPhone || '',
-        students: state.students,
-        entries: state.entries
-      })
-    });
-    setSyncStatus('Google Sheet वर बॅकअप यशस्वीरित्या पाठवला!');
-    alert('Backup sent to Google Sheet successfully!');
-  } catch (err) {
-    setSyncStatus('बॅकअप फेल झाला: ' + err.message, true);
-    alert('Failed to backup to Google Sheet.');
-  }
-}
-
-async function restoreFromGoogleSheet() {
-  const url = getScriptUrl();
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('Google Sheet मधून डेटा Restore करायचा का? (यामुळे या ब्राउझरमधील सध्याचा डेटा रिप्लेस होईल)')) return;
-
-  setSyncStatus('Google Sheet मधून डेटा आणत आहे...');
-  try {
-    const res = await fetch(`${url}?action=restore`);
-    if (!res.ok) throw new Error('Network error');
-    const data = await res.json();
-
-    if (!data || !Array.isArray(data.students) || !Array.isArray(data.entries)) {
-      throw new Error('Google Sheet मधून योग्य डेटा मिळाला नाही.');
-    }
-
-    state = {
-      driverName: data.driverName || state.driverName || '',
-      driverPhone: data.driverPhone || state.driverPhone || '',
-      students: data.students,
-      entries: data.entries
-    };
-    saveState();
-    setSyncStatus(`Restore यशस्वी! (${state.students.length} विद्यार्थी, ${state.entries.length} नोंदी)`);
-    alert('Data restored from Google Sheet successfully!');
-  } catch (err) {
-    setSyncStatus('Restore फेल झाला: ' + err.message, true);
-    alert('Restore failed. Please check Apps Script deployment (Anyone).');
-  }
+  showStatus('ड्रायव्हर तपशील सेव्ह झाला.');
 }
 
 // ===== STUDENTS =====
@@ -510,14 +379,7 @@ function addStudent(e) {
   e.target.reset();
   renderStudentsList();
   saveState();
-
-  syncBusToSheet({
-    action: 'addStudent',
-    id: st.id,
-    name: st.name,
-    studentClass: st.studentClass,
-    defaultFee: st.defaultFee
-  });
+  showStatus(`विद्यार्थी "${st.name}" जोडला गेला.`);
 }
 
 function deleteStudent(id) {
@@ -525,11 +387,7 @@ function deleteStudent(id) {
   state.students = state.students.filter(s => s.id !== id);
   renderStudentsList();
   saveState();
-
-  syncBusToSheet({
-    action: 'deleteStudent',
-    id
-  });
+  showStatus('विद्यार्थी काढून टाकला.');
 }
 
 function renderStudentsList() {
@@ -576,11 +434,9 @@ function addEntry(e) {
     openStudentsModal();
     return;
   }
-  const st = getStudent(studentId);
   const month = document.getElementById('inMonth').value;
   const fee = Number(document.getElementById('inFee').value) || 0;
   const paid = Number(document.getElementById('inPaid').value) || 0;
-  const { due, status } = calcStatus(fee, paid);
   const paidDate = document.getElementById('inPaidDate').value;
   const note = document.getElementById('inNote').value.trim();
 
@@ -589,22 +445,7 @@ function addEntry(e) {
   document.getElementById('inPaid').value = '0';
   document.getElementById('inNote').value = '';
   saveState();
-
-  syncBusToSheet({
-    action: 'addBusFee',
-    id: entry.id,
-    studentId,
-    month,
-    student: st.name,
-    studentClass: st.studentClass || '',
-    driver: state.driverName || '',
-    fee,
-    paid,
-    due,
-    status,
-    paidDate,
-    note
-  });
+  showStatus('बस फी नोंद स्थानिकरित्या सेव्ह झाली.');
 }
 
 function openEdit(id) {
@@ -633,39 +474,17 @@ function saveEdit(e) {
     item.paid = Number(document.getElementById('edPaid').value) || 0;
     item.paidDate = document.getElementById('edPaidDate').value;
     item.note = document.getElementById('edNote').value.trim();
-
-    const st = getStudent(item.studentId);
-    const { due, status } = calcStatus(item.fee, item.paid);
-
-    syncBusToSheet({
-      action: 'editBusFee',
-      id: item.id,
-      studentId: item.studentId,
-      month: item.month,
-      student: st.name,
-      studentClass: st.studentClass || '',
-      driver: state.driverName || '',
-      fee: item.fee,
-      paid: item.paid,
-      due,
-      status,
-      paidDate: item.paidDate,
-      note: item.note
-    });
   }
   closeEditModal();
   saveState();
+  showStatus('नोंद अपडेट झाली.');
 }
 
 function deleteEntry(id) {
   if (!confirm('ही नोंद डिलीट करायची का?')) return;
   state.entries = state.entries.filter(x => x.id !== id);
   saveState();
-
-  syncBusToSheet({
-    action: 'deleteBusFee',
-    id
-  });
+  showStatus('नोंद डिलीट झाली.');
 }
 
 function sendWA(id) {
@@ -700,7 +519,7 @@ function renderAll() {
   `;
 
   document.getElementById('entriesBody').innerHTML = visible.length === 0
-    ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">अजून कोणतीही नोंद नाही. नवीन नोंद करा किंवा Sheet / JSON मधून रिस्टोअर करा.</td></tr>`
+    ? `<tr><td colspan="10" style="text-align:center;color:var(--muted);padding:18px;">अजून कोणतीही नोंद नाही. नवीन नोंद करा किंवा JSON मधून रिस्टोअर करा.</td></tr>`
     : visible.map(e => {
         const st = getStudent(e.studentId);
         const due = Math.max(0, (Number(e.fee) || 0) - (Number(e.paid) || 0));
@@ -734,6 +553,7 @@ function exportJSON() {
   a.href = URL.createObjectURL(blob);
   a.download = `School_Bus_Backup_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function importJSON(event) {
@@ -746,6 +566,7 @@ function importJSON(event) {
       if (parsed && Array.isArray(parsed.students)) {
         state = parsed;
         saveState();
+        showStatus('JSON बॅकअप रिस्टोअर झाला.');
         alert('बॅकअप रिस्टोअर झाला!');
       } else alert('चुकीची JSON फाईल.');
     } catch { alert('फाईल वाचताना एरर आला.'); }
@@ -755,16 +576,33 @@ function importJSON(event) {
 }
 
 function exportCSV() {
-  let csv = '\uFEFFMonth,Student,Class,Fee,Paid,Due,Paid_Date,Note\n';
-  state.entries.forEach(e => {
+  if (state.entries.length === 0) {
+    return alert('निर्यात करण्यासाठी कोणतीही फी नोंद नाही.');
+  }
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Month', 'Student', 'Class', 'Fee', 'Paid', 'Due', 'Paid_Date', 'Note'];
+  const rows = state.entries.map(e => {
     const st = getStudent(e.studentId);
-    const due = Math.max(0, e.fee - e.paid);
-    csv += `${e.month},"${st.name}","${st.studentClass || ''}",${e.fee},${e.paid},${due},${e.paidDate || ''},"${(e.note || '').replace(/"/g,'""')}"\n`;
+    const due = Math.max(0, (Number(e.fee) || 0) - (Number(e.paid) || 0));
+    return [
+      csvEsc(e.month),
+      csvEsc(st.name),
+      csvEsc(st.studentClass || ''),
+      Number(e.fee) || 0,
+      Number(e.paid) || 0,
+      due,
+      csvEsc(e.paidDate || ''),
+      csvEsc(e.note || '')
+    ].join(',');
   });
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const stamp = new Date().toISOString().slice(0, 10);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-  a.download = 'School_Bus_Fees.csv';
+  a.download = `School_Bus_Fees_${stamp}.csv`;
   a.click();
+  URL.revokeObjectURL(a.href);
+  showStatus(`${state.entries.length} नोंदी CSV मध्ये एक्सपोर्ट झाल्या.`);
 }
 
 document.getElementById('inMonth').value = new Date().toISOString().slice(0, 7);

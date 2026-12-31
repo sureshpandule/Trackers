@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Car Trip, Fuel & Odometer Tracker</title>
+  <title>Car Trip, Fuel & Odometer Tracker (Offline)</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
@@ -121,12 +121,11 @@
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; }
-    .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px; border-radius: 8px; }
+    .status-msg { font-size: 0.84rem; margin-bottom: 12px; padding: 8px 10px; border-radius: 8px; }
     .status-ok { background: rgba(34,197,94,0.15); color: #86efac; border: 1px solid rgba(34,197,94,0.35); }
-    .status-err { background: rgba(245,158,11,0.15); color: #fde68a; border: 1px solid rgba(245,158,11,0.35); }
 
     @media print {
-      .top-actions, .tabs, .no-print, .modal-backdrop { display: none !important; }
+      .top-actions, .tabs, .no-print, .modal-backdrop, #statusBar { display: none !important; }
       body { background: #fff; color: #000; padding: 0; }
       .card, .kpi-card { border: 1px solid #ccc; background: #fff; color: #000; }
       th { background: #eee; color: #000; }
@@ -141,15 +140,15 @@
       <div class="plate"><span>IND</span> <b id="carRegTitle">MH22AM0521</b></div>
     </div>
     <div class="top-actions no-print">
-      <button class="warning" onclick="openSettingsModal()">⚙️ Settings</button>
-      <button class="success" id="btnSheetBackup" onclick="backupToSheet()">☁️ Sheet Backup</button>
-      <button class="purple" id="btnSheetRestore" onclick="restoreFromSheet()">🔄 Sheet Restore</button>
+      <button class="success" onclick="exportFuelCSV()">Export CSV</button>
       <button class="primary" onclick="exportJSON()">💾 JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">♻️ Restore JSON</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
       <button onclick="window.print()">🖨️ Print</button>
     </div>
   </header>
+
+  <div id="statusBar" class="no-print"></div>
 
   <div class="tabs no-print">
     <button class="tab-btn active" data-tab="dashboard" onclick="switchTab('dashboard')">Dashboard</button>
@@ -227,7 +226,7 @@
     <div class="card">
       <div class="card-header">
         <span class="card-title">Fuel & Odometer History</span>
-        <button class="sm no-print" onclick="exportFuelCSV()">📄 Export CSV</button>
+        <button class="sm success no-print" onclick="exportFuelCSV()">Export CSV</button>
       </div>
       <div class="table-wrap">
         <table>
@@ -337,29 +336,6 @@
   </section>
 </div>
 
-<!-- SETTINGS MODAL -->
-<div id="settingsModal" class="modal-backdrop" onclick="if(event.target===this) closeSettingsModal()">
-  <div class="modal">
-    <div class="modal-header">
-      <h3>⚙️ Settings (Google Apps Script Link)</h3>
-      <button class="sm" onclick="closeSettingsModal()">✕</button>
-    </div>
-    <p style="font-size:0.84rem; color:var(--muted); margin-bottom:12px;">
-      तुमची Google Apps Script Web App URL (<code>.../exec</code>) इथे सेव्ह करा. ही लिंक फक्त या डिव्हाइसच्या ब्राउझरमध्ये (<code>localStorage</code>) सुरक्षित राहील. नवीन Fuel आणि Trip एंट्री (तसेच Edit, Delete, Sheet Backup आणि Sheet Restore) Google Sheet मध्ये Sync होतील.
-    </p>
-    <div class="field">
-      <label for="scriptUrlInput">Google Apps Script Web App URL:</label>
-      <input type="password" id="scriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-    </div>
-    <div id="scriptUrlStatus"></div>
-    <div class="modal-footer">
-      <button type="button" class="danger" onclick="clearScriptUrl()">🗑️ Clear Link</button>
-      <button type="button" onclick="closeSettingsModal()">Close</button>
-      <button type="button" class="primary" onclick="saveScriptUrl()">💾 Save Link</button>
-    </div>
-  </div>
-</div>
-
 <!-- EDIT MODAL -->
 <div id="editModal" class="modal-backdrop" onclick="if(event.target===this) closeModal()">
   <div class="modal">
@@ -379,7 +355,6 @@
 
 <script>
 const STORAGE_KEY = 'car_tracker_clean_v1';
-const SCRIPT_URL_KEY = 'car_tracker_apps_script_url';
 
 const DEFAULT_DATA = {
   car: {
@@ -395,156 +370,10 @@ let mileageChartInstance = null;
 let costChartInstance = null;
 let modalCtx = null;
 
-// ===== SETTINGS & GOOGLE SHEETS SYNC FUNCTIONS =====
-function openSettingsModal() {
-  updateScriptUrlStatus();
-  document.getElementById('scriptUrlInput').value = '';
-  document.getElementById('settingsModal').classList.add('open');
-}
-
-function closeSettingsModal() {
-  document.getElementById('settingsModal').classList.remove('open');
-}
-
-function updateScriptUrlStatus() {
-  const el = document.getElementById('scriptUrlStatus');
-  el.innerHTML = localStorage.getItem(SCRIPT_URL_KEY)
-    ? '<div class="status-msg status-ok">✅ लिंक सेव्ह आहे. नवीन, Edit, Delete तसेच Sheet Backup / Restore वापरू शकता.</div>'
-    : '<div class="status-msg status-err">⚠️ लिंक सेव्ह नाही. कृपया .../exec लिंक पेस्ट करून Save Link दाबा.</div>';
-}
-
-function saveScriptUrl() {
-  const url = document.getElementById('scriptUrlInput').value.trim();
-  if (!url.startsWith('https://script.google.com/macros/s/') || !url.endsWith('/exec')) {
-    alert('कृपया योग्य Web App URL टाका (सुरुवात https://script.google.com/macros/s/ आणि शेवट /exec असलेली).');
-    return;
-  }
-  localStorage.setItem(SCRIPT_URL_KEY, url);
-  document.getElementById('scriptUrlInput').value = '';
-  updateScriptUrlStatus();
-}
-
-function clearScriptUrl() {
-  if (confirm('या डिव्हाइसवरून सेव्ह केलेली लिंक काढून टाकायची का?')) {
-    localStorage.removeItem(SCRIPT_URL_KEY);
-    updateScriptUrlStatus();
-  }
-}
-
-function syncCarDataToSheet(payload) {
-  const url = localStorage.getItem(SCRIPT_URL_KEY);
-  if (!url) return;
-  fetch(url, {
-    method: 'POST',
-    mode: 'no-cors',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload)
-  }).catch(err => console.warn('Google Sheets sync failed (entry saved locally):', err));
-}
-
-// ===== FULL SHEET BACKUP & RESTORE =====
-async function backupToSheet() {
-  const url = localStorage.getItem(SCRIPT_URL_KEY);
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  const btn = document.getElementById('btnSheetBackup');
-  const origText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = '⏳ Backing up...';
-
-  try {
-    const m = computeFuelMetrics();
-    const payload = {
-      action: 'fullBackup',
-      car: state.car || DEFAULT_DATA.car,
-      fuelEntries: m.rows.map(r => ({
-        id: r.id,
-        date: r.date,
-        odometer: r.odometer,
-        distance: r.dist ?? '',
-        liters: r.liters,
-        cost: r.cost,
-        mileage: r.mileage !== null ? Number(r.mileage.toFixed(2)) : '',
-        cumFuel: Number(r.cumFuel.toFixed(2)),
-        cumCost: Number(r.cumCost.toFixed(2)),
-        avgMileage: rowNumOrBlank(r.avgMileage),
-        note: r.note || ''
-      })),
-      trips: state.trips.map(t => ({
-        id: t.id,
-        date: t.date,
-        from: t.from,
-        to: t.to,
-        startOdo: t.startOdo,
-        endOdo: t.endOdo,
-        distance: Math.max(0, (Number(t.endOdo) || 0) - (Number(t.startOdo) || 0)),
-        note: t.note || ''
-      }))
-    };
-
-    await fetch(url, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload)
-    });
-
-    alert('✅ Google Sheet वर पूर्ण Backup पाठवला आहे! कृपया Sheet तपासा.');
-  } catch (err) {
-    console.error(err);
-    alert('❌ Backup पाठवताना अडचण आली. इंटरनेट कनेक्शन आणि Apps Script लिंक तपासा.');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = origText;
-  }
-}
-
-function rowNumOrBlank(v) {
-  return v !== null && v !== undefined ? Number(v.toFixed(2)) : '';
-}
-
-async function restoreFromSheet() {
-  const url = localStorage.getItem(SCRIPT_URL_KEY);
-  if (!url) {
-    alert('कृपया आधी Settings मध्ये जाऊन Google Apps Script लिंक सेव्ह करा.');
-    openSettingsModal();
-    return;
-  }
-  if (!confirm('Google Sheet मधील डेटा अ‍ॅपमध्ये Restore करायचा का? यामुळे सध्याच्या ब्राउझरमधील डेटा अपडेट होईल.')) {
-    return;
-  }
-
-  const btn = document.getElementById('btnSheetRestore');
-  const origText = btn.textContent;
-  btn.disabled = true;
-  btn.textContent = '⏳ Restoring...';
-
-  try {
-    const res = await fetch(url + '?action=restore', { method: 'GET' });
-    if (!res.ok) throw new Error('HTTP ' + res.status);
-    const data = await res.json();
-
-    if (data && (Array.isArray(data.fuelEntries) || Array.isArray(data.trips))) {
-      state = {
-        car: data.car || state.car || DEFAULT_DATA.car,
-        fuelEntries: Array.isArray(data.fuelEntries) ? data.fuelEntries : [],
-        trips: Array.isArray(data.trips) ? data.trips : []
-      };
-      saveState();
-      alert(`✅ Google Sheet मधून Restore झाले!\nFuel Entries: ${state.fuelEntries.length}\nTrips: ${state.trips.length}`);
-    } else {
-      alert('⚠️ Google Sheet मधून योग्य डेटा मिळाला नाही. कृपया Apps Script मध्ये नवीन doGet कोड टाकून New Deployment करा.');
-    }
-  } catch (err) {
-    console.error(err);
-    alert('❌ Restore करताना अडचण आली. Apps Script ची deployment setting "Anyone" आहे का ते तपासा.');
-  } finally {
-    btn.disabled = false;
-    btn.textContent = origText;
-  }
+function showStatus(msg) {
+  const el = document.getElementById('statusBar');
+  if (!el) return;
+  el.innerHTML = `<div class="status-msg status-ok">${esc(msg)}</div>`;
 }
 
 // ===== CORE APP FUNCTIONS =====
@@ -696,7 +525,7 @@ function renderAll() {
   `;
 
   document.getElementById('dashFuelBody').innerHTML = m.rows.length === 0
-    ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">No fuel entries yet. Add your first refill or restore from Google Sheet / JSON.</td></tr>`
+    ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">No fuel entries yet. Add your first refill or restore from JSON.</td></tr>`
     : [...m.rows].reverse().map(r => `
       <tr>
         <td>${fmtDateIN(r.date)}</td>
@@ -811,25 +640,7 @@ function addFuelEntry(e) {
   e.target.reset();
   document.getElementById('fuelDate').value = new Date().toISOString().slice(0, 10);
   saveState();
-
-  const m = computeFuelMetrics();
-  const row = m.rows.find(r => r.id === newId);
-  if (row) {
-    syncCarDataToSheet({
-      action: 'addFuel',
-      id: row.id,
-      date: row.date,
-      odometer: row.odometer,
-      distance: row.dist ?? '',
-      liters: row.liters,
-      cost: row.cost,
-      mileage: row.mileage !== null ? Number(row.mileage.toFixed(2)) : '',
-      cumFuel: Number(row.cumFuel.toFixed(2)),
-      cumCost: Number(row.cumCost.toFixed(2)),
-      avgMileage: row.avgMileage !== null ? Number(row.avgMileage.toFixed(2)) : '',
-      note: row.note
-    });
-  }
+  showStatus('Fuel refill entry saved locally.');
 }
 
 function addTrip(e) {
@@ -841,7 +652,7 @@ function addTrip(e) {
     return;
   }
   const newId = 't-' + Date.now();
-  const newTrip = {
+  state.trips.push({
     id: newId,
     date: document.getElementById('tripDate').value,
     from: document.getElementById('tripFrom').value.trim(),
@@ -849,23 +660,11 @@ function addTrip(e) {
     startOdo,
     endOdo,
     note: document.getElementById('tripNote').value.trim()
-  };
-  state.trips.push(newTrip);
+  });
   e.target.reset();
   document.getElementById('tripDate').value = new Date().toISOString().slice(0, 10);
   saveState();
-
-  syncCarDataToSheet({
-    action: 'addTrip',
-    id: newTrip.id,
-    date: newTrip.date,
-    from: newTrip.from,
-    to: newTrip.to,
-    startOdo: newTrip.startOdo,
-    endOdo: newTrip.endOdo,
-    distance: Math.max(0, newTrip.endOdo - newTrip.startOdo),
-    note: newTrip.note
-  });
+  showStatus('Trip saved locally.');
 }
 
 function openEdit(kind, id) {
@@ -919,52 +718,26 @@ function saveModalEdit(e) {
     }
     closeModal();
     saveState();
-
-    const m = computeFuelMetrics();
-    const row = m.rows.find(r => r.id === id);
-    if (row) {
-      syncCarDataToSheet({
-        action: 'editFuel',
-        id: row.id,
-        date: row.date,
-        odometer: row.odometer,
-        distance: row.dist ?? '',
-        liters: row.liters,
-        cost: row.cost,
-        mileage: row.mileage !== null ? Number(row.mileage.toFixed(2)) : '',
-        cumFuel: Number(row.cumFuel.toFixed(2)),
-        cumCost: Number(row.cumCost.toFixed(2)),
-        avgMileage: row.avgMileage !== null ? Number(row.avgMileage.toFixed(2)) : '',
-        note: row.note
-      });
-    }
+    showStatus('Fuel entry updated.');
   } else {
+    const startOdo = Number(document.getElementById('ed_start').value) || 0;
+    const endOdo = Number(document.getElementById('ed_end').value) || 0;
+    if (endOdo < startOdo) {
+      alert('End Odometer cannot be less than Start Odometer.');
+      return;
+    }
     const item = state.trips.find(x => x.id === id);
     if (item) {
       item.date = document.getElementById('ed_date').value;
       item.from = document.getElementById('ed_from').value.trim();
       item.to = document.getElementById('ed_to').value.trim();
-      item.startOdo = Number(document.getElementById('ed_start').value) || 0;
-      item.endOdo = Number(document.getElementById('ed_end').value) || 0;
+      item.startOdo = startOdo;
+      item.endOdo = endOdo;
       item.note = document.getElementById('ed_note').value.trim();
-
-      closeModal();
-      saveState();
-
-      syncCarDataToSheet({
-        action: 'editTrip',
-        id: item.id,
-        date: item.date,
-        from: item.from,
-        to: item.to,
-        startOdo: item.startOdo,
-        endOdo: item.endOdo,
-        distance: Math.max(0, item.endOdo - item.startOdo),
-        note: item.note
-      });
-      return;
     }
     closeModal();
+    saveState();
+    showStatus('Trip updated.');
   }
 }
 
@@ -972,10 +745,10 @@ function deleteItem(kind, id) {
   if (!confirm('Delete this entry?')) return;
   if (kind === 'fuel') {
     state.fuelEntries = state.fuelEntries.filter(x => x.id !== id);
-    syncCarDataToSheet({ action: 'deleteFuel', id: id });
+    showStatus('Fuel entry deleted.');
   } else {
     state.trips = state.trips.filter(x => x.id !== id);
-    syncCarDataToSheet({ action: 'deleteTrip', id: id });
+    showStatus('Trip deleted.');
   }
   saveState();
 }
@@ -986,6 +759,7 @@ function exportJSON() {
   a.href = URL.createObjectURL(blob);
   a.download = `Car_Tracker_Backup_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
+  URL.revokeObjectURL(a.href);
 }
 
 function importJSON(event) {
@@ -998,6 +772,7 @@ function importJSON(event) {
       if (parsed && Array.isArray(parsed.fuelEntries)) {
         state = { car: parsed.car || DEFAULT_DATA.car, fuelEntries: parsed.fuelEntries, trips: parsed.trips || [] };
         saveState();
+        showStatus('JSON backup restored successfully.');
         alert('Backup restored successfully!');
       } else alert('Invalid JSON backup.');
     } catch { alert('Error reading file.'); }
@@ -1008,15 +783,31 @@ function importJSON(event) {
 
 function exportFuelCSV() {
   const m = computeFuelMetrics();
-  let csv = 'Date,Odometer_KM,Distance_KM,Fuel_Liters,Cost_Rs,Mileage_KMPL,Cum_Fuel_L,Cum_Cost_Rs,Avg_Mileage_KMPL,Note\n';
-  m.rows.forEach(r => {
-    csv += `${r.date},${r.odometer},${r.dist ?? ''},${r.liters},${r.cost},${r.mileage ? r.mileage.toFixed(2) : ''},${r.cumFuel.toFixed(2)},${r.cumCost.toFixed(2)},${r.avgMileage ? r.avgMileage.toFixed(2) : ''},"${(r.note || '').replace(/"/g,'""')}"\n`;
-  });
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  if (m.rows.length === 0) {
+    return alert('No fuel entries to export.');
+  }
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Date', 'Odometer_KM', 'Distance_KM', 'Fuel_Liters', 'Cost_Rs', 'Mileage_KMPL', 'Cum_Fuel_L', 'Cum_Cost_Rs', 'Avg_Mileage_KMPL', 'Note'];
+  const rows = m.rows.map(r => [
+    csvEsc(r.date),
+    r.odometer,
+    r.dist ?? '',
+    r.liters,
+    r.cost,
+    r.mileage !== null ? r.mileage.toFixed(2) : '',
+    r.cumFuel.toFixed(2),
+    r.cumCost.toFixed(2),
+    r.avgMileage !== null ? r.avgMileage.toFixed(2) : '',
+    csvEsc(r.note || '')
+  ].join(','));
+  const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+  const stamp = new Date().toISOString().slice(0, 10);
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'Car_Fuel_Odometer.csv';
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `Car_Fuel_Odometer_${stamp}.csv`;
   a.click();
+  URL.revokeObjectURL(a.href);
+  showStatus(`Exported ${m.rows.length} fuel entries to CSV.`);
 }
 
 const today = new Date().toISOString().slice(0, 10);

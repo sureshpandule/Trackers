@@ -90,6 +90,7 @@
       <button onclick="document.getElementById('jsonRestoreFile').click()">JSON Restore</button>
       <input type="file" id="jsonRestoreFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
       <button class="primary" onclick="exportCSV()">CSV Export</button>
+      <button class="danger" onclick="clearAllData()">Clear All Data</button>
     </div>
   </header>
 
@@ -434,7 +435,6 @@ function computeBalances() {
   const perMap = {};
   state.persons.forEach(p => perMap[p.name] = { ...p, current: Number(p.opening) || 0 });
 
-  // Calculate chronological running balance per account
   const accRunning = {};
   state.accounts.forEach(a => accRunning[a.name] = Number(a.opening) || 0);
   const runMap = {};
@@ -443,7 +443,7 @@ function computeBalances() {
     const da = a.e.date || '';
     const db = b.e.date || '';
     if (da !== db) return da.localeCompare(db);
-    return b.i - a.i; // newest entries are at index 0, so reverse within same date
+    return b.i - a.i;
   });
 
   chrono.forEach(({ e }) => {
@@ -751,7 +751,6 @@ function addEntry(ev) {
   document.getElementById('eNote').value = '';
   saveState();
 
-  // Show account running balance right after adding entry
   const b = computeBalances();
   const accBal = b.runMap[en.id] ?? 0;
   const statusEl = document.getElementById('entryStatus');
@@ -979,6 +978,19 @@ function exportCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+function clearAllData() {
+  if (!confirm('सर्व Entries डिलीट करून फाईल पूर्णपणे क्लिअर करायची का?')) return;
+  if (!confirm('ही कृती परत फिरवता (Undo) येणार नाही. तुम्हाला नक्की पुढे जायचे आहे का?')) return;
+
+  state.entries = [];
+  saveState();
+
+  const statusEl = document.getElementById('entryStatus');
+  if (statusEl) statusEl.style.display = 'none';
+
+  alert('सर्व Entries यशस्वीरीत्या डिलीट झाल्या आहेत!');
 }
 
 const today = new Date().toISOString().slice(0, 10);

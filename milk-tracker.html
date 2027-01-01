@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Daily Milk Sheet Tracker (Offline)</title>
+  <title>Daily Milk Sheet Tracker (Pro Offline)</title>
   <style>
     :root {
       --bg: #090e17;
       --panel: #111827;
       --panel-2: #1f2937;
+      --panel-3: #172033;
       --text: #f3f4f6;
       --muted: #9ca3af;
       --border: #374151;
@@ -17,73 +18,123 @@
       --green: #22c55e;
       --red: #ef4444;
       --amber: #f59e0b;
+      --cal-zero-bg: rgba(239, 68, 68, 0.14);
+      --cal-milk-bg: rgba(34, 197, 94, 0.12);
+      --cal-pay-bg: rgba(56, 189, 248, 0.15);
+      --row-hover: rgba(255, 255, 255, 0.04);
+      --thead-text: #bae6fd;
+      --header-bg: linear-gradient(135deg, #0c4a6e, #0369a1);
+      --header-border: #0284c7;
     }
+
+    body.light {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --panel-2: #f8fafc;
+      --panel-3: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: #cbd5e1;
+      --accent: #0284c7;
+      --accent-dark: #0369a1;
+      --green: #16a34a;
+      --red: #dc2626;
+      --amber: #d97706;
+      --cal-zero-bg: #fee2e2;
+      --cal-milk-bg: #dcfce7;
+      --cal-pay-bg: #e0f2fe;
+      --row-hover: #f1f5f9;
+      --thead-text: #0f172a;
+      --header-bg: linear-gradient(135deg, #0284c7, #0369a1);
+      --header-border: #0369a1;
+    }
+
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 12px; line-height: 1.5; }
-    .container { max-width: 1280px; margin: 0 auto; }
+    body { background: var(--bg); color: var(--text); padding: 12px; line-height: 1.5; transition: background 0.2s, color 0.2s; }
+    .container { max-width: 1320px; margin: 0 auto; }
 
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-      background: linear-gradient(135deg, #0c4a6e, #0369a1); border: 1px solid #0284c7;
+      background: var(--header-bg); border: 1px solid var(--header-border); color: #fff;
       padding: 16px 20px; border-radius: 16px; margin-bottom: 16px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
     }
     header h1 { font-size: 1.35rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
-    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    header .sub { font-size: 0.78rem; color: #e0f2fe; margin-top: 2px; }
+    .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
     button {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 14px; border-radius: 10px; cursor: pointer; font-size: 0.84rem; font-weight: 600;
+      padding: 8px 13px; border-radius: 10px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
       display: inline-flex; align-items: center; justify-content: center; gap: 6px; transition: all 0.15s ease;
     }
-    button:hover { border-color: var(--accent); background: #2d3748; }
+    header button {
+      background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+    }
+    header button:hover { background: rgba(255,255,255,0.24); border-color: #fff; }
+    button:hover { border-color: var(--accent); }
     button:active { transform: scale(0.97); }
     button.primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
-    button.primary:hover { background: #0369a1; }
+    button.primary:hover { opacity: 0.92; }
     button.success { background: #15803d; border-color: #22c55e; color: #fff; }
     button.success:hover { background: #166534; }
     button.warning { background: #b45309; border-color: #f59e0b; color: #fff; }
     button.warning:hover { background: #92400e; }
     button.danger { background: #991b1b; border-color: #ef4444; color: #fff; }
     button.danger:hover { background: #7f1d1d; }
-    button.sm { padding: 5px 9px; font-size: 0.78rem; border-radius: 8px; }
+    button.sm { padding: 5px 9px; font-size: 0.76rem; border-radius: 8px; }
+    button.chip { padding: 4px 8px; font-size: 0.74rem; border-radius: 6px; background: var(--panel-3); border-color: var(--border); }
+    button.chip:hover { border-color: var(--accent); }
 
     .kpi-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
       gap: 12px; margin-bottom: 16px;
     }
     .kpi-card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 14px 16px;
-      display: flex; flex-direction: column; gap: 4px;
+      display: flex; flex-direction: column; gap: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.06);
     }
-    .kpi-label { font-size: 0.78rem; color: var(--muted); font-weight: 500; text-transform: uppercase; letter-spacing: 0.03em; }
+    .kpi-label { font-size: 0.74rem; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.03em; }
     .kpi-value { font-size: 1.3rem; font-weight: 800; color: var(--accent); }
-    .kpi-value.green { color: #4ade80; }
-    .kpi-value.red { color: #f87171; }
-    .kpi-value.amber { color: #fbbf24; }
+    .kpi-sub { font-size: 0.72rem; color: var(--muted); }
+    .kpi-value.green { color: var(--green); }
+    .kpi-value.red { color: var(--red); }
+    .kpi-value.amber { color: var(--amber); }
 
     .card {
       background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px; margin-bottom: 16px;
+      padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 10px rgba(0,0,0,0.06);
     }
     .card-header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px;
     }
-    .card-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 6px; }
+    .card-title { font-size: 1.05rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
     .filters-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
+    /* View Tabs */
+    .view-tabs {
+      display: inline-flex; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; gap: 3px;
+    }
+    .view-tab {
+      border: none; background: transparent; color: var(--muted); padding: 6px 12px;
+      border-radius: 7px; font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .view-tab.active { background: var(--accent-dark); color: #fff; }
+
     .form-grid {
-      display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px;
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr)); gap: 12px;
       align-items: end;
     }
     .field { display: flex; flex-direction: column; gap: 5px; }
-    .field label { font-size: 0.78rem; color: var(--muted); font-weight: 600; }
+    .field label { font-size: 0.75rem; color: var(--muted); font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+    .quick-liters { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
     input, select {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 9px 11px; border-radius: 10px; font-size: 0.86rem; width: 100%;
+      padding: 9px 11px; border-radius: 10px; font-size: 0.85rem; width: 100%;
     }
-    input[type="file"] { padding: 6px 8px; font-size: 0.78rem; cursor: pointer; }
+    input[type="file"] { padding: 6px 8px; font-size: 0.76rem; cursor: pointer; }
     input:focus, select:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.2); }
 
     .preview-box {
@@ -91,60 +142,107 @@
       background: var(--panel-2); padding: 4px 8px; border-radius: 8px; border: 1px solid var(--border);
     }
     .preview-box img { width: 32px; height: 32px; object-fit: cover; border-radius: 4px; border: 1px solid var(--accent); }
-    .preview-box span { font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 120px; }
+    .preview-box span { font-size: 0.75rem; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 140px; }
 
-    .table-wrap { overflow-x: auto; max-height: 620px; border-radius: 10px; border: 1px solid var(--border); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    /* Table */
+    .table-wrap { overflow-x: auto; max-height: 600px; border-radius: 10px; border: 1px solid var(--border); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
     thead th {
       position: sticky; top: 0; z-index: 10;
-      background: #172033; color: #bae6fd; font-weight: 700;
-      padding: 10px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
+      background: var(--panel-3); color: var(--thead-text); font-weight: 700;
+      padding: 10px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
     }
-    tbody td { padding: 9px 12px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; vertical-align: middle; }
-    tbody tr:hover td { background: rgba(255, 255, 255, 0.03); }
-    tbody tr.zero-row td { color: #fca5a5; background: rgba(239, 68, 68, 0.06); }
-    tbody tr.paid-row td { background: rgba(34, 197, 94, 0.09); }
+    tbody td { padding: 8px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; vertical-align: middle; }
+    tbody tr:hover td { background: var(--row-hover); }
+    tbody tr.zero-row td { color: var(--red); background: var(--cal-zero-bg); }
+    tbody tr.paid-row td { background: var(--cal-milk-bg); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .amt-orange { color: #fb923c; font-weight: 600; }
-    .amt-green { color: #4ade80; font-weight: 700; }
+    .amt-orange { color: var(--amber); font-weight: 600; }
+    .amt-green { color: var(--green); font-weight: 700; }
+
+    .badge {
+      display: inline-block; padding: 2px 7px; border-radius: 99px; font-size: 0.72rem; font-weight: 700;
+    }
+    .badge-m { background: rgba(245, 158, 11, 0.18); color: var(--amber); }
+    .badge-e { background: rgba(99, 102, 241, 0.2); color: #818cf8; }
+    body.light .badge-e { color: #4f46e5; }
+    .badge-a { background: rgba(56, 189, 248, 0.18); color: var(--accent); }
 
     .thumb-wrap { display: inline-flex; align-items: center; gap: 6px; }
     .receipt-thumb {
-      width: 34px; height: 34px; object-fit: cover; border-radius: 6px;
+      width: 32px; height: 32px; object-fit: cover; border-radius: 6px;
       border: 1px solid var(--accent); cursor: pointer; transition: transform 0.15s;
     }
     .receipt-thumb:hover { transform: scale(1.12); }
 
+    /* Calendar View */
+    .cal-controls { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+    .cal-day-hdr { text-align: center; font-size: 0.74rem; font-weight: 700; color: var(--muted); padding: 4px 0; }
+    .cal-cell {
+      min-height: 78px; background: var(--panel-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 6px; cursor: pointer; display: flex; flex-direction: column;
+      justify-content: space-between; transition: border-color 0.15s, transform 0.1s;
+    }
+    .cal-cell:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .cal-cell.empty { background: transparent; border: none; cursor: default; pointer-events: none; }
+    .cal-cell.has-milk { background: var(--cal-milk-bg); border-color: rgba(34, 197, 94, 0.4); }
+    .cal-cell.is-zero { background: var(--cal-zero-bg); border-color: rgba(239, 68, 68, 0.4); }
+    .cal-cell.today { box-shadow: inset 0 0 0 2px var(--accent); }
+    .cal-date { font-size: 0.78rem; font-weight: 700; color: var(--text); }
+    .cal-info { font-size: 0.72rem; font-weight: 700; line-height: 1.25; }
+    .cal-l { color: var(--green); }
+    .cal-cell.is-zero .cal-l { color: var(--red); }
+    .cal-p { color: var(--accent); font-size: 0.68rem; }
+
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.8);
+      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.78);
       display: none; align-items: center; justify-content: center; padding: 16px; z-index: 1000;
       backdrop-filter: blur(3px);
     }
     .modal-backdrop.open { display: flex; }
     .modal {
       background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
-      width: 100%; max-width: 520px; padding: 20px; max-height: 92vh; overflow-y: auto;
+      width: 100%; max-width: 560px; padding: 20px; max-height: 92vh; overflow-y: auto;
     }
     .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 1px solid var(--border); padding-bottom: 10px; }
     .modal-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 
-    .status-msg { font-size: 0.84rem; margin-top: 8px; padding: 8px 10px; border-radius: 8px; }
-    .status-ok { background: rgba(34, 197, 94, 0.15); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); }
+    .status-msg { font-size: 0.84rem; padding: 9px 12px; border-radius: 10px; margin-bottom: 12px; font-weight: 600; }
+    .status-ok { background: rgba(34, 197, 94, 0.15); color: var(--green); border: 1px solid rgba(34, 197, 94, 0.35); }
+    .status-warn { background: rgba(245, 158, 11, 0.15); color: var(--amber); border: 1px solid rgba(245, 158, 11, 0.35); }
+
+    .stat-summary-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px; text-align: center;
+    }
+    .stat-box .lbl { font-size: 0.72rem; color: var(--muted); }
+    .stat-box .val { font-size: 1rem; font-weight: 800; margin-top: 2px; }
 
     #lightboxImg { max-width: 100%; max-height: 75vh; border-radius: 10px; border: 1px solid var(--border); display: block; margin: 0 auto; }
 
     @media (max-width: 640px) {
       header { padding: 14px; }
-      .top-actions button { padding: 7px 10px; font-size: 0.78rem; }
+      .top-actions button { padding: 6px 9px; font-size: 0.74rem; }
       .kpi-grid { grid-template-columns: repeat(2, 1fr); }
       .form-grid { grid-template-columns: 1fr 1fr; }
+      .span-mobile-2 { grid-column: 1 / -1; }
+      .cal-cell { min-height: 58px; padding: 4px; }
+      .cal-info { font-size: 0.64rem; }
     }
 
     @media print {
       .top-actions, .no-print, .modal-backdrop { display: none !important; }
-      body { background: #fff; color: #000; padding: 0; }
-      .card, .kpi-card { border: 1px solid #ccc; background: #fff; color: #000; }
-      thead th { background: #eee; color: #000; position: static; }
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      header { background: #fff !important; color: #000 !important; border: 1px solid #ccc; box-shadow: none; padding: 10px 14px; }
+      header .sub { color: #555 !important; }
+      .card, .kpi-card { border: 1px solid #ccc; background: #fff !important; color: #000 !important; box-shadow: none; break-inside: avoid; }
+      .kpi-value, .amt-orange, .amt-green { color: #000 !important; }
+      thead th { background: #eee !important; color: #000 !important; position: static; border-bottom: 1px solid #999; }
+      tbody td { border-bottom: 1px solid #ddd; color: #000 !important; }
       .table-wrap { max-height: none; overflow: visible; border: none; }
     }
   </style>
@@ -153,11 +251,14 @@
 <div class="container">
   <header>
     <div>
-      <h1>Daily Milk Sheet</h1>
+      <h1>🥛 Daily Milk Sheet</h1>
+      <div class="sub">Morning / Evening • Calendar View • Light / Dark Mode</div>
     </div>
     <div class="top-actions no-print">
-      <button class="primary" onclick="openSupplierModal()">Suppliers</button>
-      <button class="success" onclick="exportCSV()">Export CSV</button>
+      <button id="themeToggleBtn" onclick="toggleTheme()" title="Switch Light/Dark Mode">☀️ Light</button>
+      <button onclick="openSupplierModal()">Suppliers</button>
+      <button onclick="openStatementModal()">Statement</button>
+      <button onclick="exportCSV()">Export CSV</button>
       <button onclick="exportJSON()">JSON Backup</button>
       <button onclick="document.getElementById('restoreInput').click()">JSON Restore</button>
       <input type="file" id="restoreInput" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
@@ -184,8 +285,23 @@
         <input type="date" id="inDate" required />
       </div>
       <div class="field">
+        <label>Shift / Time</label>
+        <select id="inShift">
+          <option value="Morning">🌅 Morning</option>
+          <option value="Evening">🌇 Evening</option>
+          <option value="All Day">📅 All Day</option>
+        </select>
+      </div>
+      <div class="field span-mobile-2">
         <label>Milk Taken (L)</label>
         <input type="number" step="0.25" min="0" id="inLiters" required value="1.0" />
+        <div class="quick-liters">
+          <button type="button" class="chip" onclick="setQuickLiters(0)">0 L</button>
+          <button type="button" class="chip" onclick="setQuickLiters(0.5)">0.5 L</button>
+          <button type="button" class="chip" onclick="setQuickLiters(1)">1 L</button>
+          <button type="button" class="chip" onclick="setQuickLiters(1.5)">1.5 L</button>
+          <button type="button" class="chip" onclick="setQuickLiters(2)">2 L</button>
+        </div>
       </div>
       <div class="field">
         <label>Rate (₹/L)</label>
@@ -199,8 +315,8 @@
         <label>Paid Date</label>
         <input type="date" id="inPaidDate" />
       </div>
-      <div class="field" style="grid-column: span 2;">
-        <label>PhonePe Screenshot / Receipt (Auto-compressed, stored locally)</label>
+      <div class="field span-mobile-2" style="grid-column: span 2;">
+        <label>PhonePe Screenshot / Receipt</label>
         <input type="file" id="inImageFile" accept="image/*" onchange="handleFileSelect(event, 'add')" />
         <div id="addPreviewWrap" class="preview-box" style="display:none;">
           <img id="addPreviewImg" src="" alt="Preview" />
@@ -218,40 +334,81 @@
     </form>
   </div>
 
-  <!-- Table Card -->
+  <!-- Ledger & Calendar Card -->
   <div class="card">
     <div class="card-header">
-      <span class="card-title">Daily Milk Ledger</span>
+      <div class="card-title">
+        <div class="view-tabs no-print">
+          <button type="button" class="view-tab active" id="tabLedger" onclick="switchView('ledger')">📋 Ledger</button>
+          <button type="button" class="view-tab" id="tabCalendar" onclick="switchView('calendar')">📅 Calendar</button>
+        </div>
+      </div>
       <div class="filters-row no-print">
-        <select id="supplierFilter" onchange="renderAll()" style="width:170px;">
+        <select id="supplierFilter" onchange="renderAll()" style="width:150px;">
           <option value="ALL">All Suppliers</option>
         </select>
-        <select id="monthFilter" onchange="renderAll()" style="width:140px;">
+        <select id="monthFilter" onchange="onMonthFilterChange()" style="width:120px;">
           <option value="ALL">All Months</option>
         </select>
+        <select id="shiftFilter" onchange="renderAll()" style="width:120px;">
+          <option value="ALL">All Shifts</option>
+          <option value="Morning">Morning</option>
+          <option value="Evening">Evening</option>
+          <option value="All Day">All Day</option>
+        </select>
+        <input type="date" id="fromDateFilter" onchange="renderAll()" style="width:130px;" title="From Date" />
+        <input type="date" id="toDateFilter" onchange="renderAll()" style="width:130px;" title="To Date" />
+        <input type="text" id="searchInput" oninput="renderAll()" placeholder="Search note / supplier..." style="width:155px;" />
+        <button class="sm" onclick="clearFilters()">Reset</button>
         <button class="sm" id="sortToggleBtn" onclick="toggleSortOrder()">Sort: Newest ↓</button>
-        <button class="sm success" onclick="exportCSV()">Export CSV</button>
       </div>
     </div>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>Date</th>
-            <th>Supplier</th>
-            <th class="num">Milk (L)</th>
-            <th class="num">Total (L)</th>
-            <th class="num">Amount</th>
-            <th class="num">Total Amt</th>
-            <th class="num">Due Amt</th>
-            <th class="num">Paid Amt</th>
-            <th>Paid Date</th>
-            <th>Screenshot / Note</th>
-            <th class="no-print">Action</th>
-          </tr>
-        </thead>
-        <tbody id="milkBody"></tbody>
-      </table>
+
+    <!-- Ledger View -->
+    <div id="ledgerView">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Shift</th>
+              <th>Supplier</th>
+              <th class="num">Milk (L)</th>
+              <th class="num">Total (L)</th>
+              <th class="num">Amount</th>
+              <th class="num">Total Amt</th>
+              <th class="num">Due Amt</th>
+              <th class="num">Paid Amt</th>
+              <th>Paid Date</th>
+              <th>Screenshot / Note</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="milkBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Calendar View -->
+    <div id="calendarView" style="display:none;">
+      <div class="cal-controls">
+        <button type="button" class="sm" onclick="shiftCalMonth(-1)">◀ Prev</button>
+        <strong id="calMonthTitle" style="font-size:1.05rem;"></strong>
+        <button type="button" class="sm" onclick="shiftCalMonth(1)">Next ▶</button>
+      </div>
+      <div class="cal-grid" id="calHeader">
+        <div class="cal-day-hdr">Sun</div>
+        <div class="cal-day-hdr">Mon</div>
+        <div class="cal-day-hdr">Tue</div>
+        <div class="cal-day-hdr">Wed</div>
+        <div class="cal-day-hdr">Thu</div>
+        <div class="cal-day-hdr">Fri</div>
+        <div class="cal-day-hdr">Sat</div>
+      </div>
+      <div class="cal-grid" id="calBody" style="margin-top:6px;"></div>
+      <div style="font-size:0.75rem;color:var(--muted);margin-top:10px;">
+        💡 कोणत्याही तारखेवर क्लिक केल्यास ती तारीख वरील फॉर्ममध्ये आपोआप निवडली जाईल.
+      </div>
     </div>
   </div>
 </div>
@@ -267,6 +424,14 @@
       <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
         <div class="field"><label>Supplier</label><select id="ed_supplier" required></select></div>
         <div class="field"><label>Date</label><input type="date" id="ed_date" required /></div>
+        <div class="field">
+          <label>Shift / Time</label>
+          <select id="ed_shift">
+            <option value="Morning">🌅 Morning</option>
+            <option value="Evening">🌇 Evening</option>
+            <option value="All Day">📅 All Day</option>
+          </select>
+        </div>
         <div class="field"><label>Milk Taken (L)</label><input type="number" step="0.25" min="0" id="ed_liters" required /></div>
         <div class="field"><label>Rate (₹/L)</label><input type="number" step="0.5" min="0" id="ed_rate" required /></div>
         <div class="field"><label>Paid Amount (₹)</label><input type="number" step="0.01" min="0" id="ed_paid" /></div>
@@ -290,6 +455,39 @@
         <button type="submit" class="primary">Save Changes</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- Supplier Statement Modal -->
+<div id="statementModal" class="modal-backdrop" onclick="if(event.target===this) closeStatementModal()">
+  <div class="modal" style="max-width:650px;">
+    <div class="modal-header">
+      <h3>Supplier Monthly Statement</h3>
+      <button class="sm" onclick="closeStatementModal()">X</button>
+    </div>
+    <div class="filters-row" style="margin-bottom:12px;">
+      <select id="stmtSupplier" onchange="renderStatement()" style="flex:1;"></select>
+      <button type="button" class="sm primary" onclick="window.print()">Print</button>
+    </div>
+    <div id="stmtSummary" class="stat-summary-grid"></div>
+    <div class="table-wrap" style="max-height:300px;">
+      <table>
+        <thead>
+          <tr>
+            <th>Month</th>
+            <th class="num">Entries</th>
+            <th class="num">Milk (L)</th>
+            <th class="num">Bill (₹)</th>
+            <th class="num">Paid (₹)</th>
+            <th class="num">Balance (₹)</th>
+          </tr>
+        </thead>
+        <tbody id="stmtBody"></tbody>
+      </table>
+    </div>
+    <div class="modal-footer">
+      <button type="button" onclick="closeStatementModal()">Close</button>
+    </div>
   </div>
 </div>
 
@@ -360,6 +558,7 @@
 <script>
 const STORAGE_KEY = 'daily_milk_sheet_clean_v2';
 const SUPPLIERS_KEY = 'daily_milk_suppliers_clean_v2';
+const THEME_KEY = 'daily_milk_theme_v1';
 
 const DEFAULT_SUPPLIERS = [
   { id: 's_default', name: 'Default Supplier', mobile: '', rate: 80 }
@@ -371,24 +570,68 @@ let entries = loadEntries();
 let editId = null;
 let tempAddImage = '';
 let tempEditImage = '';
-let sortOrder = 'desc'; // 'desc' = Newest First, 'asc' = Oldest First
+let sortOrder = 'desc';
+let currentView = 'ledger';
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let statusTimer = null;
+
+// Theme
+function applyTheme(mode) {
+  const isLight = mode === 'light';
+  document.body.classList.toggle('light', isLight);
+  const btn = document.getElementById('themeToggleBtn');
+  if (btn) btn.textContent = isLight ? '🌙 Dark' : '☀️ Light';
+}
+function toggleTheme() {
+  const next = document.body.classList.contains('light') ? 'dark' : 'light';
+  localStorage.setItem(THEME_KEY, next);
+  applyTheme(next);
+}
+
+// View Switcher
+function switchView(view) {
+  currentView = view;
+  document.getElementById('tabLedger').classList.toggle('active', view === 'ledger');
+  document.getElementById('tabCalendar').classList.toggle('active', view === 'calendar');
+  document.getElementById('ledgerView').style.display = view === 'ledger' ? 'block' : 'none';
+  document.getElementById('calendarView').style.display = view === 'calendar' ? 'block' : 'none';
+  if (view === 'calendar') renderCalendar();
+}
+
+function shiftCalMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+function pickCalendarDate(iso) {
+  document.getElementById('inDate').value = iso;
+  document.getElementById('inDate').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  showStatus(`Selected date: ${fmtDateIN(iso)}`);
+}
+
+function setQuickLiters(val) {
+  document.getElementById('inLiters').value = String(val);
+}
 
 function toggleSortOrder() {
   sortOrder = sortOrder === 'desc' ? 'asc' : 'desc';
   const btn = document.getElementById('sortToggleBtn');
-  if (btn) {
-    btn.textContent = sortOrder === 'desc' ? 'Sort: Newest ↓' : 'Sort: Oldest ↑';
-  }
+  if (btn) btn.textContent = sortOrder === 'desc' ? 'Sort: Newest ↓' : 'Sort: Oldest ↑';
   renderAll();
 }
 
-function showStatus(msg) {
+function showStatus(msg, type = 'ok') {
   const el = document.getElementById('statusBar');
   if (!el) return;
-  el.innerHTML = `<div class="status-msg status-ok" style="margin-bottom:12px;">${esc(msg)}</div>`;
+  clearTimeout(statusTimer);
+  const cls = type === 'warn' ? 'status-warn' : 'status-ok';
+  el.innerHTML = `<div class="status-msg ${cls}">${esc(msg)}</div>`;
+  statusTimer = setTimeout(() => { el.innerHTML = ''; }, 3000);
 }
 
-// ===== CORE APP FUNCTIONS =====
 function loadSuppliers() {
   try {
     const raw = localStorage.getItem(SUPPLIERS_KEY);
@@ -407,7 +650,12 @@ function loadEntries() {
       const parsed = JSON.parse(raw);
       if (Array.isArray(parsed)) {
         const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
-        return parsed.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
+        return parsed.map(e => ({
+          ...e,
+          supplierId: e.supplierId || defaultSupId,
+          shift: e.shift || 'All Day',
+          imageData: e.imageData || ''
+        }));
       }
     }
   } catch (e) { console.error(e); }
@@ -419,7 +667,7 @@ function persist() {
     localStorage.setItem(SUPPLIERS_KEY, JSON.stringify(suppliers));
     localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
   } catch (e) {
-    alert('Storage full! Please export a JSON backup and delete old screenshots if needed.');
+    alert('Storage full! Please export a JSON backup and remove old screenshots if needed.');
     console.error(e);
   }
   renderAll();
@@ -490,6 +738,13 @@ function getSupplierName(supId) {
   return s ? s.name : (suppliers[0] ? suppliers[0].name : 'Default');
 }
 
+function shiftBadge(shift) {
+  const s = shift || 'All Day';
+  if (s === 'Morning') return `<span class="badge badge-m">Morning</span>`;
+  if (s === 'Evening') return `<span class="badge badge-e">Evening</span>`;
+  return `<span class="badge badge-a">All Day</span>`;
+}
+
 function fmtINR(v) {
   return '₹' + (Number(v) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
@@ -508,24 +763,50 @@ function populateSupplierDropdowns() {
   const inSel = document.getElementById('inSupplier');
   const edSel = document.getElementById('ed_supplier');
   const filterSel = document.getElementById('supplierFilter');
+  const stmtSel = document.getElementById('stmtSupplier');
 
   const prevIn = inSel.value;
   const prevFilter = filterSel.value;
+  const prevStmt = stmtSel.value;
 
   const opts = suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)} (₹${s.rate}/L)</option>`).join('');
   inSel.innerHTML = opts;
   if (edSel) edSel.innerHTML = opts;
 
   filterSel.innerHTML = `<option value="ALL">All Suppliers</option>` + suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
+  stmtSel.innerHTML = `<option value="ALL">All Suppliers</option>` + suppliers.map(s => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join('');
 
   if (prevIn && suppliers.some(s => s.id === prevIn)) inSel.value = prevIn;
   if (prevFilter && (prevFilter === 'ALL' || suppliers.some(s => s.id === prevFilter))) filterSel.value = prevFilter;
+  if (prevStmt && (prevStmt === 'ALL' || suppliers.some(s => s.id === prevStmt))) stmtSel.value = prevStmt;
 }
 
 function onInSupplierChange() {
   const supId = document.getElementById('inSupplier').value;
   const sup = suppliers.find(s => s.id === supId);
   if (sup) document.getElementById('inRate').value = sup.rate;
+}
+
+function onMonthFilterChange() {
+  const val = document.getElementById('monthFilter').value;
+  if (val !== 'ALL') {
+    document.getElementById('fromDateFilter').value = '';
+    document.getElementById('toDateFilter').value = '';
+    const [y, m] = val.split('-');
+    calYear = Number(y);
+    calMonth = Number(m) - 1;
+  }
+  renderAll();
+}
+
+function clearFilters() {
+  document.getElementById('supplierFilter').value = 'ALL';
+  document.getElementById('monthFilter').value = 'ALL';
+  document.getElementById('shiftFilter').value = 'ALL';
+  document.getElementById('fromDateFilter').value = '';
+  document.getElementById('toDateFilter').value = '';
+  document.getElementById('searchInput').value = '';
+  renderAll();
 }
 
 function openSupplierModal() {
@@ -603,8 +884,76 @@ function renderSupplierList() {
   `).join('');
 }
 
+function openStatementModal() {
+  populateSupplierDropdowns();
+  renderStatement();
+  document.getElementById('statementModal').classList.add('open');
+}
+
+function closeStatementModal() {
+  document.getElementById('statementModal').classList.remove('open');
+}
+
+function renderStatement() {
+  const supVal = document.getElementById('stmtSupplier').value;
+  const subset = supVal === 'ALL' ? entries : entries.filter(e => e.supplierId === supVal);
+  const byMonth = {};
+  let grandL = 0, grandBill = 0, grandPaid = 0;
+
+  subset.forEach(e => {
+    const m = (e.date || '').slice(0, 7) || 'Unknown';
+    if (!byMonth[m]) byMonth[m] = { days: 0, liters: 0, bill: 0, paid: 0 };
+    const liters = Number(e.liters) || 0;
+    const rate = Number(e.rate) || 80;
+    const bill = liters * rate;
+    const paid = Number(e.paidAmount) || 0;
+
+    byMonth[m].days += 1;
+    byMonth[m].liters += liters;
+    byMonth[m].bill += bill;
+    byMonth[m].paid += paid;
+
+    grandL += liters;
+    grandBill += bill;
+    grandPaid += paid;
+  });
+
+  const grandDue = grandBill - grandPaid;
+  document.getElementById('stmtSummary').innerHTML = `
+    <div class="stat-box"><div class="lbl">Total Milk</div><div class="val" style="color:var(--accent)">${grandL.toFixed(2)} L</div></div>
+    <div class="stat-box"><div class="lbl">Total Bill</div><div class="val" style="color:var(--amber)">${fmtINR(grandBill)}</div></div>
+    <div class="stat-box"><div class="lbl">Total Paid</div><div class="val" style="color:var(--green)">${fmtINR(grandPaid)}</div></div>
+    <div class="stat-box"><div class="lbl">Net Balance</div><div class="val" style="color:${grandDue > 0 ? 'var(--red)' : 'var(--green)'}">${fmtINR(grandDue)}</div></div>
+  `;
+
+  const months = Object.keys(byMonth).sort().reverse();
+  document.getElementById('stmtBody').innerHTML = months.length === 0
+    ? `<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:16px;">No records found.</td></tr>`
+    : months.map(m => {
+        const d = byMonth[m];
+        const bal = d.bill - d.paid;
+        return `
+          <tr>
+            <td><strong>${esc(m)}</strong></td>
+            <td class="num">${d.days}</td>
+            <td class="num">${d.liters.toFixed(2)}</td>
+            <td class="num amt-orange">${fmtINR(d.bill)}</td>
+            <td class="num amt-green">${fmtINR(d.paid)}</td>
+            <td class="num ${bal > 0 ? 'amt-orange' : 'amt-green'}">${fmtINR(bal)}</td>
+          </tr>
+        `;
+      }).join('');
+}
+
 function computeRows(subset) {
-  const sorted = [...subset].sort((a, b) => a.date.localeCompare(b.date));
+  const shiftRank = s => s === 'Morning' ? 1 : (s === 'Evening' ? 2 : 3);
+  const sorted = [...subset].sort((a, b) => {
+    const cmp = (a.date || '').localeCompare(b.date || '');
+    if (cmp !== 0) return cmp;
+    const sc = shiftRank(a.shift) - shiftRank(b.shift);
+    if (sc !== 0) return sc;
+    return String(a.id || '').localeCompare(String(b.id || ''));
+  });
   let cumLiters = 0, cumAmount = 0, cumPaid = 0;
 
   return sorted.map(e => {
@@ -630,6 +979,55 @@ function populateMonthFilter(rows) {
   if (prev && (prev === 'ALL' || months.includes(prev))) sel.value = prev;
 }
 
+function renderCalendar() {
+  const monthNames = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthTitle').textContent = `${monthNames[calMonth]} ${calYear}`;
+
+  const supFilterVal = document.getElementById('supplierFilter').value;
+  const shiftFilterVal = document.getElementById('shiftFilter').value;
+  const monthPrefix = `${calYear}-${String(calMonth + 1).padStart(2, '0')}`;
+
+  const dayMap = {};
+  entries.forEach(e => {
+    if (!e.date || !e.date.startsWith(monthPrefix)) return;
+    if (supFilterVal !== 'ALL' && e.supplierId !== supFilterVal) return;
+    if (shiftFilterVal !== 'ALL' && (e.shift || 'All Day') !== shiftFilterVal) return;
+    if (!dayMap[e.date]) dayMap[e.date] = { liters: 0, paid: 0, count: 0 };
+    dayMap[e.date].liters += Number(e.liters) || 0;
+    dayMap[e.date].paid += Number(e.paidAmount) || 0;
+    dayMap[e.date].count += 1;
+  });
+
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const todayISO = new Date().toISOString().slice(0, 10);
+
+  let html = '';
+  for (let i = 0; i < firstDay; i++) {
+    html += `<div class="cal-cell empty"></div>`;
+  }
+  for (let d = 1; d <= daysInMonth; d++) {
+    const iso = `${monthPrefix}-${String(d).padStart(2, '0')}`;
+    const info = dayMap[iso];
+    let cls = 'cal-cell';
+    if (iso === todayISO) cls += ' today';
+    let body = '';
+    if (info) {
+      if (info.liters > 0) cls += ' has-milk';
+      else if (info.paid === 0) cls += ' is-zero';
+      body = `<div class="cal-info">
+        <div class="cal-l">${info.liters > 0 ? info.liters.toFixed(2) + ' L' : (info.count > 0 ? '0 L' : '')}</div>
+        ${info.paid > 0 ? `<div class="cal-p">Paid ₹${info.paid}</div>` : ''}
+      </div>`;
+    }
+    html += `<div class="${cls}" onclick="pickCalendarDate('${iso}')">
+      <div class="cal-date">${d}</div>
+      ${body}
+    </div>`;
+  }
+  document.getElementById('calBody').innerHTML = html;
+}
+
 function renderAll() {
   populateSupplierDropdowns();
   const supFilterVal = document.getElementById('supplierFilter').value;
@@ -638,26 +1036,70 @@ function renderAll() {
   populateMonthFilter(rows);
 
   const monthFilterVal = document.getElementById('monthFilter').value;
-  const filteredRows = monthFilterVal === 'ALL'
-    ? rows
-    : rows.filter(r => r.date.startsWith(monthFilterVal));
+  const shiftFilterVal = document.getElementById('shiftFilter').value;
+  const fromDate = document.getElementById('fromDateFilter').value;
+  const toDate = document.getElementById('toDateFilter').value;
+  const query = (document.getElementById('searchInput').value || '').trim().toLowerCase();
+
+  let filteredRows = rows;
+  if (monthFilterVal !== 'ALL') {
+    filteredRows = filteredRows.filter(r => (r.date || '').startsWith(monthFilterVal));
+  }
+  if (shiftFilterVal !== 'ALL') {
+    filteredRows = filteredRows.filter(r => (r.shift || 'All Day') === shiftFilterVal);
+  }
+  if (fromDate) filteredRows = filteredRows.filter(r => r.date >= fromDate);
+  if (toDate) filteredRows = filteredRows.filter(r => r.date <= toDate);
+  if (query) {
+    filteredRows = filteredRows.filter(r => {
+      const supName = getSupplierName(r.supplierId).toLowerCase();
+      const note = (r.imageNote || '').toLowerCase();
+      const d = fmtDateIN(r.date).toLowerCase();
+      return supName.includes(query) || note.includes(query) || d.includes(query);
+    });
+  }
+
   const visible = sortOrder === 'desc' ? filteredRows.slice().reverse() : filteredRows;
 
-  const totalL = rows.length ? rows[rows.length - 1].cumLiters : 0;
-  const totalAmt = rows.length ? rows[rows.length - 1].cumAmount : 0;
-  const totalPaid = rows.reduce((s, r) => s + r.paid, 0);
-  const currentDue = totalAmt - totalPaid;
+  const filtL = filteredRows.reduce((s, r) => s + r.liters, 0);
+  const filtAmt = filteredRows.reduce((s, r) => s + r.amt, 0);
+  const filtPaid = filteredRows.reduce((s, r) => s + r.paid, 0);
+  const filtDue = filtAmt - filtPaid;
+
+  const overallAmt = rows.length ? rows[rows.length - 1].cumAmount : 0;
+  const overallPaid = rows.reduce((s, r) => s + r.paid, 0);
+  const overallDue = overallAmt - overallPaid;
 
   document.getElementById('kpiGrid').innerHTML = `
-    <div class="kpi-card"><div class="kpi-label">Total Milk Taken</div><div class="kpi-value">${totalL.toFixed(2)} L</div></div>
-    <div class="kpi-card"><div class="kpi-label">Total Amount</div><div class="kpi-value amber">${fmtINR(totalAmt)}</div></div>
-    <div class="kpi-card"><div class="kpi-label">Total Paid</div><div class="kpi-value green">${fmtINR(totalPaid)}</div></div>
-    <div class="kpi-card"><div class="kpi-label">Current Due</div><div class="kpi-value ${currentDue > 0 ? 'red' : 'green'}">${fmtINR(currentDue)}</div></div>
-    <div class="kpi-card"><div class="kpi-label">Total Entries</div><div class="kpi-value">${rows.length} Days</div></div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Milk Taken</div>
+      <div class="kpi-value">${filtL.toFixed(2)} L</div>
+      <div class="kpi-sub">${filteredRows.length} entries shown</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Amount</div>
+      <div class="kpi-value amber">${fmtINR(filtAmt)}</div>
+      <div class="kpi-sub">All-time: ${fmtINR(overallAmt)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Total Paid</div>
+      <div class="kpi-value green">${fmtINR(filtPaid)}</div>
+      <div class="kpi-sub">All-time: ${fmtINR(overallPaid)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Overall Due</div>
+      <div class="kpi-value ${overallDue > 0 ? 'red' : 'green'}">${fmtINR(overallDue)}</div>
+      <div class="kpi-sub">Selected Period: ${fmtINR(filtDue)}</div>
+    </div>
+    <div class="kpi-card">
+      <div class="kpi-label">Avg Rate</div>
+      <div class="kpi-value">${filtL > 0 ? fmtINR(filtAmt / filtL) : '₹0.00'}</div>
+      <div class="kpi-sub">Per Liter</div>
+    </div>
   `;
 
   document.getElementById('milkBody').innerHTML = visible.length === 0
-    ? `<tr><td colspan="11" style="text-align:center;color:var(--muted);padding:20px;">No entries yet. Add your first entry or restore from JSON.</td></tr>`
+    ? `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:20px;">No entries found. Add your first entry or restore from JSON.</td></tr>`
     : visible.map(r => {
       const imgCell = r.imageData
         ? `<div class="thumb-wrap">
@@ -669,6 +1111,7 @@ function renderAll() {
       return `
         <tr class="${r.paid > 0 ? 'paid-row' : (r.liters === 0 ? 'zero-row' : '')}">
           <td>${fmtDateIN(r.date)}</td>
+          <td>${shiftBadge(r.shift)}</td>
           <td>${esc(getSupplierName(r.supplierId))}</td>
           <td class="num">${r.liters.toFixed(2)}</td>
           <td class="num">${r.cumLiters.toFixed(2)}</td>
@@ -685,35 +1128,39 @@ function renderAll() {
         </tr>
       `;
     }).join('');
+
+  if (currentView === 'calendar') renderCalendar();
 }
 
 function addEntry(e) {
   e.preventDefault();
   const supplierId = document.getElementById('inSupplier').value || (suppliers[0] && suppliers[0].id);
   const date = document.getElementById('inDate').value;
+  const shift = document.getElementById('inShift').value || 'Morning';
   const liters = Number(document.getElementById('inLiters').value) || 0;
   const rate = Number(document.getElementById('inRate').value) || 80;
   const paidAmount = Number(document.getElementById('inPaid').value) || 0;
   const paidDate = document.getElementById('inPaidDate').value || (paidAmount > 0 ? date : '');
   const imageNote = document.getElementById('inImageNote').value.trim();
 
-  const newEntry = {
+  entries.push({
     id: 'm_' + Date.now(),
     supplierId,
     date,
+    shift,
     liters,
     rate,
     paidAmount,
     paidDate,
     imageNote,
     imageData: tempAddImage
-  };
-  entries.push(newEntry);
+  });
 
   e.target.reset();
   clearSelectedImage('add');
   document.getElementById('inSupplier').value = supplierId;
-  document.getElementById('inDate').value = new Date().toISOString().slice(0, 10);
+  document.getElementById('inDate').value = date;
+  document.getElementById('inShift').value = shift === 'Morning' ? 'Evening' : 'Morning';
   document.getElementById('inLiters').value = '1.0';
   document.getElementById('inRate').value = String(rate);
   document.getElementById('inPaid').value = '0';
@@ -728,6 +1175,7 @@ function openEdit(id) {
   populateSupplierDropdowns();
   document.getElementById('ed_supplier').value = item.supplierId || (suppliers[0] && suppliers[0].id);
   document.getElementById('ed_date').value = item.date;
+  document.getElementById('ed_shift').value = item.shift || 'All Day';
   document.getElementById('ed_liters').value = item.liters;
   document.getElementById('ed_rate').value = item.rate || 80;
   document.getElementById('ed_paid').value = item.paidAmount || 0;
@@ -758,6 +1206,7 @@ function saveEdit(e) {
   if (item) {
     item.supplierId = document.getElementById('ed_supplier').value;
     item.date = document.getElementById('ed_date').value;
+    item.shift = document.getElementById('ed_shift').value;
     item.liters = Number(document.getElementById('ed_liters').value) || 0;
     item.rate = Number(document.getElementById('ed_rate').value) || 80;
     item.paidAmount = Number(document.getElementById('ed_paid').value) || 0;
@@ -774,7 +1223,7 @@ function deleteEntry(id) {
   if (!confirm('Delete this entry?')) return;
   entries = entries.filter(x => x.id !== id);
   persist();
-  showStatus('Entry deleted.');
+  showStatus('Entry deleted.', 'warn');
 }
 
 function shareWhatsApp() {
@@ -798,7 +1247,7 @@ function shareWhatsApp() {
   const overallDue = lastAll ? (lastAll.cumAmount - totalPaidAll) : 0;
 
   const firstDate = monthRows[0] ? fmtDateIN(monthRows[0].date) : '-';
-  const lastDate = monthRows[monthRows.length - 1] ? fmtDateIN(monthRows[monthRows.length - 1].date) : '-';
+const lastDate = monthRows[monthRows.length - 1] ? fmtDateIN(monthRows[monthRows.length - 1].date) : '-';
 
   const msg =
     `*दूध हिशोब (${periodLabel})*\n` +
@@ -829,6 +1278,7 @@ function exportJSON() {
   a.download = `Daily_Milk_Sheet_Backup_${new Date().toISOString().slice(0,10)}.json`;
   a.click();
   URL.revokeObjectURL(a.href);
+  showStatus('JSON backup downloaded.');
 }
 
 function importJSON(event) {
@@ -840,17 +1290,15 @@ function importJSON(event) {
       const parsed = JSON.parse(reader.result);
       if (Array.isArray(parsed)) {
         const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
-        entries = parsed.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
+        entries = parsed.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, shift: e.shift || 'All Day', imageData: e.imageData || '' }));
         persist();
         showStatus('JSON backup restored.');
-        alert('Backup restored!');
       } else if (parsed && Array.isArray(parsed.entries)) {
         if (Array.isArray(parsed.suppliers) && parsed.suppliers.length > 0) suppliers = parsed.suppliers;
         const defaultSupId = (suppliers && suppliers[0]) ? suppliers[0].id : 's_default';
-        entries = parsed.entries.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, imageData: e.imageData || '' }));
+        entries = parsed.entries.map(e => ({ ...e, supplierId: e.supplierId || defaultSupId, shift: e.shift || 'All Day', imageData: e.imageData || '' }));
         persist();
         showStatus('JSON backup restored (suppliers & entries).');
-        alert('Backup restored (suppliers & entries)!');
       } else alert('Invalid JSON file.');
     } catch { alert('Error reading file.'); }
     event.target.value = '';
@@ -862,13 +1310,13 @@ function exportCSV() {
   const supFilterVal = document.getElementById('supplierFilter').value;
   const supFiltered = supFilterVal === 'ALL' ? entries : entries.filter(e => e.supplierId === supFilterVal);
   const rows = computeRows(supFiltered);
-  if (rows.length === 0) {
-    return alert('No entries to export.');
-  }
+  if (rows.length === 0) return alert('No entries to export.');
+
   const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const headers = ['Date', 'Supplier', 'Milk_taken_L', 'Total_Milk_taken_L', 'Amount', 'Total_amount', 'Due_amount', 'Paid_amount', 'Date_of_amount_paid', 'Note'];
+  const headers = ['Date', 'Shift', 'Supplier', 'Milk_taken_L', 'Total_Milk_taken_L', 'Amount', 'Total_amount', 'Due_amount', 'Paid_amount', 'Date_of_amount_paid', 'Note'];
   const lines = rows.map(r => [
     csvEsc(fmtDateIN(r.date)),
+    csvEsc(r.shift || 'All Day'),
     csvEsc(getSupplierName(r.supplierId)),
     r.liters.toFixed(2),
     r.cumLiters.toFixed(2),
@@ -889,6 +1337,8 @@ function exportCSV() {
   showStatus(`Exported ${rows.length} entries to CSV.`);
 }
 
+// Init
+applyTheme(localStorage.getItem(THEME_KEY) || 'dark');
 document.getElementById('inDate').value = new Date().toISOString().slice(0, 10);
 renderAll();
 onInSupplierChange();

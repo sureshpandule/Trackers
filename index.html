@@ -9,12 +9,37 @@
       --bg: #0b0f17;
       --panel: #131a26;
       --card: #192232;
+      --card-hover: #1e2a3e;
       --border: #263248;
       --text: #eef2f7;
       --muted: #94a3b8;
       --accent: #38bdf8;
+      --btn-bg: #1e293b;
+      --btn-text: #e2e8f0;
+      --shadow: rgba(0, 0, 0, 0.35);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif; }
+
+    body.light {
+      --bg: #f1f5f9;
+      --panel: #ffffff;
+      --card: #f8fafc;
+      --card-hover: #eff6ff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --btn-bg: #e2e8f0;
+      --btn-text: #0f172a;
+      --shadow: rgba(15, 23, 42, 0.08);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans Devanagari', sans-serif;
+    }
+
     body {
       background: var(--bg);
       color: var(--text);
@@ -23,34 +48,90 @@
       display: flex;
       justify-content: center;
       align-items: center;
+      transition: background 0.2s ease, color 0.2s ease;
     }
+
     .container {
       width: 100%;
-      max-width: 720px;
+      max-width: 740px;
       background: var(--panel);
       border: 1px solid var(--border);
       border-radius: 18px;
       padding: 24px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 10px 30px var(--shadow);
+      transition: background 0.2s ease, border-color 0.2s ease;
     }
+
     header {
       text-align: center;
-      margin-bottom: 22px;
+      margin-bottom: 18px;
     }
+
     header h1 {
       font-size: 1.45rem;
       font-weight: 800;
       margin-bottom: 6px;
     }
+
     header p {
       font-size: 0.88rem;
       color: var(--muted);
     }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .tool-btn {
+      background: var(--btn-bg);
+      color: var(--btn-text);
+      border: 1px solid var(--border);
+      padding: 8px 13px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .tool-btn:hover {
+      border-color: var(--accent);
+    }
+
+    .tool-btn:active {
+      transform: scale(0.97);
+    }
+
+    .status-msg {
+      display: none;
+      text-align: center;
+      font-size: 0.82rem;
+      font-weight: 600;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 14px;
+      background: rgba(56, 189, 248, 0.15);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+
+    .status-msg.show {
+      display: block;
+    }
+
     .menu-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 14px;
     }
+
     .menu-card {
       display: flex;
       align-items: center;
@@ -63,14 +144,17 @@
       color: var(--text);
       transition: all 0.18s ease;
     }
+
     .menu-card:hover {
       border-color: var(--accent);
-      background: #1e2a3e;
+      background: var(--card-hover);
       transform: translateY(-2px);
     }
+
     .menu-card:active {
       transform: scale(0.98);
     }
+
     .icon-box {
       width: 48px;
       height: 48px;
@@ -83,22 +167,27 @@
       font-size: 1.55rem;
       flex-shrink: 0;
     }
+
     .title {
       font-size: 1rem;
       font-weight: 700;
       margin-bottom: 3px;
     }
+
     .desc {
       font-size: 0.8rem;
       color: var(--muted);
       line-height: 1.35;
     }
+
     footer {
       text-align: center;
       margin-top: 20px;
       font-size: 0.78rem;
       color: var(--muted);
     }
+
+    .hidden { display: none; }
   </style>
 </head>
 <body>
@@ -107,6 +196,15 @@
       <h1>📊 माझे सर्व ट्रॅकर्स</h1>
       <p>उघडण्यासाठी खालीलपैकी कोणतेही ॲप निवडा</p>
     </header>
+
+    <div class="toolbar">
+      <button type="button" class="tool-btn" onclick="backupAll()">⬇ सर्व डेटा बॅकअप (Backup All)</button>
+      <button type="button" class="tool-btn" onclick="document.getElementById('restoreAllFile').click()">⬆ सर्व डेटा रिस्टोर (Restore All)</button>
+      <button type="button" class="tool-btn" id="themeBtn" onclick="toggleTheme()">☀️ Light Mode</button>
+      <input type="file" id="restoreAllFile" accept=".json" class="hidden" onchange="restoreAll(event)" />
+    </div>
+
+    <div id="statusMsg" class="status-msg"></div>
 
     <div class="menu-grid">
       <!-- १. Income & Expense -->
@@ -164,7 +262,7 @@
       </a>
 
       <!-- ७. Car Driver Salary -->
-      <a href="Car Driver salary.html" class="menu-card">
+      <a href="driver-salary.html" class="menu-card">
         <div class="icon-box">🚖</div>
         <div>
           <div class="title">Car Driver Salary</div>
@@ -177,5 +275,94 @@
       सर्व डेटा फक्त तुमच्या डिव्हाइसच्या ब्राउझरमध्ये (Offline) सुरक्षित राहतो.
     </footer>
   </div>
+
+  <script>
+    const THEME_KEY = 'master_menu_theme';
+
+    function showStatus(text) {
+      const el = document.getElementById('statusMsg');
+      el.textContent = text;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 4000);
+    }
+
+    function applyTheme(mode) {
+      const isLight = mode === 'light';
+      document.body.classList.toggle('light', isLight);
+      document.getElementById('themeBtn').textContent = isLight ? '🌙 Dark Mode' : '☀️ Light Mode';
+    }
+
+    function toggleTheme() {
+      const next = document.body.classList.contains('light') ? 'dark' : 'light';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    }
+
+    function backupAll() {
+      const data = {};
+      let count = 0;
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key !== THEME_KEY) {
+          data[key] = localStorage.getItem(key);
+          count++;
+        }
+      }
+      if (count === 0) {
+        alert('बॅकअप घेण्यासाठी कोणताही सेव्ह केलेला डेटा आढळला नाही.');
+        return;
+      }
+      const payload = {
+        app: 'MasterTrackerMenu',
+        exportedAt: new Date().toISOString(),
+        keysCount: count,
+        storage: data
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `all-trackers-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showStatus(`✅ एकूण ${count} ट्रॅकर्सचा डेटा बॅकअप झाला!`);
+    }
+
+    function restoreAll(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          const storageObj = (parsed && parsed.storage && typeof parsed.storage === 'object') ? parsed.storage : parsed;
+          if (!storageObj || typeof storageObj !== 'object') {
+            alert('चुकीची JSON बॅकअप फाईल.');
+            return;
+          }
+          if (!confirm('हा बॅकअप रिस्टोर केल्यावर सर्व ट्रॅकर्सचा जुना डेटा अपडेट होईल. पुढे जायचे का?')) {
+            event.target.value = '';
+            return;
+          }
+          let restored = 0;
+          Object.keys(storageObj).forEach(key => {
+            if (key !== THEME_KEY && typeof storageObj[key] === 'string') {
+              localStorage.setItem(key, storageObj[key]);
+              restored++;
+            }
+          });
+          showStatus(`✅ एकूण ${restored} डेटा नोंदी यशस्वीपणे रिस्टोर झाल्या!`);
+        } catch (err) {
+          alert('फाईल वाचताना त्रुटी आली.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      const savedTheme = localStorage.getItem(THEME_KEY) || 'dark';
+      applyTheme(savedTheme);
+    });
+  </script>
 </body>
 </html>

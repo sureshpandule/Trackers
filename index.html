@@ -800,6 +800,143 @@
       else goHome();
     });
 
+   // ===== Car Driver Salary: एकत्रित पगार + कपात (Auto-Patch) =====
+    (function patchDriverSalaryApp() {
+      const origOpenApp = window.openApp;
+      window.openApp = function(id) {
+        origOpenApp(id);
+        if (id !== 'driver-salary') return;
+
+        const frame = document.getElementById('appFrame');
+        frame.addEventListener('load', function onDriverLoad() {
+          frame.removeEventListener('load', onDriverLoad);
+          const doc = frame.contentDocument || frame.contentWindow.document;
+          const win = frame.contentWindow;
+          if (!doc || !win) return;
+
+          const typeSel = doc.getElementById('entryType');
+          const amtInput = doc.getElementById('entryAmount');
+          const modeSel = doc.getElementById('entryMode');
+          const noteInput = doc.getElementById('entryNote');
+          const dateInput = doc.getElementById('entryDate');
+          const monthInput = doc.getElementById('entryMonth');
+          const saveBtn = doc.getElementById('saveBtn');
+
+          if (!typeSel || !saveBtn || doc.getElementById('comboFields')) return;
+
+          // 1. Add 'Combo' option at top
+          const opt = doc.createElement('option');
+          opt.value = 'Combo';
+          opt.textContent = 'एकत्रित पगार + कपात (Salary + Deductions)';
+          typeSel.insertBefore(opt, typeSel.firstChild);
+          typeSel.value = 'Combo';
+
+          // 2. Create Deduction Input Fields UI
+          const comboDiv = doc.createElement('div');
+          comboDiv.id = 'comboFields';
+          comboDiv.style.cssText = 'margin-top:10px; padding:10px; background:#eff6ff; border:1px solid #bfdbfe; border-radius:8px; display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:10px;';
+          comboDiv.innerHTML = `
+            <div>
+              <label style="color:#5b21b6;">उचल कपात (Advance Rec ₹)</label>
+              <input type="number" id="comboAdvRec" placeholder="0" value="0" />
+            </div>
+            <div>
+              <label style="color:#dc2626;">सुट्टी / इतर कपात (Deduct ₹)</label>
+              <input type="number" id="comboDeduct" placeholder="0" value="0" />
+            </div>
+            <div>
+              <label style="color:#16a34a;">प्रत्यक्ष दिलेला पगार (Net Paid ₹)</label>
+              <input type="number" id="comboNetPaid" readonly style="background:#f0fdf4; font-weight:700; color:#166534;" />
+            </div>
+          `;
+          typeSel.closest('.row').insertAdjacentElement('afterend', comboDiv);
+
+          const advEl = doc.getElementById('comboAdvRec');
+          const dedEl = doc.getElementById('comboDeduct');
+          const netEl = doc.getElementById('comboNetPaid');
+          const amtLabel = amtInput.previousElementSibling;
+
+          function updateComboCalc() {
+            const isCombo = typeSel.value === 'Combo';
+            const isEdit = !!doc.getElementById('editId').value;
+            comboDiv.style.display = (isCombo && !isEdit) ? 'grid' : 'none';
+
+            if (isCombo && !isEdit) {
+              amtLabel.textContent = 'एकूण पगार / देय रक्कम (Gross Salary ₹)';
+              const baseVal = Number(doc.getElementById('monthlySalaryInput').value) || 0;
+              if (!amtInput.value || amtInput.value === '0') amtInput.value = baseVal;
+              const gross = Number(amtInput.value) || 0;
+              const adv = Number(advEl.value) || 0;
+              const ded = Number(dedEl.value) || 0;
+              netEl.value = Math.max(0, gross - adv - ded);
+            } else {
+              amtLabel.textContent = 'रक्कम (Amount ₹)';
+            }
+          }
+
+          typeSel.addEventListener('change', updateComboCalc);
+          amtInput.addEventListener('input', updateComboCalc);
+          advEl.addEventListener('input', updateComboCalc);
+          dedEl.addEventListener('input', updateComboCalc);
+          updateComboCalc();
+
+          // 3. Override saveEntry for Combo mode
+          const origSaveEntry = win.saveEntry;
+          win.saveEntry = function() {
+            const isEdit = !!doc.getElementById('editId').value;
+            if (typeSel.value !== 'Combo' || isEdit) {
+              return origSaveEntry();
+            }
+
+            const date = dateInput.value;
+            const month = monthInput.value || (date ? date.slice(0, 7) : '');
+            const gross = parseFloat(amtInput.value) || 0;
+            const adv = parseFloat(advEl.value) || 0;
+            const ded = parseFloat(dedEl.value) || 0;
+            const netPaid = Math.max(0, gross - adv - ded);
+            const mode = modeSel.value;
+            const note = noteInput.value.trim();
+
+            if (!date || !month || gross <= 0) {
+              alert('कृपया तारीख, महिना आणि योग्य पगार रक्कम भरा.');
+              return;
+            }
+
+            const raw = win.localStorage.getItem('car_driver_salary_v1');
+            let st = raw ? JSON.parse(raw) : { driverName:'Shinde Mama', vehicle:'Maruti Dzire Plus (MH22AM0521)', monthlySalary:{}, defaultSalary:12000, entries:[] };
+            const ts = Date.now();
+
+            if (adv > 0) {
+              st.entries.push({
+                id: 'drv_' + ts + '_adv', date, month, type: 'AdvanceRecovery',
+                amount: adv, mode: 'N/A', note: note ? `उचल कपात (${note})` : 'पगारातून उचल कपात'
+              });
+            }
+            if (ded > 0) {
+              st.entries.push({
+                id: 'drv_' + ts + '_ded', date, month, type: 'Deduction',
+                amount: ded, mode: 'N/A', note: note ? `इतर कपात (${note})` : 'सुट्टी / इतर कपात'
+              });
+            }
+            if (netPaid > 0) {
+              st.entries.push({
+                id: 'drv_' + ts + '_sal', date, month, type: 'Salary',
+                amount: netPaid, mode, note: note ? `${note} (कपात ₹${adv + ded})` : `एकत्रित पगार (उचल कपात ₹${adv}${ded > 0 ? ', इतर ₹' + ded : ''})`
+              });
+            }
+
+            win.localStorage.setItem('car_driver_salary_v1', JSON.stringify(st));
+            advEl.value = '0';
+            dedEl.value = '0';
+            noteInput.value = '';
+            // Reload iframe cleanly to reflect new entries & updated KPIs
+            frame.srcdoc = decodeBase64UTF8(APPS['driver-salary'].b64);
+            showToast('पगार आणि कपात एकत्रितपणे सेव्ह झाले!');
+          };
+        });
+      };
+    })();
+
     window.addEventListener('DOMContentLoaded', () => {
       applyTheme(localStorage.getItem(META_THEME_KEY) || 'dark');
       renderMenu();

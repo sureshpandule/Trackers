@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Diary Tracker</title>
+  <style>
+    :root {
+      --bg: #0b0f17; --panel: #131a26; --panel-2: #192232;
+      --text: #eef2f7; --muted: #94a3b8; --border: #263248;
+      --accent: #38bdf8; --green: #22c55e; --red: #ef4444; --amber: #f59e0b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; line-height: 1.5; }
+    .container { max-width: 1000px; margin: 0 auto; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--panel); border: 1px solid var(--border); padding: 14px 16px; border-radius: 12px; margin-bottom: 14px;
+    }
+    header h1 { font-size: 1.25rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; font-weight: 600;
+    }
+    button:hover { border-color: var(--accent); }
+    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; }
+    button.success { background: #15803d; border-color: var(--green); color: #fff; }
+    button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
+    button.sm { padding: 4px 8px; font-size: 0.78rem; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input, textarea {
+      width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 11px; border-radius: 8px; font-size: 0.9rem; font-family: inherit;
+    }
+    input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+    th { background: var(--panel-2); color: #bae6fd; white-space: nowrap; }
+    .note-cell { white-space: pre-wrap; min-width: 180px; }
+    .status { font-size: 0.82rem; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); }
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 99;
+    }
+    .modal-bg.open { display: flex; }
+    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 500px; padding: 18px; }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
+    /* Print Styles */
+    @media print {
+      body { background: #fff !important; color: #000 !important; padding: 0; }
+      .actions, .no-print, .modal-bg, #statusBar, #addFormCard { display: none !important; }
+      header { background: #fff !important; color: #000 !important; border: none; border-bottom: 2px solid #000; border-radius: 0; padding: 0 0 10px; }
+      .card { background: #fff !important; border: none; padding: 0; }
+      th { background: #f1f5f9 !important; color: #000 !important; border: 1px solid #cbd5e1; }
+      td { border: 1px solid #cbd5e1; color: #000 !important; }
+      .col-action { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div>
+      <h1>Daily Diary Tracker</h1>
+      <span style="font-size:0.8rem;color:var(--muted)">Offline Local Storage</span>
+    </div>
+    <div class="actions no-print">
+      <button class="success" onclick="exportCSV()">Export CSV</button>
+      <button onclick="window.print()">Print / PDF</button>
+      <button onclick="exportJSON()">JSON Backup</button>
+      <button onclick="document.getElementById('jsonFile').click()">JSON Restore</button>
+      <input type="file" id="jsonFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
+    </div>
+  </header>
+
+  <div id="statusBar" class="no-print"></div>
+
+  <!-- Add Diary Form -->
+  <div class="card no-print" id="addFormCard">
+    <h2>Add Daily Entry</h2>
+    <form class="form-grid" onsubmit="addDiary(event)">
+      <div>
+        <label>Date</label>
+        <input type="date" id="dDate" required style="max-width:220px;" />
+      </div>
+      <div>
+        <label>Today's Note / Events</label>
+        <textarea id="dNote" rows="3" placeholder="Aaj kay ghadle..." required></textarea>
+      </div>
+      <div>
+        <label>Tomorrow's Plan (Optional)</label>
+        <textarea id="dPlan" rows="2" placeholder="Udya che planning..."></textarea>
+      </div>
+      <div>
+        <button type="submit" class="primary">+ Save Entry</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Entries Table -->
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;gap:8px;flex-wrap:wrap;">
+      <h2 style="margin:0">Diary Entries</h2>
+      <div class="no-print" style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input type="text" id="dSearch" placeholder="Search date or note..." oninput="renderEntries()" style="max-width:240px;" />
+        <button onclick="window.print()">Print</button>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:110px;">Date</th>
+            <th>Note</th>
+            <th>Plan</th>
+            <th class="col-action" style="width:120px;">Action</th>
+          </tr>
+        </thead>
+        <tbody id="diaryBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- EDIT MODAL -->
+<div class="modal-bg" id="editModal" onclick="if(event.target===this) closeEdit()">
+  <div class="modal">
+    <div class="modal-head"><h3>Edit Diary Entry</h3><button class="sm" onclick="closeEdit()">X</button></div>
+    <form class="form-grid" onsubmit="saveEdit(event)">
+      <div>
+        <label>Date</label>
+        <input type="date" id="edDate" required />
+      </div>
+      <div>
+        <label>Note</label>
+        <textarea id="edNote" rows="3" required></textarea>
+      </div>
+      <div>
+        <label>Plan</label>
+        <textarea id="edPlan" rows="2"></textarea>
+      </div>
+      <div class="modal-foot">
+        <button type="button" onclick="closeEdit()">Cancel</button>
+        <button type="submit" class="primary">Update Entry</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+const STORAGE_KEY = 'daily_diary_clean_v1';
+
+let entries = loadEntries();
+let editingId = null;
+
+function loadEntries() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return parsed;
+    }
+  } catch (e) {}
+  return [];
+}
+
+function saveEntries() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(entries));
+  renderEntries();
+}
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+
+function showStatus(msg) {
+  const el = document.getElementById('statusBar');
+  el.innerHTML = `<div class="status">${esc(msg)}</div>`;
+}
+
+function renderEntries() {
+  const q = (document.getElementById('dSearch').value || '').toLowerCase();
+  const list = [...entries]
+    .sort((a, b) => (b.date || '').localeCompare(a.date || ''))
+    .filter(e => [e.date, e.note, e.plan].some(v => String(v || '').toLowerCase().includes(q)));
+
+  const tbody = document.getElementById('diaryBody');
+  if (list.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--muted);padding:18px;">No diary entries found.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = list.map(e => `
+    <tr>
+      <td style="white-space:nowrap;"><strong>${esc(e.date)}</strong></td>
+      <td class="note-cell">${esc(e.note)}</td>
+      <td class="note-cell" style="color:#cbd5e1;">${esc(e.plan || '—')}</td>
+      <td class="col-action" style="white-space:nowrap;">
+        <button class="sm" onclick="openEdit('${esc(e.id)}')">Edit</button>
+        <button class="sm danger" onclick="deleteDiary('${esc(e.id)}')">Del</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function addDiary(ev) {
+  ev.preventDefault();
+  const en = {
+    id: 'd_' + Date.now(),
+    date: document.getElementById('dDate').value,
+    note: document.getElementById('dNote').value.trim(),
+    plan: document.getElementById('dPlan').value.trim()
+  };
+  entries.unshift(en);
+  document.getElementById('dNote').value = '';
+  document.getElementById('dPlan').value = '';
+  saveEntries();
+  showStatus('Entry saved locally.');
+}
+
+function openEdit(id) {
+  const en = entries.find(x => x.id === id);
+  if (!en) return;
+  editingId = id;
+  document.getElementById('edDate').value = en.date;
+  document.getElementById('edNote').value = en.note;
+  document.getElementById('edPlan').value = en.plan || '';
+  document.getElementById('editModal').classList.add('open');
+}
+function closeEdit() { document.getElementById('editModal').classList.remove('open'); editingId = null; }
+function saveEdit(ev) {
+  ev.preventDefault();
+  const en = entries.find(x => x.id === editingId);
+  if (!en) return;
+  en.date = document.getElementById('edDate').value;
+  en.note = document.getElementById('edNote').value.trim();
+  en.plan = document.getElementById('edPlan').value.trim();
+  closeEdit();
+  saveEntries();
+  showStatus('Entry updated.');
+}
+
+function deleteDiary(id) {
+  if (!confirm('Delete this diary entry?')) return;
+  entries = entries.filter(x => x.id !== id);
+  saveEntries();
+  showStatus('Entry deleted.');
+}
+
+function exportCSV() {
+  if (entries.length === 0) {
+    return alert('No diary entries to export.');
+  }
+  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const headers = ['Date', 'Note', 'Plan'];
+  const sorted = [...entries].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  const rows = sorted.map(e => [csvEsc(e.date), csvEsc(e.note), csvEsc(e.plan || '')].join(','));
+  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+
+  const stamp = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csvContent], { type: 'text/csv;charset=utf-8;' }));
+  a.download = `daily_diary_${stamp}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showStatus(`Exported ${entries.length} entries to CSV.`);
+}
+
+function exportJSON() {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ entries }, null, 2)], { type: 'application/json' }));
+  a.download = `daily_diary_backup_${stamp}.json`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function importJSON(ev) {
+  const file = ev.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      const list = Array.isArray(parsed) ? parsed : parsed.entries;
+      if (!Array.isArray(list)) return alert('Invalid JSON file.');
+      entries = list;
+      saveEntries();
+      showStatus('JSON backup restored.');
+    } catch { alert('Error reading JSON file.'); }
+    ev.target.value = '';
+  };
+  reader.readAsText(file);
+}
+
+document.getElementById('dDate').value = new Date().toISOString().slice(0, 10);
+renderEntries();
+</script>
+</body>
+</html>

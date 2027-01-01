@@ -1,0 +1,949 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Car Driver Salary Tracker - Shinde Mama</title>
+  <style>
+    :root {
+      --primary: #1e3a8a;
+      --primary-light: #3b82f6;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --success: #16a34a;
+      --danger: #dc2626;
+      --warning: #d97706;
+      --purple: #7c3aed;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
+    .container { max-width: 980px; margin: 0 auto; }
+    .header {
+      background: linear-gradient(135deg, #1e3a8a, #2563eb);
+      color: #fff;
+      padding: 16px 20px;
+      border-radius: 14px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header h1 { margin: 0; font-size: 1.35rem; }
+    .header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.4px; }
+    .stat-val { font-size: 1.35rem; font-weight: 700; margin-top: 4px; }
+    .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+    .text-green { color: var(--success); }
+    .text-red { color: var(--danger); }
+    .text-blue { color: var(--primary); }
+    .text-amber { color: var(--warning); }
+    .text-purple { color: var(--purple); }
+    .advance-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .advance-metrics { display: flex; flex-wrap: wrap; gap: 18px; }
+    .advance-metrics div span { display: block; font-size: 0.76rem; color: #92400e; text-transform: uppercase; }
+    .advance-metrics div strong { font-size: 1.15rem; color: #78350f; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    input, select, textarea {
+      width: 100%;
+      padding: 9px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: #fff;
+    }
+    input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      padding: 9px 14px;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button:disabled { opacity: 0.6; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-warning { background: var(--warning); color: #fff; }
+    .btn-purple { background: var(--purple); color: #fff; }
+    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-light { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
+    .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: #f8fafc; font-weight: 600; color: #334155; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .table-wrap { overflow-x: auto; }
+    .badge {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-salary { background: #dcfce7; color: #166534; }
+    .badge-advance { background: #fef3c7; color: #92400e; }
+    .badge-recovery { background: #ede9fe; color: #5b21b6; }
+    .badge-bonus { background: #dbeafe; color: #1e40af; }
+    .badge-deduct { background: #fee2e2; color: #991b1b; }
+    .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
+    .status-bar {
+      font-size: 0.85rem;
+      padding: 8px 12px;
+      border-radius: 8px;
+      margin-bottom: 12px;
+      background: #e0f2fe;
+      color: #0369a1;
+      display: none;
+    }
+    .status-bar.ok { background: #dcfce7; color: #166534; display: block; }
+    .status-bar.err { background: #fee2e2; color: #991b1b; display: block; }
+    .status-bar.info { background: #e0f2fe; color: #0369a1; display: block; }
+    .hidden { display: none; }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 520px;
+      max-height: 90vh; overflow-y: auto;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal.modal-lg { max-width: 960px; }
+    .modal h3 { margin: 0 0 10px; }
+    .stmt-header {
+      border-bottom: 2px solid #0f172a;
+      padding-bottom: 8px;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .stmt-summary-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .stmt-kpi {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .stmt-kpi span { display: block; font-size: 0.72rem; color: #475569; text-transform: uppercase; }
+    .stmt-kpi strong { font-size: 1.05rem; }
+
+    /* Print Styles */
+    @media print {
+      body { background: #fff; padding: 0; color: #000; }
+      .container { max-width: 100%; }
+      .no-print, .header-actions, .status-bar { display: none !important; }
+      .header {
+        background: #fff !important;
+        color: #000 !important;
+        border: none;
+        border-bottom: 2px solid #000;
+        border-radius: 0;
+        padding: 0 0 10px;
+        margin-bottom: 12px;
+      }
+      .header p { color: #333; opacity: 1; }
+      .card, .advance-box {
+        box-shadow: none;
+        border: 1px solid #cbd5e1;
+        background: #fff !important;
+        break-inside: avoid;
+      }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      th { background: #f1f5f9 !important; color: #000 !important; }
+      .col-action { display: none !important; }
+      #printMonthTitle { display: block !important; font-size: 0.95rem; font-weight: 700; margin-top: 4px; color: #000; }
+
+      /* When printing only the All-Months Statement modal */
+      body.printing-statement .container { display: none !important; }
+      body.printing-statement #driverModal { display: none !important; }
+      body.printing-statement #statementModal {
+        position: static !important;
+        display: block !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      body.printing-statement #statementModal .modal {
+        max-width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+      }
+      body:not(.printing-statement) .modal-backdrop { display: none !important; }
+    }
+    #printMonthTitle { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <h1>🚗 Car Driver Salary Tracker</h1>
+        <p>ड्रायव्हर: <strong id="headerDriverName">Shinde Mama</strong> | गाडी: <strong id="headerVehicle">Maruti Dzire Plus (MH22AM0521)</strong></p>
+        <div id="printMonthTitle"></div>
+      </div>
+      <div class="header-actions no-print">
+        <div>
+          <label style="color:#e2e8f0; margin-bottom:2px;">महिना निवडा</label>
+          <input type="month" id="monthPicker" style="padding:6px 8px; font-weight:600;" />
+        </div>
+        <button type="button" class="btn-light" onclick="openDriverModal()">👤 Driver नाव जोडा</button>
+        <button type="button" class="btn-light" onclick="openStatement()">📊 सर्व महिन्यांचे स्टेटमेंट</button>
+        <button type="button" class="btn-success" onclick="exportCSV()">Export CSV</button>
+        <button type="button" class="btn-light" onclick="printReport()">🖨️ Print / PDF</button>
+      </div>
+    </div>
+
+    <div id="statusBar" class="status-bar no-print"></div>
+
+    <!-- Overall Advance Ledger Summary (All Months Combined) -->
+    <div class="advance-box">
+      <div class="advance-metrics">
+        <div>
+          <span>एकूण उचल दिली (Total Advance Given)</span>
+          <strong id="advTotalGiven">₹0</strong>
+        </div>
+        <div>
+          <span>आत्तापर्यंत वसुली (Total Recovered)</span>
+          <strong id="advTotalRecovered" style="color:#5b21b6;">₹0</strong>
+        </div>
+        <div>
+          <span>उचल बाकी (Pending Advance)</span>
+          <strong id="advPending" style="color:#dc2626;">₹0</strong>
+        </div>
+      </div>
+      <div class="no-print">
+        <button type="button" class="btn-purple btn-sm" onclick="openStatement()">📊 एकत्रित स्टेटमेंट पहा</button>
+      </div>
+    </div>
+
+    <!-- Monthly Settings -->
+    <div class="card no-print">
+      <div class="row" style="align-items:end;">
+        <div>
+          <label>मासिक पगार (Monthly Fixed Salary ₹)</label>
+          <input type="number" id="monthlySalaryInput" placeholder="उदा. 12000" />
+        </div>
+        <div>
+          <button type="button" class="btn-primary" onclick="saveMonthlySalary()">पगार सेव्ह करा</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Monthly Summary Cards -->
+    <div class="grid-3">
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">एकूण देय (Salary + Bonus)</div>
+        <div class="stat-val text-blue" id="sumPayable">₹0</div>
+        <div class="stat-sub" id="sumPayableSub">Salary ₹0 + Bonus ₹0</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">पगार दिला (Salary Paid)</div>
+        <div class="stat-val text-green" id="sumPaid">₹0</div>
+        <div class="stat-sub" id="sumPaidSub">या महिन्याचा पगार</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">उचल कपात (Advance Recovery)</div>
+        <div class="stat-val text-purple" id="sumAdvRecovery">₹0</div>
+        <div class="stat-sub">हप्ता / पगारातून कपात</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">सुट्टी / इतर कपात (Deduction)</div>
+        <div class="stat-val text-red" id="sumDeduct">₹0</div>
+        <div class="stat-sub">सुट्ट्या व दंड</div>
+      </div>
+      <div class="card" style="margin-bottom:0;">
+        <div class="stat-label">शिल्लक देणे (Balance Due)</div>
+        <div class="stat-val" id="sumBalance">₹0</div>
+        <div class="stat-sub">या महिन्याचे देणे बाकी</div>
+      </div>
+    </div>
+
+    <!-- Entry Form -->
+    <div class="card no-print">
+      <h3 style="margin:0 0 12px; font-size:1.05rem;" id="formTitle">नवीन नोंद करा (Add Entry)</h3>
+      <input type="hidden" id="editId" />
+      <div class="row">
+        <div>
+          <label>पेमेंट तारीख (Payment Date)</label>
+          <input type="date" id="entryDate" />
+        </div>
+        <div>
+          <label>कोणत्या महिन्यासाठी (Salary Paid For Month)</label>
+          <input type="month" id="entryMonth" />
+        </div>
+        <div>
+          <label>प्रकार (Type)</label>
+          <select id="entryType">
+            <option value="Salary">पगार दिला (Salary Paid)</option>
+            <option value="Advance">उचल दिली (Advance Given)</option>
+            <option value="AdvanceRecovery">उचल कपात / वसुली (Advance Deduction/Recovery)</option>
+            <option value="Bonus">बोनस / ओव्हरटाइम (Bonus/OT)</option>
+            <option value="Deduction">कपात / सुट्टी (Deduction)</option>
+          </select>
+        </div>
+        <div>
+          <label>रक्कम (Amount ₹)</label>
+          <input type="number" id="entryAmount" placeholder="0" />
+        </div>
+        <div>
+          <label>माध्यम (Mode)</label>
+          <select id="entryMode">
+            <option value="Cash">रोख (Cash)</option>
+            <option value="PhonePe/UPI">PhonePe / UPI</option>
+            <option value="Bank Transfer">बँक ट्रान्सफर</option>
+            <option value="N/A">लागू नाही (Deduction/Recovery/Bonus)</option>
+          </select>
+        </div>
+      </div>
+      <div style="margin-top:10px;">
+        <label>तपशील / शेरा (Note)</label>
+        <input type="text" id="entryNote" placeholder="उदा. ५००० उचल दिली, किंवा १००० चा पहिला हप्ता कपात..." />
+      </div>
+      <div class="btn-group">
+        <button type="button" class="btn-primary" onclick="saveEntry()" id="saveBtn">नोंद सेव्ह करा</button>
+        <button type="button" class="btn-outline hidden" onclick="resetForm()" id="cancelEditBtn">रद्द करा</button>
+        <button type="button" class="btn-success" onclick="shareWhatsApp()">📲 WhatsApp वर हिशोब पाठवा</button>
+        <button type="button" class="btn-purple" onclick="openStatement()">📊 सर्व महिन्यांचे स्टेटमेंट</button>
+        <button type="button" class="btn-outline" onclick="printReport()">🖨️ Print / PDF</button>
+      </div>
+    </div>
+
+    <!-- Entries Table -->
+    <div class="card">
+      <div class="controls-bar">
+        <h3 style="margin:0; font-size:1.05rem;">महिन्याच्या नोंदी (Transactions)</h3>
+        <div class="btn-group no-print" style="margin:0;">
+          <button type="button" class="btn-success btn-sm" onclick="exportCSV()">Export CSV</button>
+          <button type="button" class="btn-outline btn-sm" onclick="printReport()">🖨️ Print</button>
+          <button type="button" class="btn-outline btn-sm" onclick="exportBackup()">⬇ Backup (JSON)</button>
+          <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('importFile').click()">⬆ Restore (JSON)</button>
+          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>पेमेंट तारीख</th>
+              <th>ज्या महिन्याचा</th>
+              <th>प्रकार</th>
+              <th class="num">रक्कम</th>
+              <th>माध्यम</th>
+              <th>तपशील</th>
+              <th class="col-action">क्रिया</th>
+            </tr>
+          </thead>
+          <tbody id="entriesBody">
+            <tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- All Months Combined Statement Modal -->
+  <div class="modal-backdrop" id="statementModal">
+    <div class="modal modal-lg">
+      <div class="stmt-header">
+        <div>
+          <h3 style="margin:0;">📊 सर्व महिन्यांचा एकत्रित Advance व Salary स्टेटमेंट</h3>
+          <div style="font-size:0.84rem; color:#475569; margin-top:2px;">
+            ड्रायव्हर: <strong id="stmtDriverName">Shinde Mama</strong> | गाडी: <strong id="stmtVehicle">Maruti Dzire Plus (MH22AM0521)</strong>
+          </div>
+          <div style="font-size:0.78rem; color:#64748b;" id="stmtPrintDate"></div>
+        </div>
+        <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button type="button" class="btn-primary btn-sm" onclick="printStatement()">🖨️ स्टेटमेंट प्रिंट करा</button>
+          <button type="button" class="btn-outline btn-sm" onclick="closeStatement()">✕ बंद करा</button>
+        </div>
+      </div>
+
+      <div class="stmt-summary-grid" id="stmtKpiGrid"></div>
+
+      <h4 style="margin:10px 0 6px; font-size:0.95rem;">१. महिनानिहाय एकत्रित सारांश (Month-wise Summary)</h4>
+      <div class="table-wrap" style="margin-bottom:14px;">
+        <table>
+          <thead>
+            <tr>
+              <th>महिना</th>
+              <th class="num">मासिक पगार</th>
+              <th class="num">बोनस/OT</th>
+              <th class="num">इतर कपात</th>
+              <th class="num">उचल कपात</th>
+              <th class="num">पगार दिला</th>
+              <th class="num">शिल्लक देणे</th>
+              <th class="num">उचल दिली</th>
+            </tr>
+          </thead>
+          <tbody id="stmtMonthlyBody"></tbody>
+        </table>
+      </div>
+
+      <h4 style="margin:10px 0 6px; font-size:0.95rem;">२. सर्व महिन्यांच्या नोंदी (All Transactions)</h4>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>तारीख</th>
+              <th>महिना</th>
+              <th>प्रकार</th>
+              <th class="num">रक्कम</th>
+              <th>माध्यम</th>
+              <th>तपशील</th>
+            </tr>
+          </thead>
+          <tbody id="stmtAllBody"></tbody>
+        </table>
+      </div>
+
+      <div class="btn-group no-print" style="justify-content:flex-end; margin-top:14px;">
+        <button type="button" class="btn-outline" onclick="closeStatement()">बंद करा</button>
+        <button type="button" class="btn-primary" onclick="printStatement()">🖨️ स्टेटमेंट प्रिंट करा</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Driver Name Modal -->
+  <div class="modal-backdrop" id="driverModal" onclick="if(event.target===this) closeDriverModal()">
+    <div class="modal">
+      <h3>👤 ड्रायव्हर व गाडी तपशील</h3>
+      <div style="margin-bottom:10px;">
+        <label>ड्रायव्हरचे नाव (Driver Name)</label>
+        <input type="text" id="driverNameInput" placeholder="उदा. Shinde Mama" />
+      </div>
+      <div style="margin-bottom:12px;">
+        <label>गाडीचे नाव व नंबर (Vehicle)</label>
+        <input type="text" id="vehicleInput" placeholder="उदा. Maruti Dzire Plus (MH22AM0521)" />
+      </div>
+      <div class="btn-group" style="justify-content:flex-end;">
+        <button type="button" class="btn-outline" onclick="closeDriverModal()">बंद करा</button>
+        <button type="button" class="btn-primary" onclick="saveDriverDetails()">सेव्ह करा</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'car_driver_salary_v1';
+
+    let state = {
+      driverName: 'Shinde Mama',
+      vehicle: 'Maruti Dzire Plus (MH22AM0521)',
+      monthlySalary: {},
+      defaultSalary: 12000,
+      entries: []
+    };
+
+    function showStatus(msg, type = 'info') {
+      const bar = document.getElementById('statusBar');
+      bar.textContent = msg;
+      bar.className = 'status-bar ' + type;
+      if (type === 'ok') {
+        setTimeout(() => { bar.className = 'status-bar'; }, 4000);
+      }
+    }
+
+    function openDriverModal() {
+      document.getElementById('driverNameInput').value = state.driverName || 'Shinde Mama';
+      document.getElementById('vehicleInput').value = state.vehicle || 'Maruti Dzire Plus (MH22AM0521)';
+      document.getElementById('driverModal').classList.add('open');
+    }
+
+    function closeDriverModal() {
+      document.getElementById('driverModal').classList.remove('open');
+    }
+
+    function saveDriverDetails() {
+      const dName = document.getElementById('driverNameInput').value.trim();
+      const veh = document.getElementById('vehicleInput').value.trim();
+      if (!dName) {
+        alert('कृपया ड्रायव्हरचे नाव टाका.');
+        return;
+      }
+      state.driverName = dName;
+      state.vehicle = veh || 'Maruti Dzire Plus (MH22AM0521)';
+      saveState();
+      render();
+      closeDriverModal();
+      showStatus(`ड्रायव्हर तपशील सेव्ह झाला: ${state.driverName}`, 'ok');
+    }
+
+    function printReport() {
+      document.body.classList.remove('printing-statement');
+      const m = getCurrentMonth();
+      document.getElementById('printMonthTitle').textContent = `महिना: ${m} | प्रिंट तारीख: ${new Date().toLocaleDateString('en-IN')}`;
+      window.print();
+    }
+
+    function openStatement() {
+      renderStatement();
+      document.getElementById('statementModal').classList.add('open');
+    }
+
+    function closeStatement() {
+      document.getElementById('statementModal').classList.remove('open');
+    }
+
+    function printStatement() {
+      renderStatement();
+      document.body.classList.add('printing-statement');
+      window.print();
+      setTimeout(() => {
+        document.body.classList.remove('printing-statement');
+      }, 400);
+    }
+
+    function renderStatement() {
+      document.getElementById('stmtDriverName').textContent = state.driverName || 'Shinde Mama';
+      document.getElementById('stmtVehicle').textContent = state.vehicle || 'Maruti Dzire Plus (MH22AM0521)';
+      document.getElementById('stmtPrintDate').textContent = `प्रिंट तारीख: ${new Date().toLocaleDateString('en-IN')}`;
+
+      const monthsSet = new Set(Object.keys(state.monthlySalary || {}));
+      state.entries.forEach(e => {
+        if (e.month) monthsSet.add(e.month);
+        else if (e.date) monthsSet.add(e.date.slice(0, 7));
+      });
+      const months = Array.from(monthsSet).filter(Boolean).sort();
+
+      let grandPayable = 0, grandPaid = 0, grandDeduct = 0, grandAdvGiven = 0, grandAdvRec = 0, grandBalance = 0;
+
+      const monthlyRows = months.map(m => {
+        const base = (state.monthlySalary[m] !== undefined) ? Number(state.monthlySalary[m]) : (Number(state.defaultSalary) || 0);
+        const mEntries = state.entries.filter(e => (e.month || e.date.slice(0, 7)) === m);
+        let bonus = 0, deduct = 0, advRec = 0, salaryPaid = 0, advGiven = 0;
+        mEntries.forEach(e => {
+          const amt = Number(e.amount) || 0;
+          if (e.type === 'Bonus') bonus += amt;
+          if (e.type === 'Deduction') deduct += amt;
+          if (e.type === 'AdvanceRecovery') advRec += amt;
+          if (e.type === 'Salary') salaryPaid += amt;
+          if (e.type === 'Advance') advGiven += amt;
+        });
+        const bal = base + bonus - deduct - advRec - salaryPaid;
+        grandPayable += (base + bonus);
+        grandPaid += salaryPaid;
+        grandDeduct += deduct;
+        grandAdvGiven += advGiven;
+        grandAdvRec += advRec;
+        grandBalance += bal;
+
+        return `<tr>
+          <td><strong>${m}</strong></td>
+          <td class="num">₹${base.toLocaleString('en-IN')}</td>
+          <td class="num">₹${bonus.toLocaleString('en-IN')}</td>
+          <td class="num text-red">₹${deduct.toLocaleString('en-IN')}</td>
+          <td class="num text-purple">₹${advRec.toLocaleString('en-IN')}</td>
+          <td class="num text-green">₹${salaryPaid.toLocaleString('en-IN')}</td>
+          <td class="num ${bal < 0 ? 'text-red' : 'text-blue'}"><strong>₹${bal.toLocaleString('en-IN')}</strong></td>
+          <td class="num text-amber">₹${advGiven.toLocaleString('en-IN')}</td>
+        </tr>`;
+      }).join('');
+
+      document.getElementById('stmtMonthlyBody').innerHTML = monthlyRows
+        ? monthlyRows + `<tr style="background:#f1f5f9;font-weight:700;">
+            <td>एकूण (Total)</td>
+            <td class="num" colspan="2">देय: ₹${grandPayable.toLocaleString('en-IN')}</td>
+            <td class="num text-red">₹${grandDeduct.toLocaleString('en-IN')}</td>
+            <td class="num text-purple">₹${grandAdvRec.toLocaleString('en-IN')}</td>
+            <td class="num text-green">₹${grandPaid.toLocaleString('en-IN')}</td>
+            <td class="num">₹${grandBalance.toLocaleString('en-IN')}</td>
+            <td class="num text-amber">₹${grandAdvGiven.toLocaleString('en-IN')}</td>
+          </tr>`
+        : '<tr><td colspan="8" style="text-align:center;color:#64748b;">अजून कोणतीही नोंद नाही.</td></tr>';
+
+      const pendingAdv = grandAdvGiven - grandAdvRec;
+      document.getElementById('stmtKpiGrid').innerHTML = `
+        <div class="stmt-kpi"><span>एकूण पगार + बोनस देय</span><strong class="text-blue">₹${grandPayable.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण पगार दिला</span><strong class="text-green">₹${grandPaid.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण पगार शिल्लक</span><strong class="${grandBalance < 0 ? 'text-red' : 'text-blue'}">₹${grandBalance.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण उचल दिली</span><strong class="text-amber">₹${grandAdvGiven.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण उचल वसुली</span><strong class="text-purple">₹${grandAdvRec.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण उचल बाकी</span><strong class="text-red">₹${pendingAdv.toLocaleString('en-IN')}</strong></div>
+      `;
+
+      const allSorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date));
+      document.getElementById('stmtAllBody').innerHTML = allSorted.length
+        ? allSorted.map(e => {
+            const amt = Number(e.amount) || 0;
+            const badgeClass =
+              e.type === 'Salary' ? 'badge-salary' :
+              e.type === 'Advance' ? 'badge-advance' :
+              e.type === 'AdvanceRecovery' ? 'badge-recovery' :
+              e.type === 'Bonus' ? 'badge-bonus' : 'badge-deduct';
+            return `<tr>
+              <td>${e.date}</td>
+              <td><strong>${e.month || e.date.slice(0, 7)}</strong></td>
+              <td><span class="badge ${badgeClass}">${typeLabel(e.type)}</span></td>
+              <td class="num"><strong>₹${amt.toLocaleString('en-IN')}</strong></td>
+              <td>${e.mode}</td>
+              <td>${e.note || '-'}</td>
+            </tr>`;
+          }).join('')
+        : '<tr><td colspan="6" style="text-align:center;color:#64748b;">अजून कोणतीही नोंद नाही.</td></tr>';
+    }
+
+    function init() {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          if (parsed && typeof parsed === 'object') {
+            state = {
+              driverName: parsed.driverName || 'Shinde Mama',
+              vehicle: parsed.vehicle || 'Maruti Dzire Plus (MH22AM0521)',
+              monthlySalary: parsed.monthlySalary || {},
+              defaultSalary: Number(parsed.defaultSalary) || 12000,
+              entries: Array.isArray(parsed.entries) ? parsed.entries : []
+            };
+          }
+        } catch (e) {}
+      }
+      const today = new Date();
+      const yyyy = today.getFullYear();
+      const mm = String(today.getMonth() + 1).padStart(2, '0');
+      const dd = String(today.getDate()).padStart(2, '0');
+      const curMonth = `${yyyy}-${mm}`;
+
+      document.getElementById('monthPicker').value = curMonth;
+      document.getElementById('entryDate').value = `${yyyy}-${mm}-${dd}`;
+      document.getElementById('entryMonth').value = curMonth;
+
+      document.getElementById('monthPicker').addEventListener('change', () => {
+        if (!document.getElementById('editId').value) {
+          document.getElementById('entryMonth').value = getCurrentMonth();
+        }
+        render();
+      });
+
+      document.getElementById('entryType').addEventListener('change', (e) => {
+        const modeEl = document.getElementById('entryMode');
+        if (e.target.value === 'AdvanceRecovery' || e.target.value === 'Deduction' || e.target.value === 'Bonus') {
+          modeEl.value = 'N/A';
+        }
+      });
+
+      render();
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function getCurrentMonth() {
+      return document.getElementById('monthPicker').value;
+    }
+
+    function typeLabel(t) {
+      if (t === 'Salary') return 'Salary Paid';
+      if (t === 'Advance') return 'Advance Given';
+      if (t === 'AdvanceRecovery') return 'Advance Recovery';
+      if (t === 'Bonus') return 'Bonus/OT';
+      if (t === 'Deduction') return 'Deduction';
+      return t;
+    }
+
+    function saveMonthlySalary() {
+      const m = getCurrentMonth();
+      const val = parseFloat(document.getElementById('monthlySalaryInput').value) || 0;
+      state.monthlySalary[m] = val;
+      state.defaultSalary = val;
+      saveState();
+      render();
+      showStatus(`${m} साठी मासिक पगार ₹${val} सेव्ह झाला!`, 'ok');
+    }
+
+    function saveEntry() {
+      const id = document.getElementById('editId').value;
+      const date = document.getElementById('entryDate').value;
+      const month = document.getElementById('entryMonth').value || (date ? date.slice(0, 7) : '');
+      const type = document.getElementById('entryType').value;
+      const amount = parseFloat(document.getElementById('entryAmount').value);
+      const mode = document.getElementById('entryMode').value;
+      const note = document.getElementById('entryNote').value.trim();
+
+      if (!date || !month || isNaN(amount) || amount <= 0) {
+        alert('कृपया तारीख, महिना आणि योग्य रक्कम भरा.');
+        return;
+      }
+
+      if (id) {
+        const entryObj = { id, date, month, type, amount, mode, note };
+        const idx = state.entries.findIndex(e => e.id === id);
+        if (idx !== -1) state.entries[idx] = entryObj;
+        showStatus('नोंद अपडेट झाली!', 'ok');
+      } else {
+        const entryObj = {
+          id: 'drv_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+          date, month, type, amount, mode, note
+        };
+        state.entries.push(entryObj);
+        showStatus('नवीन नोंद सेव्ह झाली!', 'ok');
+      }
+
+      saveState();
+      document.getElementById('monthPicker').value = month;
+      resetForm();
+      render();
+    }
+
+    function editEntry(id) {
+      const e = state.entries.find(x => x.id === id);
+      if (!e) return;
+      document.getElementById('editId').value = e.id;
+      document.getElementById('entryDate').value = e.date;
+      document.getElementById('entryMonth').value = e.month || e.date.slice(0, 7);
+      document.getElementById('entryType').value = e.type;
+      document.getElementById('entryAmount').value = e.amount;
+      document.getElementById('entryMode').value = e.mode;
+      document.getElementById('entryNote').value = e.note || '';
+      document.getElementById('formTitle').innerText = 'नोंद बदला (Edit Entry)';
+      document.getElementById('saveBtn').innerText = 'अपडेट करा';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteEntry(id) {
+      if (!confirm('ही नोंद नक्की डिलीट करायची का?')) return;
+      state.entries = state.entries.filter(e => e.id !== id);
+      saveState();
+      render();
+      showStatus('नोंद डिलीट झाली!', 'ok');
+    }
+
+    function resetForm() {
+      document.getElementById('editId').value = '';
+      document.getElementById('entryMonth').value = getCurrentMonth();
+      document.getElementById('entryAmount').value = '';
+      document.getElementById('entryNote').value = '';
+      document.getElementById('formTitle').innerText = 'नवीन नोंद करा (Add Entry)';
+      document.getElementById('saveBtn').innerText = 'नोंद सेव्ह करा';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+    }
+
+    function render() {
+      const dName = state.driverName || 'Shinde Mama';
+      const veh = state.vehicle || 'Maruti Dzire Plus (MH22AM0521)';
+      document.getElementById('headerDriverName').textContent = dName;
+      document.getElementById('headerVehicle').textContent = veh;
+      document.title = `Car Driver Salary Tracker - ${dName}`;
+
+      const m = getCurrentMonth();
+      const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
+      document.getElementById('monthlySalaryInput').value = baseSalary;
+
+      let totalAdvGiven = 0;
+      let totalAdvRecovered = 0;
+      state.entries.forEach(e => {
+        if (e.type === 'Advance') totalAdvGiven += Number(e.amount) || 0;
+        if (e.type === 'AdvanceRecovery') totalAdvRecovered += Number(e.amount) || 0;
+      });
+      const pendingAdv = totalAdvGiven - totalAdvRecovered;
+      document.getElementById('advTotalGiven').innerText = '₹' + totalAdvGiven.toLocaleString('en-IN');
+      document.getElementById('advTotalRecovered').innerText = '₹' + totalAdvRecovered.toLocaleString('en-IN');
+      document.getElementById('advPending').innerText = '₹' + pendingAdv.toLocaleString('en-IN');
+
+      const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
+      let salaryPaid = 0, bonus = 0, deduct = 0, advRecovery = 0;
+
+      const tbody = document.getElementById('entriesBody');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>';
+      } else {
+        tbody.innerHTML = list.map(e => {
+          const amt = Number(e.amount) || 0;
+          if (e.type === 'Salary') salaryPaid += amt;
+          if (e.type === 'AdvanceRecovery') advRecovery += amt;
+          if (e.type === 'Bonus') bonus += amt;
+          if (e.type === 'Deduction') deduct += amt;
+
+          const badgeClass =
+            e.type === 'Salary' ? 'badge-salary' :
+            e.type === 'Advance' ? 'badge-advance' :
+            e.type === 'AdvanceRecovery' ? 'badge-recovery' :
+            e.type === 'Bonus' ? 'badge-bonus' : 'badge-deduct';
+
+          return `<tr>
+            <td>${e.date}</td>
+            <td><strong>${e.month}</strong></td>
+            <td><span class="badge ${badgeClass}">${typeLabel(e.type)}</span></td>
+            <td class="num"><strong>₹${amt.toLocaleString('en-IN')}</strong></td>
+            <td>${e.mode}</td>
+            <td>${e.note || '-'}</td>
+            <td class="col-action">
+              <button type="button" class="btn-outline btn-sm" onclick="editEntry('${e.id}')">Edit</button>
+              <button type="button" class="btn-danger btn-sm" onclick="deleteEntry('${e.id}')">Del</button>
+            </td>
+          </tr>`;
+        }).join('');
+      }
+
+      const payable = Number(baseSalary) + bonus;
+      const balance = payable - deduct - advRecovery - salaryPaid;
+
+      document.getElementById('sumPayable').innerText = '₹' + payable.toLocaleString('en-IN');
+      document.getElementById('sumPayableSub').innerText = `Salary ₹${Number(baseSalary).toLocaleString('en-IN')} + Bonus ₹${bonus.toLocaleString('en-IN')}`;
+      document.getElementById('sumPaid').innerText = '₹' + salaryPaid.toLocaleString('en-IN');
+      document.getElementById('sumAdvRecovery').innerText = '₹' + advRecovery.toLocaleString('en-IN');
+      document.getElementById('sumDeduct').innerText = '₹' + deduct.toLocaleString('en-IN');
+
+      const balEl = document.getElementById('sumBalance');
+      balEl.innerText = '₹' + balance.toLocaleString('en-IN');
+      balEl.className = 'stat-val ' + (balance < 0 ? 'text-red' : 'text-blue');
+    }
+
+    function shareWhatsApp() {
+      const m = getCurrentMonth();
+      const dName = state.driverName || 'Shinde Mama';
+      const veh = state.vehicle || 'Maruti Dzire Plus (MH22AM0521)';
+      const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
+      const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
+
+      let totalAdvGiven = 0, totalAdvRecovered = 0;
+      state.entries.forEach(e => {
+        if (e.type === 'Advance') totalAdvGiven += Number(e.amount) || 0;
+        if (e.type === 'AdvanceRecovery') totalAdvRecovered += Number(e.amount) || 0;
+      });
+      const pendingAdv = totalAdvGiven - totalAdvRecovered;
+
+      let salaryPaid = 0, bonus = 0, deduct = 0, advRecovery = 0;
+      let lines = list.map(e => {
+        const amt = Number(e.amount) || 0;
+        if (e.type === 'Salary') salaryPaid += amt;
+        if (e.type === 'AdvanceRecovery') advRecovery += amt;
+        if (e.type === 'Bonus') bonus += amt;
+        if (e.type === 'Deduction') deduct += amt;
+        return `• ${e.date} (${e.month}): ${typeLabel(e.type)} - ₹${amt} (${e.mode})${e.note ? ' [' + e.note + ']' : ''}`;
+      });
+      const balance = Number(baseSalary) + bonus - deduct - advRecovery - salaryPaid;
+      const msg = `*ड्रायव्हर पगार हिशोब (${m})*\n` +
+                  `ड्रायव्हर: ${dName}\n` +
+                  `गाडी: ${veh}\n` +
+                  `--------------------------\n` +
+                  `मासिक पगार: ₹${baseSalary}\n` +
+                  `बोनस/OT: ₹${bonus}\n` +
+                  `सुट्टी / इतर कपात: ₹${deduct}\n` +
+                  `उचल कपात (EMI/Recovery): ₹${advRecovery}\n` +
+                  `पगार दिला (Salary Paid): ₹${salaryPaid}\n` +
+                  `*शिल्लक देणे: ₹${balance}*\n` +
+                  `--------------------------\n` +
+                  `एकूण उचल बाकी: ₹${pendingAdv} (दिलेले ₹${totalAdvGiven} - वसूल ₹${totalAdvRecovered})\n` +
+                  `--------------------------\n` +
+                  (lines.length ? lines.join('\n') : 'कोणतीही नोंद नाही.');
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    }
+
+    function exportCSV() {
+      if (state.entries.length === 0) {
+        return alert('निर्यात करण्यासाठी कोणतीही नोंद नाही.');
+      }
+      const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const headers = ['Date', 'Month', 'Driver', 'Vehicle', 'Type', 'Amount', 'Mode', 'Note'];
+      const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date));
+      const dName = state.driverName || 'Shinde Mama';
+      const veh = state.vehicle || 'Maruti Dzire Plus (MH22AM0521)';
+      const rows = sorted.map(e => [
+        csvEsc(e.date),
+        csvEsc(e.month || e.date.slice(0, 7)),
+        csvEsc(dName),
+        csvEsc(veh),
+        csvEsc(typeLabel(e.type)),
+        Number(e.amount) || 0,
+        csvEsc(e.mode),
+        csvEsc(e.note || '')
+      ].join(','));
+      const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
+      const stamp = new Date().toISOString().slice(0, 10);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `driver_salary_${stamp}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+      showStatus(`${state.entries.length} नोंदी CSV मध्ये एक्सपोर्ट झाल्या!`, 'ok');
+    }
+
+    function exportBackup() {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `driver-salary-backup-${getCurrentMonth()}.json`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    }
+
+    function importBackup(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = JSON.parse(e.target.result);
+          if (data && Array.isArray(data.entries)) {
+            state = {
+              driverName: data.driverName || state.driverName || 'Shinde Mama',
+              vehicle: data.vehicle || state.vehicle || 'Maruti Dzire Plus (MH22AM0521)',
+              monthlySalary: data.monthlySalary || {},
+              defaultSalary: Number(data.defaultSalary) || 12000,
+              entries: data.entries
+            };
+            saveState();
+            render();
+            showStatus('JSON बॅकअप यशस्वीपणे रिस्टोर झाला!', 'ok');
+          } else {
+            alert('चुकीची JSON फाईल.');
+          }
+        } catch (err) {
+          alert('फाईल वाचताना त्रुटी आली.');
+        }
+        event.target.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    document.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>

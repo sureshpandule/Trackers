@@ -249,6 +249,8 @@
         <button type="button" class="btn-light" onclick="openDriverModal()">👤 Driver नाव जोडा</button>
         <button type="button" class="btn-light" onclick="openStatement()">📊 सर्व महिन्यांचे स्टेटमेंट</button>
         <button type="button" class="btn-success" onclick="exportCSV()">Export CSV</button>
+        <button type="button" class="btn-light" onclick="exportBackup()">⬇ Backup (JSON)</button>
+        <button type="button" class="btn-light" onclick="document.getElementById('importFile').click()">⬆ Restore (JSON)</button>
         <button type="button" class="btn-light" onclick="printReport()">🖨️ Print / PDF</button>
       </div>
     </div>
@@ -393,8 +395,6 @@
         <div class="btn-group no-print" style="margin:0;">
           <button type="button" class="btn-success btn-sm" onclick="exportCSV()">Export CSV</button>
           <button type="button" class="btn-outline btn-sm" onclick="printReport()">🖨️ Print</button>
-          <button type="button" class="btn-outline btn-sm" onclick="exportBackup()">⬇ Backup (JSON)</button>
-          <button type="button" class="btn-outline btn-sm" onclick="document.getElementById('importFile').click()">⬆ Restore (JSON)</button>
           <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
         </div>
       </div>

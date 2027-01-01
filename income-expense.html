@@ -1,1002 +1,1237 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="mr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Income & Expense</title>
+  <title>Personal Finance OS</title>
   <style>
     :root {
-      --bg: #0b0f17; --panel: #131a26; --panel-2: #192232;
-      --text: #eef2f7; --muted: #94a3b8; --border: #263248;
-      --accent: #38bdf8; --green: #22c55e; --red: #ef4444; --amber: #f59e0b; --purple: #8b5cf6;
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --white: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #4f46e5;
+      --primary-hover: #4338ca;
+      --income: #10b981;
+      --expense: #ef4444;
+      --transfer: #8b5cf6;
+      --warn: #f59e0b;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 14px; font-size: 14px; }
-    .container { max-width: 1200px; margin: 0 auto; }
-    header {
-      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-      background: var(--panel); border: 1px solid var(--border); padding: 14px; border-radius: 12px; margin-bottom: 12px;
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+    body { background: #f1f5f9; color: var(--text); display: flex; min-height: 100vh; }
+
+    /* Sidebar Navigation */
+    aside {
+      width: 240px;
+      background: var(--bg);
+      color: #fff;
+      padding: 20px 16px;
+      display: flex;
+      flex-direction: column;
+      position: fixed;
+      top: 0; bottom: 0; left: 0;
+      z-index: 20;
     }
-    header h1 { font-size: 1.2rem; }
-    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    button {
-      background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem;
+    .brand { font-size: 1.25rem; font-weight: 800; letter-spacing: -0.5px; margin-bottom: 24px; display: flex; align-items: center; gap: 8px; }
+    .nav-btn {
+      width: 100%; text-align: left; background: transparent; color: #cbd5e1;
+      border: none; padding: 11px 14px; border-radius: 10px; font-size: 0.95rem;
+      font-weight: 600; cursor: pointer; margin-bottom: 6px; transition: 0.2s;
+      display: flex; align-items: center; gap: 10px;
     }
-    button:hover { border-color: var(--accent); }
-    button.active-filter { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
-    button.primary { background: #0284c7; border-color: #38bdf8; color: #fff; font-weight: 600; }
-    button.success { background: #15803d; border-color: var(--green); color: #fff; font-weight: 600; }
-    button.transfer { background: #6d28d9; border-color: var(--purple); color: #fff; font-weight: 600; }
-    button.danger { background: #991b1b; border-color: var(--red); color: #fff; }
-    button.sm { padding: 4px 8px; font-size: 0.78rem; }
-    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
-    .tab-btn { background: var(--panel); color: var(--muted); font-weight: 600; }
-    .tab-btn.active { background: var(--accent); color: #061018; border-color: var(--accent); }
-    .tab { display: none; }
-    .tab.active { display: block; }
-    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
-    .kpi { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; }
-    .kpi-label { font-size: 0.78rem; color: var(--muted); }
-    .kpi-val { font-size: 1.25rem; font-weight: 700; margin-top: 4px; }
-    .pos { color: #4ade80; } .neg { color: #f87171; }
-    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 12px; }
-    .card.trf-card { border-color: rgba(139,92,246,0.55); background: linear-gradient(180deg, rgba(109,40,217,0.12), var(--panel)); }
-    .card h2 { font-size: 1rem; margin-bottom: 10px; }
-    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
-    label { display: block; font-size: 0.76rem; color: var(--muted); margin-bottom: 4px; }
+    .nav-btn:hover { background: var(--surface); color: #fff; }
+    .nav-btn.active { background: var(--primary); color: #fff; }
+
+    /* Main Content */
+    main { margin-left: 240px; flex: 1; padding: 24px; max-width: 1200px; }
+    .topbar {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; margin-bottom: 20px;
+    }
+    .topbar h2 { font-size: 1.5rem; font-weight: 700; }
+    .topbar-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .backup-card {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; background: var(--white); padding: 14px 18px; border-radius: 14px;
+      border: 1px solid var(--border); margin-top: 4px;
+    }
+    .backup-card-info { font-size: 0.86rem; color: var(--muted); }
+    .backup-card-info strong { color: var(--text); display: block; margin-bottom: 2px; font-size: 0.95rem; }
+    .backup-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      border: none; padding: 8px 13px; border-radius: 10px; font-weight: 600;
+      font-size: 0.85rem; cursor: pointer; transition: 0.2s;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-outline { background: var(--white); color: var(--text); border: 1px solid var(--border); }
+    .btn-danger { background: #fee2e2; color: var(--expense); }
+
+    /* Views */
+    .view { display: none; }
+    .view.active { display: block; }
+
+    /* Cards & Grids */
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .card {
+      background: var(--white); border-radius: 16px; padding: 20px;
+      border: 1px solid var(--border); box-shadow: 0 2px 6px rgba(15,23,42,0.03);
+      margin-bottom: 20px;
+    }
+    .kpi-label { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    .kpi-val { font-size: 1.6rem; font-weight: 800; margin-top: 6px; }
+    .kpi-sub { font-size: 0.78rem; margin-top: 4px; font-weight: 600; color: var(--muted); }
+    .two-col { display: grid; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+
+    /* Progress Bars */
+    .bar-row { margin-bottom: 14px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 0.88rem; margin-bottom: 5px; font-weight: 600; }
+    .bar-track { width: 100%; height: 10px; background: #e2e8f0; border-radius: 99px; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 99px; transition: width 0.3s ease; }
+
+    /* Forms & Inputs */
     input, select {
-      width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 10px; border-radius: 8px; font-size: 0.88rem;
+      padding: 9px 12px; border: 1px solid var(--border); border-radius: 9px;
+      font-size: 0.92rem; background: #fff; color: var(--text); outline: none; width: 100%;
     }
+    input:focus, select:focus { border-color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.78rem; font-weight: 700; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; }
+
+    /* Tables */
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { background: var(--panel-2); color: #bae6fd; }
-    .num { text-align: right; font-variant-numeric: tabular-nums; }
-    .badge { padding: 2px 8px; border-radius: 99px; font-size: 0.74rem; font-weight: 600; }
-    .b-inc { background: rgba(34,197,94,0.2); color: #86efac; }
-    .b-exp { background: rgba(239,68,68,0.2); color: #fca5a5; }
-    .b-trf { background: rgba(139,92,246,0.25); color: #ddd6fe; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    th, td { padding: 11px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+    th { font-size: 0.78rem; text-transform: uppercase; color: var(--muted); background: #f8fafc; }
+    .pill { padding: 3px 9px; border-radius: 99px; font-size: 0.76rem; font-weight: 700; display: inline-block; }
+    .pill-income { background: #d1fae5; color: #065f46; }
+    .pill-expense { background: #fee2e2; color: #991b1b; }
+    .pill-transfer { background: #ede9fe; color: #5b21b6; }
+    .pill-group { background: #e2e8f0; color: #334155; }
+    .pill-sub { background: #e0e7ff; color: #3730a3; }
+    .c-inc { color: var(--income); }
+    .c-exp { color: var(--expense); }
+    .c-trf { color: var(--transfer); }
+
+    /* Chips */
+    .chip-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .chip {
+      display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px;
+      border-radius: 99px; background: #f1f5f9; border: 1px solid var(--border); font-size: 0.84rem; font-weight: 600;
+    }
+    .chip button {
+      border: none; background: transparent; color: var(--expense); font-weight: 800; cursor: pointer; font-size: 0.9rem;
+    }
+
+    /* Statement Box */
+    .stmt-box {
+      display: none;
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    /* Modal */
     .modal-bg {
-      position: fixed; inset: 0; background: rgba(0,0,0,0.75);
-      display: none; align-items: center; justify-content: center; padding: 14px; z-index: 99;
+      position: fixed; inset: 0; background: rgba(15,23,42,0.55); display: none;
+      align-items: center; justify-content: center; padding: 16px; z-index: 50;
     }
     .modal-bg.open { display: flex; }
-    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; width: 100%; max-width: 480px; padding: 16px; }
-    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
-    .status {
-      font-size: 0.85rem; padding: 10px 12px; border-radius: 8px; margin-top: 10px;
-      background: rgba(34,197,94,0.14); border: 1px solid rgba(34,197,94,0.4); color: #bbf7d0;
+    .modal {
+      background: #fff; border-radius: 16px; padding: 24px; width: 100%; max-width: 520px;
+      box-shadow: 0 20px 25px -5px rgba(0,0,0,0.2);
+      max-height: 90vh; overflow-y: auto;
     }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+
+    /* Mobile Bottom Nav - Fixed */
+    @media (max-width: 860px) {
+      aside {
+        top: auto; bottom: 0; left: 0; right: 0; width: 100%; height: 64px;
+        flex-direction: row; padding: 4px; align-items: center;
+      }
+      aside > div {
+        display: flex;
+        width: 100%;
+        justify-content: space-around;
+        align-items: center;
+      }
+      .brand { display: none; }
+      .nav-btn {
+        flex: 1;
+        flex-direction: column;
+        gap: 2px;
+        font-size: 0.65rem;
+        padding: 6px 2px;
+        margin: 0;
+        justify-content: center;
+        align-items: center;
+        text-align: center;
+      }
+      main { margin-left: 0; padding: 16px 16px 84px 16px; }
+      .two-col { grid-template-columns: 1fr; }
+    }
+
     @media print {
-      .actions, .tabs, .no-print, .modal-bg { display: none !important; }
-      body { background: #fff; color: #000; padding: 0; }
-      .card, .kpi { border: 1px solid #ccc; background: #fff; color: #000; }
-      th { background: #eee; color: #000; }
+      aside, .topbar-controls, .backup-card, .no-print { display: none !important; }
+      main { margin-left: 0; padding: 0; }
+      .card { border: none; box-shadow: none; padding: 10px 0; }
     }
   </style>
 </head>
 <body>
-<div class="container">
-  <header>
+
+  <aside>
     <div>
-      <h1>Income & Expenses</h1>
-      <span style="font-size:0.8rem;color:var(--muted)">Offline Tracker</span>
+      <div class="brand">⚡ Finance OS</div>
+      <button class="nav-btn active" onclick="switchView('overview', this)">📊 Overview</button>
+      <button class="nav-btn" onclick="switchView('transactions', this)">🧾 Transactions</button>
+      <button class="nav-btn" onclick="switchView('budgets', this)">🎯 Budgets</button>
+      <button class="nav-btn" onclick="switchView('accounts', this)">🏦 Accounts</button>
+      <button class="nav-btn" onclick="switchView('persons', this)">👥 Persons</button>
     </div>
-    <div class="actions no-print">
-      <button onclick="exportJSON()">JSON Backup</button>
-      <button onclick="document.getElementById('jsonRestoreFile').click()">JSON Restore</button>
-      <input type="file" id="jsonRestoreFile" accept=".json,application/json" style="display:none" onchange="importJSON(event)" />
-      <button class="primary" onclick="exportCSV()">CSV Export</button>
-      <button class="danger" onclick="clearAllData()">Clear All Data</button>
-    </div>
-  </header>
+  </aside>
 
-  <div class="tabs no-print">
-    <button class="tab-btn active" data-tab="dash" onclick="showTab('dash')">Dashboard</button>
-    <button class="tab-btn" data-tab="entries" onclick="showTab('entries')">Entries</button>
-    <button class="tab-btn" data-tab="statements" onclick="showTab('statements')">Statements</button>
-    <button class="tab-btn" data-tab="transfer" onclick="showTab('transfer')">Self Transfer</button>
-    <button class="tab-btn" data-tab="accounts" onclick="showTab('accounts')">Accounts</button>
-    <button class="tab-btn" data-tab="persons" onclick="showTab('persons')">Persons</button>
-    <button class="tab-btn" data-tab="categories" onclick="showTab('categories')">Categories</button>
-  </div>
-
-  <!-- DASHBOARD -->
-  <div id="tab-dash" class="tab active">
-    <div class="kpis" id="kpiBox"></div>
-    <div class="card">
-      <h2>Account Balances</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Account</th><th>Type</th><th class="num">Opening</th><th class="num">Current</th><th class="no-print">Action</th></tr></thead>
-          <tbody id="dashAccBody"></tbody>
-        </table>
+  <main>
+    <div class="topbar">
+      <h2 id="pageTitle">डॅशबोर्ड (Overview)</h2>
+      <div class="topbar-controls">
+        <input type="month" id="globalMonth" onchange="renderAll()" style="width:auto;" />
+        <button class="btn btn-outline no-print" onclick="openAccountModal()">+ अकाउंट</button>
+        <button class="btn btn-outline no-print" onclick="openPersonModal()">+ व्यक्ती</button>
+        <button class="btn btn-outline no-print" onclick="window.print()">🖨️ Print</button>
+        <button class="btn btn-primary no-print" onclick="openModal()">+ नवीन नोंद</button>
       </div>
     </div>
-  </div>
 
-  <!-- ENTRIES -->
-  <div id="tab-entries" class="tab">
-    <div class="card no-print">
-      <h2>Add Entry</h2>
-      <form class="form-grid" onsubmit="addEntry(event)">
-        <div><label>Date</label><input type="date" id="eDate" required /></div>
-        <div><label>Type</label>
-          <select id="eType"><option value="Debit">Debit (Expense)</option><option value="Credit">Credit (Income)</option></select>
+    <!-- VIEW 1: OVERVIEW -->
+    <section id="view-overview" class="view active">
+      <div class="kpi-grid">
+        <div class="card" style="margin:0">
+          <div class="kpi-label">निव्वळ संपत्ती (Net Worth)</div>
+          <div class="kpi-val" id="kpiNetWorth">₹0</div>
         </div>
-        <div><label>Account</label><select id="eAcc" required></select></div>
-        <div><label>Person</label><select id="ePer"></select></div>
-        <div><label>Category</label><select id="eCat"></select></div>
-        <div><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="eAmt" required placeholder="0.00" /></div>
-        <div><label>Note</label><input type="text" id="eNote" placeholder="Details..." /></div>
-        <div><button type="submit" class="primary" style="width:100%">+ Save Entry</button></div>
+        <div class="card" style="margin:0">
+          <div class="kpi-label">या महिन्याचे उत्पन्न</div>
+          <div class="kpi-val c-inc" id="kpiIncome">₹0</div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="kpi-label">या महिन्याचा खर्च</div>
+          <div class="kpi-val c-exp" id="kpiExpense">₹0</div>
+          <div class="kpi-sub" id="kpiMoM">गेल्या महिन्याची तुलना उपलब्ध नाही</div>
+        </div>
+        <div class="card" style="margin:0">
+          <div class="kpi-label">बचत दर (Savings Rate)</div>
+          <div class="kpi-val" id="kpiSavingsRate">0%</div>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <h3 style="margin-bottom:14px; font-size:1.05rem;">कॅटेगरीनुसार खर्च (Expense Breakdown)</h3>
+          <div id="categoryChart"></div>
+        </div>
+        <div class="card">
+          <h3 style="margin-bottom:14px; font-size:1.05rem;">अकाउंट बॅलन्स (Accounts Snapshot)</h3>
+          <div id="overviewAccounts"></div>
+        </div>
+      </div>
+
+      <!-- SINGLE BACKUP LOCATION -->
+      <div class="backup-card no-print">
+        <div class="backup-card-info">
+          <strong>💾 संपूर्ण डेटा बॅकअप आणि रिस्टोअर</strong>
+          एका क्लिकवर सर्व Accounts, Persons, Categories, Budgets आणि Transactions सेव्ह करा.
+        </div>
+        <div class="backup-actions">
+          <button class="btn btn-primary" onclick="exportJSON()">💾 Full Backup (JSON)</button>
+          <button class="btn btn-outline" onclick="document.getElementById('importFile').click()">📂 Restore JSON</button>
+          <button class="btn btn-outline" onclick="exportCSV()">📥 CSV Export</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)" />
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: TRANSACTIONS -->
+    <section id="view-transactions" class="view">
+      <div class="card">
+        <div class="form-grid no-print" style="margin-bottom:16px;">
+          <input type="text" id="searchInput" placeholder="तपशील, व्यक्ती किंवा कॅटेगरी शोधा..." oninput="renderTransactions()" />
+          <select id="filterType" onchange="renderTransactions()">
+            <option value="all">सर्व प्रकार</option>
+            <option value="income">उत्पन्न (Income)</option>
+            <option value="expense">खर्च (Expense)</option>
+            <option value="transfer">ट्रान्सफर (Transfer)</option>
+          </select>
+          <select id="filterAccount" onchange="renderTransactions()"></select>
+          <select id="filterPerson" onchange="renderTransactions()"></select>
+        </div>
+
+        <!-- Statement Summary Box (Shows when Account or Person is selected) -->
+        <div id="statementSummary" class="stmt-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+            <strong id="stmtTitle" style="font-size:1.05rem;">स्टेटमेंट</strong>
+            <span id="stmtPeriod" style="font-size:0.82rem; color:var(--muted);"></span>
+          </div>
+          <div style="display:flex; flex-wrap:wrap; gap:18px; font-size:0.92rem;">
+            <div>एकूण जमा (In): <strong class="c-inc" id="stmtIn">₹0</strong></div>
+            <div>एकूण खर्च (Out): <strong class="c-exp" id="stmtOut">₹0</strong></div>
+            <div>निव्वळ (Net): <strong id="stmtNet">₹0</strong></div>
+            <div id="stmtClosingWrap">एकूण बॅलन्स: <strong id="stmtClosing">₹0</strong></div>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>तारीख</th>
+                <th>प्रकार</th>
+                <th>कॅटेगरी</th>
+                <th>अकाउंट</th>
+                <th>व्यक्ती</th>
+                <th>तपशील</th>
+                <th>रक्कम</th>
+                <th class="no-print">क्रिया</th>
+              </tr>
+            </thead>
+            <tbody id="txBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: BUDGETS & CATEGORIES -->
+    <section id="view-budgets" class="view">
+      <div class="card no-print">
+        <h3 style="margin-bottom:12px;">कस्टम कॅटेगरी व्यवस्थापन (Add / Edit Categories)</h3>
+        <form onsubmit="addCategory(event)" class="form-grid" style="align-items:end;">
+          <div>
+            <label>कॅटेगरीचे नाव</label>
+            <input type="text" id="newCatName" placeholder="उदा. मुलांची फी, SIP, मेंटेनन्स" required />
+          </div>
+          <div>
+            <label>प्रकार</label>
+            <select id="newCatType">
+              <option value="expense">खर्च (Expense)</option>
+              <option value="income">उत्पन्न (Income)</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">+ कॅटेगरी जोडा</button>
+        </form>
+        <div style="margin-top:14px;">
+          <label>खर्चाच्या कॅटेगरी:</label>
+          <div class="chip-list" id="expenseCatChips"></div>
+        </div>
+        <div style="margin-top:12px;">
+          <label>उत्पन्नाच्या कॅटेगरी:</label>
+          <div class="chip-list" id="incomeCatChips"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-bottom:12px;">मासिक बजेट सेट करा (Category Limits)</h3>
+        <div id="budgetList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 4: ACCOUNTS -->
+    <section id="view-accounts" class="view">
+      <div class="card no-print">
+        <h3 style="margin-bottom:12px;">नवीन अकाउंट जोडा</h3>
+        <form onsubmit="addAccount(event)" class="form-grid" style="align-items:end;">
+          <div>
+            <label>अकाउंटचे नाव</label>
+            <input type="text" id="newAccName" placeholder="उदा. SBI Savings, Cash" required />
+          </div>
+          <div>
+            <label>सुरुवातीची शिल्लक (₹)</label>
+            <input type="number" id="newAccBal" step="0.01" value="0" required />
+          </div>
+          <button type="submit" class="btn btn-primary">+ अकाउंट जोडा</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:12px;">सर्व अकाउंट्स आणि रनिंग बॅलन्स</h3>
+        <div id="accountsManageList"></div>
+      </div>
+    </section>
+
+    <!-- VIEW 5: PERSONS -->
+    <section id="view-persons" class="view">
+      <div class="card no-print">
+        <h3 style="margin-bottom:12px;">नवीन व्यक्ती / पक्ष जोडा (Add Person)</h3>
+        <form onsubmit="addPerson(event)" class="form-grid" style="align-items:end;">
+          <div>
+            <label>व्यक्तीचे नाव</label>
+            <input type="text" id="newPersonName" placeholder="उदा. सोनू शिंदे, सागर मोरे" required />
+          </div>
+          <div>
+            <label>ग्रुप (Group)</label>
+            <select id="newPersonGroup" onchange="toggleSubcat('newPersonGroup', 'newVendorSubWrap')">
+              <option value="Family">Family (परिवार - Not Recoverable)</option>
+              <option value="Tenant">Tenant (भाडेकरू - Not Repayable)</option>
+              <option value="Vendor">Vendor (विक्रेता - Not Recoverable)</option>
+              <option value="Other">Other (इतर - देणे-घेणे ट्रॅक करा)</option>
+            </select>
+          </div>
+          <div id="newVendorSubWrap" style="display:none;">
+            <label>Vendor प्रकार (Subcategory)</label>
+            <select id="newPersonSub">
+              <option value="Driver">Driver</option>
+              <option value="Milk Provider">Milk Provider</option>
+              <option value="School Bus Driver">School Bus Driver</option>
+              <option value="Grocery / किराणा">Grocery / किराणा</option>
+              <option value="Medical / औषधे">Medical / औषधे</option>
+              <option value="Maintenance / दुरुस्ती">Maintenance / दुरुस्ती</option>
+              <option value="Other Vendor">Other Vendor</option>
+            </select>
+          </div>
+          <div>
+            <label>Opening Balance (₹)</label>
+            <input type="number" id="newPersonBal" step="0.01" value="0" required />
+          </div>
+          <button type="submit" class="btn btn-primary">+ व्यक्ती जोडा</button>
+        </form>
+      </div>
+      <div class="card">
+        <h3 style="margin-bottom:12px;">सर्व व्यक्ती आणि बॅलन्स (Person-wise Balances)</h3>
+        <div id="personsManageList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- TRANSACTION MODAL -->
+  <div class="modal-bg" id="txModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="modalTitle">नवीन नोंद</h3>
+        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeModal('txModal')">✕</button>
+      </div>
+      <form onsubmit="saveTx(event)">
+        <input type="hidden" id="editId" />
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div>
+            <label>प्रकार</label>
+            <select id="txType" onchange="toggleTxFields()">
+              <option value="expense">खर्च (Expense)</option>
+              <option value="income">उत्पन्न (Income)</option>
+              <option value="transfer">Self Transfer</option>
+            </select>
+          </div>
+          <div>
+            <label>तारीख</label>
+            <input type="date" id="txDate" required />
+          </div>
+          <div>
+            <label>रक्कम (₹)</label>
+            <input type="number" id="txAmount" step="0.01" min="0.01" required />
+          </div>
+          <div id="txCatWrap">
+            <label>कॅटेगरी</label>
+            <select id="txCategory"></select>
+          </div>
+          <div>
+            <label id="txAccLabel">अकाउंट</label>
+            <select id="txAccount"></select>
+          </div>
+          <div id="txToAccWrap" style="display:none;">
+            <label>To Account</label>
+            <select id="txToAccount"></select>
+          </div>
+          <div id="txPersonWrap">
+            <label>व्यक्ती (Person - ऐच्छिक)</label>
+            <select id="txPerson"></select>
+          </div>
+        </div>
+        <div style="margin-bottom:16px;">
+          <label>तपशील / नोट</label>
+          <input type="text" id="txNote" placeholder="उदा. भाजीपाला, बिल, पगार" />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">सेव्ह करा</button>
       </form>
-      <div id="entryStatus" class="status" style="display:none;"></div>
-    </div>
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-        <h2 style="margin:0">All Entries</h2>
-        <input type="text" id="eSearch" placeholder="Search..." oninput="renderEntries()" style="max-width:200px;" class="no-print" />
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th class="num">Running Bal</th><th>Note</th><th class="no-print">Action</th></tr></thead>
-          <tbody id="entriesBody"></tbody>
-        </table>
-      </div>
     </div>
   </div>
 
-  <!-- STATEMENTS -->
-  <div id="tab-statements" class="tab">
-    <div class="card no-print">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-        <h2 style="margin:0">Account & Person Statement</h2>
-        <div class="actions">
-          <button id="btnAllStmt" class="active-filter" onclick="showAllStmt()">All Transactions</button>
-          <button id="btnClearStmtDates" onclick="clearStmtDates()">Clear Dates</button>
-          <button id="btnStmtWA" class="success" style="display:none;" onclick="sendPersonStmtWA()">Send on WhatsApp</button>
-          <button onclick="window.print()">Print Statement</button>
-        </div>
+  <!-- ADD / EDIT ACCOUNT MODAL -->
+  <div class="modal-bg" id="accModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="accModalTitle">नवीन अकाउंट जोडा</h3>
+        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeModal('accModal')">✕</button>
       </div>
-      <div class="form-grid">
-        <div>
-          <label>Single Account Statement</label>
-          <select id="stmtAcc" onchange="selectAccStmt()"><option value="">-- Select Account --</option></select>
+      <form onsubmit="saveAccountModal(event)">
+        <input type="hidden" id="editAccIdx" />
+        <div style="margin-bottom:12px;">
+          <label>अकाउंटचे नाव</label>
+          <input type="text" id="qAccName" placeholder="उदा. HDFC Bank, PhonePe" required />
         </div>
-        <div>
-          <label>Single Person Statement</label>
-          <select id="stmtPer" onchange="selectPerStmt()"><option value="">-- Select Person --</option></select>
+        <div style="margin-bottom:16px;">
+          <label>सुरुवातीची शिल्लक (₹)</label>
+          <input type="number" id="qAccBal" step="0.01" value="0" required />
         </div>
-        <div>
-          <label>From Date</label>
-          <input type="date" id="stmtFrom" onchange="renderStatement()" />
+        <button type="submit" class="btn btn-primary" style="width:100%;">अकाउंट सेव्ह करा</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT PERSON MODAL -->
+  <div class="modal-bg" id="personModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="personModalTitle">नवीन व्यक्ती जोडा</h3>
+        <button class="btn btn-outline" style="padding:4px 10px;" onclick="closeModal('personModal')">✕</button>
+      </div>
+      <form onsubmit="savePersonModal(event)">
+        <input type="hidden" id="editPersonIdx" />
+        <div style="margin-bottom:12px;">
+          <label>व्यक्तीचे नाव</label>
+          <input type="text" id="qPersonName" placeholder="उदा. सोनू शिंदे, सागर मोरे" required />
         </div>
-        <div>
-          <label>To Date</label>
-          <input type="date" id="stmtTo" onchange="renderStatement()" />
-        </div>
-        <div>
-          <label>Filter Type</label>
-          <select id="stmtType" onchange="renderStatement()">
-            <option value="ALL">All Types</option>
-            <option value="Credit">Credit Only</option>
-            <option value="Debit">Debit Only</option>
+        <div style="margin-bottom:12px;">
+          <label>ग्रुप (Group)</label>
+          <select id="qPersonGroup" onchange="toggleSubcat('qPersonGroup', 'qVendorSubWrap')">
+            <option value="Family">Family (परिवार - Not Recoverable)</option>
+            <option value="Tenant">Tenant (भाडेकरू - Not Repayable)</option>
+            <option value="Vendor">Vendor (विक्रेता - Not Recoverable)</option>
+            <option value="Other">Other (इतर - देणे-घेणे ट्रॅक करा)</option>
           </select>
         </div>
-        <div>
-          <label>Search</label>
-          <input type="text" id="stmtSearch" placeholder="Note, category, date..." oninput="renderStatement()" />
+        <div id="qVendorSubWrap" style="margin-bottom:12px; display:none;">
+          <label>Vendor प्रकार (Subcategory)</label>
+          <select id="qPersonSub">
+            <option value="Driver">Driver</option>
+            <option value="Milk Provider">Milk Provider</option>
+            <option value="School Bus Driver">School Bus Driver</option>
+            <option value="Grocery / किराणा">Grocery / किराणा</option>
+            <option value="Medical / औषधे">Medical / औषधे</option>
+            <option value="Maintenance / दुरुस्ती">Maintenance / दुरुस्ती</option>
+            <option value="Other Vendor">Other Vendor</option>
+          </select>
         </div>
-      </div>
-    </div>
-
-    <div class="kpis" id="stmtKpis"></div>
-
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
-        <h2 id="stmtTitle" style="margin:0">All Transactions</h2>
-        <span id="stmtCount" style="font-size:0.82rem;color:var(--muted)"></span>
-      </div>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Person</th><th>Category</th><th class="num">Amount</th><th class="num">Running Bal</th><th>Note</th><th class="no-print">Action</th></tr></thead>
-          <tbody id="stmtBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- SELF TRANSFER -->
-  <div id="tab-transfer" class="tab">
-    <div class="card trf-card no-print">
-      <h2>Self Transfer (Account to Account)</h2>
-      <form class="form-grid" onsubmit="addTransfer(event)">
-        <div><label>Date</label><input type="date" id="tDate" required /></div>
-        <div><label>From Account (Debit)</label><select id="tFrom" required></select></div>
-        <div><label>To Account (Credit)</label><select id="tTo" required></select></div>
-        <div><label>Amount (₹)</label><input type="number" step="0.01" min="0.01" id="tAmt" required placeholder="0.00" /></div>
-        <div><label>Note (Optional)</label><input type="text" id="tNote" placeholder="e.g. Card payment" /></div>
-        <div><button type="submit" class="transfer" style="width:100%">Transfer Funds</button></div>
-      </form>
-    </div>
-    <div class="card">
-      <h2>Self Transfer History</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Date</th><th>Type</th><th>Account</th><th>Category</th><th class="num">Amount</th><th class="num">Running Bal</th><th>Note</th><th class="no-print">Action</th></tr></thead>
-          <tbody id="trfBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-
-  <!-- ACCOUNTS -->
-  <div id="tab-accounts" class="tab">
-    <div class="card no-print">
-      <h2>Add Account</h2>
-      <form class="form-grid" onsubmit="addAccount(event)">
-        <div><label>Account Name</label><input type="text" id="aName" required placeholder="e.g. BOB" /></div>
-        <div><label>Type</label>
-          <select id="aType"><option>Bank</option><option>Cash</option><option>CR Card</option><option>Saving</option></select>
+        <div style="margin-bottom:16px;">
+          <label>Opening Balance (₹)</label>
+          <input type="number" id="qPersonBal" step="0.01" value="0" required />
         </div>
-        <div><label>Opening Balance</label><input type="number" step="0.01" id="aOpen" value="0" /></div>
-        <div><button type="submit" class="primary" style="width:100%">+ Add Account</button></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">व्यक्ती सेव्ह करा</button>
       </form>
     </div>
-    <div class="card">
-      <h2>Accounts List</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Name</th><th>Type</th><th class="num">Opening</th><th class="num">Current</th><th class="no-print">Action</th></tr></thead>
-          <tbody id="accBody"></tbody>
-        </table>
-      </div>
-    </div>
   </div>
 
-  <!-- PERSONS -->
-  <div id="tab-persons" class="tab">
-    <div class="card no-print">
-      <h2>Add Person</h2>
-      <form class="form-grid" onsubmit="addPerson(event)">
-        <div><label>Name</label><input type="text" id="pName" required placeholder="Full Name" /></div>
-        <div><label>Mobile</label><input type="text" id="pPhone" placeholder="98XXXXXXXX" /></div>
-        <div><label>Opening Balance</label><input type="number" step="0.01" id="pOpen" value="0" /></div>
-        <div><button type="submit" class="primary" style="width:100%">+ Add Person</button></div>
-      </form>
-    </div>
-    <div class="card">
-      <h2>Persons List</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Name</th><th>Mobile</th><th class="num">Opening</th><th class="num">Current</th><th class="no-print">Action</th></tr></thead>
-          <tbody id="perBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+  <script>
+    const DB_KEY = 'finance_os_v3';
+    const DEFAULT_EXP_CATS = ['किराणा / दूध', 'इंधन / प्रवास', 'बिल / रिचार्ज', 'आरोग्य', 'शिक्षण', 'घरगुती खर्च', 'खरेदी', 'पगार / मजुरी', 'इतर'];
+    const DEFAULT_INC_CATS = ['पगार', 'भाडे', 'व्याज', 'इतर उत्पन्न'];
 
-  <!-- CATEGORIES -->
-  <div id="tab-categories" class="tab">
-    <div class="card no-print">
-      <h2>Add Category</h2>
-      <form class="form-grid" onsubmit="addCategory(event)">
-        <div><label>Category Name</label><input type="text" id="cName" required placeholder="e.g. Fuel" /></div>
-        <div><label>Type</label><select id="cType"><option>Expense</option><option>Income</option></select></div>
-        <div><button type="submit" class="primary" style="width:100%">+ Add Category</button></div>
-      </form>
-    </div>
-    <div class="card">
-      <h2>Categories List</h2>
-      <div class="table-wrap">
-        <table>
-          <thead><tr><th>Name</th><th>Type</th><th class="no-print">Action</th></tr></thead>
-          <tbody id="catBody"></tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</div>
+    const DEFAULT_DB = () => ({
+      accounts: [
+        { name: 'Cash', opening: 0 },
+        { name: 'Bank', opening: 0 },
+        { name: 'UPI', opening: 0 },
+        { name: 'Credit Card', opening: 0 }
+      ],
+      persons: [],
+      expenseCats: [...DEFAULT_EXP_CATS],
+      incomeCats: [...DEFAULT_INC_CATS],
+      budgets: { 'किराणा / दूध': 8000, 'इंधन / प्रवास': 5000, 'बिल / रिचार्ज': 3000, 'घरगुती खर्च': 6000 },
+      txs: []
+    });
 
-<!-- EDIT ENTRY MODAL -->
-<div class="modal-bg" id="editModal" onclick="if(event.target===this) closeEdit()">
-  <div class="modal">
-    <div class="modal-head"><h3>Edit Entry</h3><button class="sm" onclick="closeEdit()">X</button></div>
-    <form class="form-grid" onsubmit="saveEditEntry(event)">
-      <div><label>Date</label><input type="date" id="edDate" required /></div>
-      <div><label>Type</label><select id="edType"><option value="Debit">Debit</option><option value="Credit">Credit</option></select></div>
-      <div><label>Account</label><select id="edAcc" required></select></div>
-      <div><label>Person</label><select id="edPer"></select></div>
-      <div><label>Category</label><select id="edCat"></select></div>
-      <div><label>Amount</label><input type="number" step="0.01" id="edAmt" required /></div>
-      <div style="grid-column:1/-1"><label>Note</label><input type="text" id="edNote" /></div>
-      <div class="modal-foot" style="grid-column:1/-1">
-        <button type="button" onclick="closeEdit()">Cancel</button>
-        <button type="submit" class="primary">Update</button>
-      </div>
-    </form>
-  </div>
-</div>
+    let db = JSON.parse(localStorage.getItem(DB_KEY)) || JSON.parse(localStorage.getItem('finance_os_v2')) || DEFAULT_DB();
+    if (!db.persons) db.persons = [];
+    if (!db.expenseCats) db.expenseCats = [...DEFAULT_EXP_CATS];
+    if (!db.incomeCats) db.incomeCats = [...DEFAULT_INC_CATS];
 
-<!-- EDIT ACCOUNT MODAL -->
-<div class="modal-bg" id="editAccModal" onclick="if(event.target===this) closeEditAcc()">
-  <div class="modal">
-    <div class="modal-head"><h3>Edit Account</h3><button class="sm" onclick="closeEditAcc()">X</button></div>
-    <form class="form-grid" onsubmit="saveEditAcc(event)">
-      <div><label>Account Name</label><input type="text" id="edAccName" required /></div>
-      <div><label>Type</label>
-        <select id="edAccType"><option>Bank</option><option>Cash</option><option>CR Card</option><option>Saving</option></select>
-      </div>
-      <div><label>Opening Balance</label><input type="number" step="0.01" id="edAccOpen" required /></div>
-      <div><label>Alert</label><input type="text" id="edAccAlert" placeholder="Optional" /></div>
-      <div class="modal-foot" style="grid-column:1/-1">
-        <button type="button" onclick="closeEditAcc()">Cancel</button>
-        <button type="submit" class="primary">Update Account</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- EDIT PERSON MODAL -->
-<div class="modal-bg" id="editPerModal" onclick="if(event.target===this) closeEditPer()">
-  <div class="modal">
-    <div class="modal-head"><h3>Edit Person</h3><button class="sm" onclick="closeEditPer()">X</button></div>
-    <form class="form-grid" onsubmit="saveEditPer(event)">
-      <div><label>Name</label><input type="text" id="edPerName" required /></div>
-      <div><label>Mobile</label><input type="text" id="edPerPhone" placeholder="98XXXXXXXX" /></div>
-      <div><label>Opening Balance</label><input type="number" step="0.01" id="edPerOpen" required /></div>
-      <div><label>Notes</label><input type="text" id="edPerNotes" placeholder="Optional" /></div>
-      <div class="modal-foot" style="grid-column:1/-1">
-        <button type="button" onclick="closeEditPer()">Cancel</button>
-        <button type="submit" class="primary">Update Person</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<!-- EDIT CATEGORY MODAL -->
-<div class="modal-bg" id="editCatModal" onclick="if(event.target===this) closeEditCat()">
-  <div class="modal">
-    <div class="modal-head"><h3>Edit Category</h3><button class="sm" onclick="closeEditCat()">X</button></div>
-    <form class="form-grid" onsubmit="saveEditCat(event)">
-      <div><label>Category Name</label><input type="text" id="edCatName" required /></div>
-      <div><label>Type</label>
-        <select id="edCatType"><option>Expense</option><option>Income</option></select>
-      </div>
-      <div class="modal-foot" style="grid-column:1/-1">
-        <button type="button" onclick="closeEditCat()">Cancel</button>
-        <button type="submit" class="primary">Update Category</button>
-      </div>
-    </form>
-  </div>
-</div>
-
-<script>
-const KEY = 'inc_exp_v2_clean';
-
-const DEFAULT_STATE = {
-  accounts: [
-    { id: 'acc-1', name: 'Cash', type: 'Cash', opening: 0, alert: '' },
-    { id: 'acc-2', name: 'Bank', type: 'Bank', opening: 0, alert: '' }
-  ],
-  persons: [{ id: 'per-1', name: 'Self', contact: '', opening: 0, notes: '' }],
-  categories: [
-    { id: 'cat-1', name: 'Salary', type: 'Income', opening: 0 },
-    { id: 'cat-2', name: 'Food', type: 'Expense', opening: 0 },
-    { id: 'cat-3', name: 'Fuel', type: 'Expense', opening: 0 },
-    { id: 'cat-4', name: 'Other', type: 'Expense', opening: 0 },
-    { id: 'cat-5', name: 'Self Transfer In', type: 'Income', opening: 0 },
-    { id: 'cat-6', name: 'Self Transfer Out', type: 'Expense', opening: 0 }
-  ],
-  entries: []
-};
-
-let state = loadState();
-let editingId = null;
-let editingAccId = null;
-let editingPerId = null;
-let editingCatId = null;
-let stmtMode = 'ALL';
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) {
-      const p = JSON.parse(raw);
-      if (p && Array.isArray(p.accounts) && Array.isArray(p.entries)) return p;
+    function persist() {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+      renderAll();
     }
-  } catch (e) {}
-  return JSON.parse(JSON.stringify(DEFAULT_STATE));
-}
 
-function saveState() {
-  localStorage.setItem(KEY, JSON.stringify(state));
-  renderAll();
-}
+    function fmt(n) {
+      return '₹' + Number(n || 0).toLocaleString('en-IN', { maximumFractionDigits: 2 });
+    }
 
-const esc = s => String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
-const fmt = n => (Number(n) < 0 ? '-' : '') + '₹' + Math.abs(Number(n) || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    function toggleSubcat(groupSelectId, wrapId) {
+      const grp = document.getElementById(groupSelectId).value;
+      document.getElementById(wrapId).style.display = grp === 'Vendor' ? 'block' : 'none';
+    }
 
-function showTab(id) {
-  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
-  document.getElementById('tab-' + id).classList.add('active');
-  renderAll();
-}
+    function getPrevMonth(ym) {
+      const [y, m] = ym.split('-').map(Number);
+      const d = new Date(y, m - 2, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
 
-function computeBalances() {
-  let inc = 0, exp = 0;
-  const accMap = {};
-  state.accounts.forEach(a => accMap[a.name] = { ...a, current: Number(a.opening) || 0 });
-  const perMap = {};
-  state.persons.forEach(p => perMap[p.name] = { ...p, current: Number(p.opening) || 0 });
+    function init() {
+      const now = new Date();
+      document.getElementById('globalMonth').value = now.toISOString().slice(0, 7);
+      renderAll();
+    }
 
-  const accRunning = {};
-  state.accounts.forEach(a => accRunning[a.name] = Number(a.opening) || 0);
-  const runMap = {};
+    function switchView(view, btn) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + view).classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const titles = {
+        overview: 'डॅशबोर्ड (Overview)',
+        transactions: 'नोंदींची यादी (Transactions)',
+        budgets: 'बजेट आणि कॅटेगरी (Budgets)',
+        accounts: 'अकाउंट्स व्यवस्थापन (Accounts)',
+        persons: 'व्यक्ती व्यवस्थापन (Persons)'
+      };
+      document.getElementById('pageTitle').textContent = titles[view];
+    }
 
-  const chrono = state.entries.map((e, i) => ({ e, i })).sort((a, b) => {
-    const da = a.e.date || '';
-    const db = b.e.date || '';
-    if (da !== db) return da.localeCompare(db);
-    return b.i - a.i;
-  });
+    function viewStatement(type, name) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-transactions').classList.add('active');
+      document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.nav-btn')[1].classList.add('active');
+      document.getElementById('pageTitle').textContent = 'नोंदींची यादी (Transactions)';
 
-  chrono.forEach(({ e }) => {
-    const amt = Number(e.amount) || 0;
-    const isCr = e.type === 'Credit';
-    if (accRunning[e.account] === undefined) accRunning[e.account] = 0;
-    accRunning[e.account] += isCr ? amt : -amt;
-    runMap[e.id] = accRunning[e.account];
-  });
+      document.getElementById('filterAccount').value = type === 'account' ? name : 'all';
+      document.getElementById('filterPerson').value = type === 'person' ? name : 'all';
+      document.getElementById('filterType').value = 'all';
+      renderTransactions();
+    }
 
-  state.entries.forEach(e => {
-    const amt = Number(e.amount) || 0;
-    const isCr = e.type === 'Credit';
-    if (isCr) inc += amt; else exp += amt;
-    if (accMap[e.account]) accMap[e.account].current += isCr ? amt : -amt;
-    if (perMap[e.person]) perMap[e.person].current += isCr ? amt : -amt;
-  });
+    function getAccountBalances() {
+      const map = {};
+      db.accounts.forEach(a => map[a.name] = Number(a.opening) || 0);
+      db.txs.forEach(t => {
+        if (t.type === 'income') map[t.account] = (map[t.account] || 0) + t.amount;
+        else if (t.type === 'expense') map[t.account] = (map[t.account] || 0) - t.amount;
+        else if (t.type === 'transfer') {
+          map[t.account] = (map[t.account] || 0) - t.amount;
+          map[t.toAccount] = (map[t.toAccount] || 0) + t.amount;
+        }
+      });
+      return map;
+    }
 
-  const totalOpen = state.accounts.reduce((s, a) => s + (Number(a.opening) || 0), 0);
-  const totalBal = Object.values(accMap).reduce((s, a) => s + a.current, 0);
-  return { inc, exp, net: inc - exp, totalOpen, totalBal, accList: Object.values(accMap), perList: Object.values(perMap), runMap };
-}
+    function getPersonBalances() {
+      const map = {};
+      db.persons.forEach(p => map[p.name] = { group: p.group, sub: p.sub || '', bal: Number(p.opening) || 0, total: 0 });
+      db.txs.forEach(t => {
+        if (!t.person || !map[t.person]) return;
+        const p = map[t.person];
+        if (p.group === 'Other') {
+          if (t.type === 'expense') p.bal += t.amount;
+          if (t.type === 'income') p.bal -= t.amount;
+        } else {
+          p.total += t.amount;
+        }
+      });
+      return map;
+    }
 
-function openAccStmt(name) {
-  showTab('statements');
-  document.getElementById('stmtAcc').value = name;
-  selectAccStmt();
-}
+    function renderAll() {
+      const month = document.getElementById('globalMonth').value;
+      const prevMonth = getPrevMonth(month);
+      const balances = getAccountBalances();
 
-function openPerStmt(name) {
-  showTab('statements');
-  document.getElementById('stmtPer').value = name;
-  selectPerStmt();
-}
+      const netWorth = Object.values(balances).reduce((a, b) => a + b, 0);
+      const nwEl = document.getElementById('kpiNetWorth');
+      nwEl.textContent = fmt(netWorth);
+      nwEl.className = 'kpi-val ' + (netWorth < 0 ? 'c-exp' : '');
 
-function showAllStmt() {
-  stmtMode = 'ALL';
-  document.getElementById('stmtAcc').value = '';
-  document.getElementById('stmtPer').value = '';
-  document.getElementById('btnAllStmt').classList.add('active-filter');
-  renderStatement();
-}
+      const mTxs = db.txs.filter(t => t.date.startsWith(month));
+      let inc = 0, exp = 0;
+      const catSpend = {};
+      mTxs.forEach(t => {
+        if (t.type === 'income') inc += t.amount;
+        if (t.type === 'expense') {
+          exp += t.amount;
+          catSpend[t.category] = (catSpend[t.category] || 0) + t.amount;
+        }
+      });
 
-function clearStmtDates() {
-  document.getElementById('stmtFrom').value = '';
-  document.getElementById('stmtTo').value = '';
-  renderStatement();
-}
+      const prevExp = db.txs.filter(t => t.date.startsWith(prevMonth) && t.type === 'expense').reduce((s, t) => s + t.amount, 0);
+      const momEl = document.getElementById('kpiMoM');
+      if (prevExp === 0) {
+        momEl.textContent = 'गेल्या महिन्यात खर्च नोंद नाही';
+        momEl.style.color = 'var(--muted)';
+      } else {
+        const diff = exp - prevExp;
+        const pct = Math.round((Math.abs(diff) / prevExp) * 100);
+        if (diff > 0) {
+          momEl.textContent = `▲ गेल्या महिन्यापेक्षा ${fmt(diff)} (${pct}%) जास्त`;
+          momEl.style.color = 'var(--expense)';
+        } else if (diff < 0) {
+          momEl.textContent = `▼ गेल्या महिन्यापेक्षा ${fmt(Math.abs(diff))} (${pct}%) कमी`;
+          momEl.style.color = 'var(--income)';
+        } else {
+          momEl.textContent = 'गेल्या महिन्याइतकाच खर्च';
+          momEl.style.color = 'var(--muted)';
+        }
+      }
 
-function selectAccStmt() {
-  const val = document.getElementById('stmtAcc').value;
-  if (!val) return showAllStmt();
-  stmtMode = 'ACCOUNT';
-  document.getElementById('stmtPer').value = '';
-  document.getElementById('btnAllStmt').classList.remove('active-filter');
-  renderStatement();
-}
+      document.getElementById('kpiIncome').textContent = fmt(inc);
+      document.getElementById('kpiExpense').textContent = fmt(exp);
+      const rate = inc > 0 ? Math.round(((inc - exp) / inc) * 100) : 0;
+      document.getElementById('kpiSavingsRate').textContent = rate + '%';
 
-function selectPerStmt() {
-  const val = document.getElementById('stmtPer').value;
-  if (!val) return showAllStmt();
-  stmtMode = 'PERSON';
-  document.getElementById('stmtAcc').value = '';
-  document.getElementById('btnAllStmt').classList.remove('active-filter');
-  renderStatement();
-}
+      const chartEl = document.getElementById('categoryChart');
+      const entries = Object.entries(catSpend).sort((a, b) => b[1] - a[1]);
+      if (entries.length === 0) {
+        chartEl.innerHTML = '<p style="color:var(--muted);font-size:0.9rem;">या महिन्यात खर्च नोंद नाही.</p>';
+      } else {
+        chartEl.innerHTML = entries.map(([cat, amt]) => {
+          const pct = exp > 0 ? Math.round((amt / exp) * 100) : 0;
+          return `
+            <div class="bar-row">
+              <div class="bar-head"><span>${cat}</span><span>${fmt(amt)} (${pct}%)</span></div>
+              <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:var(--primary);"></div></div>
+            </div>`;
+        }).join('');
+      }
 
-function sendPersonStmtWA() {
-  const name = document.getElementById('stmtPer').value;
-  if (!name) return;
-  const p = state.persons.find(x => x.name === name);
-  const clean = p && p.contact ? String(p.contact).replace(/\D/g, '') : '';
-  if (!clean) return alert(`No mobile number saved for "${name}". Add one in the Persons tab.`);
-  const waPhone = clean.length === 10 ? '91' + clean : clean;
+      document.getElementById('overviewAccounts').innerHTML = db.accounts.map(a => {
+        const val = balances[a.name] || 0;
+        return `
+          <div style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid var(--border);">
+            <strong>${a.name}</strong>
+            <span class="${val < 0 ? 'c-exp' : ''}" style="font-weight:700;">${fmt(val)}</span>
+          </div>`;
+      }).join('');
 
-  const fromD = document.getElementById('stmtFrom').value;
-  const toD = document.getElementById('stmtTo').value;
+      updateTxFilters();
+      renderTransactions();
+      renderCategoryChips();
+      renderBudgets(catSpend);
+      renderAccountsManage(balances);
+      renderPersonsManage();
+    }
 
-  const b = computeBalances();
-  const obj = b.perList.find(x => x.name === name);
-  const open = obj ? Number(obj.opening) || 0 : 0;
-  const curr = obj ? Number(obj.current) || 0 : 0;
-  let list = state.entries.filter(e => e.person === name);
-  if (fromD) list = list.filter(e => (e.date || '') >= fromD);
-  if (toD) list = list.filter(e => (e.date || '') <= toD);
+    function updateTxFilters() {
+      const accF = document.getElementById('filterAccount');
+      const pF = document.getElementById('filterPerson');
+      const curAcc = accF.value;
+      const curP = pF.value;
 
-  const cr = list.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const dr = list.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
+      accF.innerHTML = `<option value="all">सर्व अकाउंट्स</option>` + db.accounts.map(a => `<option value="${a.name}">${a.name}</option>`).join('');
+      pF.innerHTML = `<option value="all">सर्व व्यक्ती</option>` + db.persons.map(p => `<option value="${p.name}">${p.name}</option>`).join('');
 
-  const rangeText = (fromD || toD) ? `Period: ${fromD || 'Start'} to ${toD || 'Today'}\n` : '';
-  const msg = [
-    `Hello ${name},`,
-    `Your account statement summary:`,
-    rangeText ? rangeText.trim() : null,
-    `- Opening Balance: ${fmt(open)}`,
-    `- Total Credit: ${fmt(cr)}`,
-    `- Total Debit: ${fmt(dr)}`,
-    `------------`,
-    `- Overall Current Balance: ${fmt(curr)}`
-  ].filter(Boolean).join('\n');
+      if ([...accF.options].some(o => o.value === curAcc)) accF.value = curAcc;
+      if ([...pF.options].some(o => o.value === curP)) pF.value = curP;
+    }
 
-  window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
-}
+    function renderTransactions() {
+      const month = document.getElementById('globalMonth').value;
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const type = document.getElementById('filterType').value;
+      const accFilter = document.getElementById('filterAccount').value;
+      const pFilter = document.getElementById('filterPerson').value;
 
-function renderStatement() {
-  const b = computeBalances();
-  const tFilter = document.getElementById('stmtType').value;
-  const fromD = document.getElementById('stmtFrom').value;
-  const toD = document.getElementById('stmtTo').value;
-  const q = (document.getElementById('stmtSearch').value || '').toLowerCase().trim();
+      const list = db.txs
+        .filter(t => t.date.startsWith(month))
+        .filter(t => type === 'all' || t.type === type)
+        .filter(t => accFilter === 'all' || t.account === accFilter || t.toAccount === accFilter)
+        .filter(t => pFilter === 'all' || t.person === pFilter)
+        .filter(t => !q || (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q) || (t.account || '').toLowerCase().includes(q) || (t.person || '').toLowerCase().includes(q))
+        .sort((a, b) => b.date.localeCompare(a.date) || b.id - a.id);
 
-  let list = [...state.entries];
-  let open = b.totalOpen;
-  let curr = b.totalBal;
-  let title = 'All Transactions';
+      // Update Statement Summary Box
+      const stmtBox = document.getElementById('statementSummary');
+      if (accFilter !== 'all' || pFilter !== 'all') {
+        stmtBox.style.display = 'block';
+        const titles = [];
+        if (accFilter !== 'all') titles.push(`अकाउंट: ${accFilter}`);
+        if (pFilter !== 'all') titles.push(`व्यक्ती: ${pFilter}`);
+        document.getElementById('stmtTitle').textContent = titles.join(' | ');
+        document.getElementById('stmtPeriod').textContent = `महिना: ${month}`;
 
-  if (stmtMode === 'ACCOUNT') {
-    const name = document.getElementById('stmtAcc').value;
-    const obj = b.accList.find(a => a.name === name);
-    title = `Account Statement: ${name}`;
-    list = list.filter(e => e.account === name);
-    open = obj ? Number(obj.opening) || 0 : 0;
-    curr = obj ? Number(obj.current) || 0 : 0;
-  } else if (stmtMode === 'PERSON') {
-    const name = document.getElementById('stmtPer').value;
-    const obj = b.perList.find(p => p.name === name);
-    title = `Person Statement: ${name}`;
-    list = list.filter(e => e.person === name);
-    open = obj ? Number(obj.opening) || 0 : 0;
-    curr = obj ? Number(obj.current) || 0 : 0;
-  }
+        let sumIn = 0, sumOut = 0;
+        list.forEach(t => {
+          if (t.type === 'income') sumIn += t.amount;
+          else if (t.type === 'expense') sumOut += t.amount;
+          else if (t.type === 'transfer' && accFilter !== 'all') {
+            if (t.toAccount === accFilter) sumIn += t.amount;
+            if (t.account === accFilter) sumOut += t.amount;
+          }
+        });
 
-  if (fromD || toD) {
-    title += ` (${fromD || 'Start'} to ${toD || 'End'})`;
-  }
+        document.getElementById('stmtIn').textContent = fmt(sumIn);
+        document.getElementById('stmtOut').textContent = fmt(sumOut);
+        const net = sumIn - sumOut;
+        const netEl = document.getElementById('stmtNet');
+        netEl.textContent = fmt(net);
+        netEl.className = net < 0 ? 'c-exp' : 'c-inc';
 
-  const visible = list.filter(e => {
-    const d = e.date || '';
-    const mFrom = !fromD || d >= fromD;
-    const mTo = !toD || d <= toD;
-    const mType = tFilter === 'ALL' || e.type === tFilter;
-    const mQ = !q || [e.date, e.type, e.account, e.person, e.category, e.note, e.amount].some(v => String(v || '').toLowerCase().includes(q));
-    return mFrom && mTo && mType && mQ;
-  });
+        const closingWrap = document.getElementById('stmtClosingWrap');
+        if (accFilter !== 'all') {
+          const allBal = getAccountBalances()[accFilter] || 0;
+          closingWrap.style.display = 'block';
+          document.getElementById('stmtClosing').textContent = fmt(allBal);
+          document.getElementById('stmtClosing').className = allBal < 0 ? 'c-exp' : '';
+        } else if (pFilter !== 'all') {
+          const pInfo = getPersonBalances()[pFilter];
+          if (pInfo && pInfo.group === 'Other') {
+            closingWrap.style.display = 'block';
+            document.getElementById('stmtClosing').textContent = fmt(pInfo.bal) + (pInfo.bal > 0 ? ' (येणे)' : pInfo.bal < 0 ? ' (देणे)' : '');
+            document.getElementById('stmtClosing').className = pInfo.bal < 0 ? 'c-exp' : 'c-inc';
+          } else {
+            closingWrap.style.display = 'none';
+          }
+        }
+      } else {
+        stmtBox.style.display = 'none';
+      }
 
-  document.getElementById('btnStmtWA').style.display = stmtMode === 'PERSON' ? 'inline-block' : 'none';
-  document.getElementById('stmtTitle').textContent = title;
+      const tbody = document.getElementById('txBody');
+      if (list.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">कोणतीही नोंद आढळली नाही.</td></tr>';
+        return;
+      }
 
-  const cr = visible.filter(e => e.type === 'Credit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-  const dr = visible.filter(e => e.type === 'Debit').reduce((s, e) => s + (Number(e.amount) || 0), 0);
-
-  document.getElementById('stmtKpis').innerHTML = `
-    <div class="kpi"><div class="kpi-label">Opening Balance</div><div class="kpi-val">${fmt(open)}</div></div>
-    <div class="kpi"><div class="kpi-label">Filtered Credit</div><div class="kpi-val pos">${fmt(cr)}</div></div>
-    <div class="kpi"><div class="kpi-label">Filtered Debit</div><div class="kpi-val neg">${fmt(dr)}</div></div>
-    <div class="kpi"><div class="kpi-label">Overall Balance</div><div class="kpi-val ${curr >= 0 ? 'pos' : 'neg'}">${fmt(curr)}</div></div>
-  `;
-
-  document.getElementById('stmtCount').textContent = `${visible.length} transactions`;
-  document.getElementById('stmtBody').innerHTML = visible.length === 0
-    ? `<tr><td colspan="9" style="text-align:center;color:var(--muted);padding:16px;">No matching transactions found.</td></tr>`
-    : visible.map(e => {
-        const isTrf = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
-        const bCls = isTrf ? 'b-trf' : (e.type === 'Credit' ? 'b-inc' : 'b-exp');
-        const rBal = b.runMap[e.id] ?? 0;
+      tbody.innerHTML = list.map(t => {
+        const pill = t.type === 'income' ? 'pill-income' : t.type === 'expense' ? 'pill-expense' : 'pill-transfer';
+        const cls = t.type === 'income' ? 'c-inc' : t.type === 'expense' ? 'c-exp' : 'c-trf';
+        const sign = t.type === 'income' ? '+' : t.type === 'expense' ? '-' : '';
+        const acc = t.type === 'transfer' ? `${t.account} → ${t.toAccount}` : t.account;
         return `
           <tr>
-            <td>${esc(e.date)}</td>
-            <td><span class="badge ${bCls}">${esc(e.type)}</span></td>
-            <td>${esc(e.account)}</td>
-            <td>${esc(e.person)}</td>
-            <td>${esc(e.category)}</td>
-            <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
-            <td class="num ${rBal >= 0 ? 'pos' : 'neg'}"><strong>${fmt(rBal)}</strong></td>
-            <td>${esc(e.note)}</td>
+            <td>${t.date}</td>
+            <td><span class="pill ${pill}">${t.type.toUpperCase()}</span></td>
+            <td>${t.category}</td>
+            <td>${acc}</td>
+            <td>${t.person || '-'}</td>
+            <td>${t.note || '-'}</td>
+            <td class="${cls}"><strong>${sign}${fmt(t.amount)}</strong></td>
             <td class="no-print">
-              <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
-              <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
+              <button class="btn btn-outline" style="padding:4px 7px;font-size:0.76rem;" title="आजच्या तारखेसह परत नोंदवा" onclick="repeatTx(${t.id})">↻</button>
+              <button class="btn btn-outline" style="padding:4px 7px;font-size:0.76rem;" onclick="openModal(${t.id})">Edit</button>
+              <button class="btn btn-danger" style="padding:4px 7px;font-size:0.76rem;" onclick="deleteTx(${t.id})">Del</button>
             </td>
           </tr>`;
       }).join('');
-}
-
-function renderAll() {
-  const accOpts = state.accounts.map(a => `<option value="${esc(a.name)}">${esc(a.name)}</option>`).join('');
-  const perOpts = state.persons.map(p => `<option value="${esc(p.name)}">${esc(p.name)}</option>`).join('');
-  const catOpts = state.categories.map(c => `<option value="${esc(c.name)}">${esc(c.name)}</option>`).join('');
-
-  ['eAcc', 'edAcc', 'tFrom', 'tTo'].forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    const v = el.value;
-    el.innerHTML = accOpts;
-    if (v && state.accounts.some(a => a.name === v)) el.value = v;
-  });
-  if (state.accounts.length > 1 && document.getElementById('tTo').selectedIndex === document.getElementById('tFrom').selectedIndex) {
-    document.getElementById('tTo').selectedIndex = 1;
-  }
-
-  const sAcc = document.getElementById('stmtAcc');
-  const prevSA = sAcc.value;
-  sAcc.innerHTML = `<option value="">-- Select Account --</option>` + accOpts;
-  if (prevSA && state.accounts.some(a => a.name === prevSA)) sAcc.value = prevSA;
-
-  const sPer = document.getElementById('stmtPer');
-  const prevSP = sPer.value;
-  sPer.innerHTML = `<option value="">-- Select Person --</option>` + perOpts;
-  if (prevSP && state.persons.some(p => p.name === prevSP)) sPer.value = prevSP;
-
-  ['ePer', 'edPer'].forEach(id => { const el = document.getElementById(id); const v = el.value; el.innerHTML = perOpts; if (v) el.value = v; });
-  ['eCat', 'edCat'].forEach(id => { const el = document.getElementById(id); const v = el.value; el.innerHTML = catOpts; if (v) el.value = v; });
-
-  const b = computeBalances();
-  document.getElementById('kpiBox').innerHTML = `
-    <div class="kpi"><div class="kpi-label">Total Balance</div><div class="kpi-val ${b.totalBal >= 0 ? 'pos' : 'neg'}">${fmt(b.totalBal)}</div></div>
-    <div class="kpi"><div class="kpi-label">Total Income</div><div class="kpi-val pos">${fmt(b.inc)}</div></div>
-    <div class="kpi"><div class="kpi-label">Total Expense</div><div class="kpi-val neg">${fmt(b.exp)}</div></div>
-    <div class="kpi"><div class="kpi-label">Net Cash Flow</div><div class="kpi-val ${b.net >= 0 ? 'pos' : 'neg'}">${fmt(b.net)}</div></div>
-  `;
-
-  document.getElementById('dashAccBody').innerHTML = b.accList.map(a =>
-    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}"><strong>${fmt(a.current)}</strong></td><td class="no-print"><button class="sm primary" onclick="openAccStmt('${esc(a.name)}')">Stmt</button></td></tr>`
-  ).join('');
-
-  document.getElementById('accBody').innerHTML = b.accList.map(a =>
-    `<tr><td><strong>${esc(a.name)}</strong></td><td>${esc(a.type)}</td><td class="num">${fmt(a.opening)}</td><td class="num ${a.current < 0 ? 'neg' : 'pos'}">${fmt(a.current)}</td><td class="no-print"><button class="sm primary" onclick="openAccStmt('${esc(a.name)}')">Stmt</button> <button class="sm" onclick="openEditAcc('${a.id}')">Edit</button> <button class="sm danger" onclick="delAcc('${a.id}')">Del</button></td></tr>`
-  ).join('');
-
-  document.getElementById('perBody').innerHTML = b.perList.map(p =>
-    `<tr><td><strong>${esc(p.name)}</strong></td><td>${esc(p.contact || '—')}</td><td class="num">${fmt(p.opening)}</td><td class="num ${p.current < 0 ? 'neg' : 'pos'}">${fmt(p.current)}</td><td class="no-print"><button class="sm primary" onclick="openPerStmt('${esc(p.name)}')">Stmt</button> <button class="sm" onclick="openEditPer('${p.id}')">Edit</button> <button class="sm danger" onclick="delPer('${p.id}')">Del</button></td></tr>`
-  ).join('');
-
-  document.getElementById('catBody').innerHTML = state.categories.map(c =>
-    `<tr><td><strong>${esc(c.name)}</strong></td><td><span class="badge ${c.type === 'Income' ? 'b-inc' : 'b-exp'}">${esc(c.type)}</span></td><td class="no-print"><button class="sm" onclick="openEditCat('${c.id}')">Edit</button> <button class="sm danger" onclick="delCat('${c.id}')">Del</button></td></tr>`
-  ).join('');
-
-  renderEntries();
-  renderTransfers();
-  renderStatement();
-}
-
-function renderEntries() {
-  const b = computeBalances();
-  const q = (document.getElementById('eSearch').value || '').toLowerCase();
-  const list = state.entries.filter(e => [e.date, e.type, e.account, e.person, e.category, e.note, e.amount].some(v => String(v || '').toLowerCase().includes(q)));
-  document.getElementById('entriesBody').innerHTML = list.map(e => {
-    const isTrf = e.category === 'Self Transfer In' || e.category === 'Self Transfer Out';
-    const bCls = isTrf ? 'b-trf' : (e.type === 'Credit' ? 'b-inc' : 'b-exp');
-    const rBal = b.runMap[e.id] ?? 0;
-    return `
-      <tr>
-        <td>${esc(e.date)}</td>
-        <td><span class="badge ${bCls}">${esc(e.type)}</span></td>
-        <td>${esc(e.account)}</td>
-        <td>${esc(e.person)}</td>
-        <td>${esc(e.category)}</td>
-        <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
-        <td class="num ${rBal >= 0 ? 'pos' : 'neg'}"><strong>${fmt(rBal)}</strong></td>
-        <td>${esc(e.note)}</td>
-        <td class="no-print">
-          <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
-          <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
-        </td>
-      </tr>`;
-  }).join('');
-}
-
-function renderTransfers() {
-  const b = computeBalances();
-  const list = state.entries.filter(e => e.category === 'Self Transfer In' || e.category === 'Self Transfer Out');
-  document.getElementById('trfBody').innerHTML = list.map(e => {
-    const rBal = b.runMap[e.id] ?? 0;
-    return `
-      <tr>
-        <td>${esc(e.date)}</td>
-        <td><span class="badge b-trf">${esc(e.type)}</span></td>
-        <td>${esc(e.account)}</td>
-        <td>${esc(e.category)}</td>
-        <td class="num ${e.type === 'Credit' ? 'pos' : 'neg'}"><strong>${fmt(e.amount)}</strong></td>
-        <td class="num ${rBal >= 0 ? 'pos' : 'neg'}"><strong>${fmt(rBal)}</strong></td>
-        <td>${esc(e.note)}</td>
-        <td class="no-print">
-          <button class="sm" onclick="openEdit('${e.id}')">Edit</button>
-          <button class="sm danger" onclick="delEntry('${e.id}')">Del</button>
-        </td>
-      </tr>
-    `;
-  }).join('');
-}
-
-function addEntry(ev) {
-  ev.preventDefault();
-  const en = {
-    id: 'ent-' + Date.now(),
-    date: document.getElementById('eDate').value,
-    type: document.getElementById('eType').value,
-    account: document.getElementById('eAcc').value,
-    person: document.getElementById('ePer').value,
-    category: document.getElementById('eCat').value,
-    amount: Number(document.getElementById('eAmt').value) || 0,
-    note: document.getElementById('eNote').value.trim()
-  };
-  state.entries.unshift(en);
-  document.getElementById('eAmt').value = '';
-  document.getElementById('eNote').value = '';
-  saveState();
-
-  const b = computeBalances();
-  const accBal = b.runMap[en.id] ?? 0;
-  const statusEl = document.getElementById('entryStatus');
-  statusEl.style.display = 'block';
-  statusEl.innerHTML = `Entry सेव्ह झाली! <strong>${esc(en.account)}</strong> चे नवीन Running Balance: <strong>${fmt(accBal)}</strong>`;
-}
-
-function addTransfer(ev) {
-  ev.preventDefault();
-  const date = document.getElementById('tDate').value;
-  const from = document.getElementById('tFrom').value;
-  const to = document.getElementById('tTo').value;
-  const amount = Number(document.getElementById('tAmt').value) || 0;
-  const note = document.getElementById('tNote').value.trim();
-
-  if (from === to) return alert('From and To accounts cannot be the same.');
-  if (amount <= 0) return alert('Enter valid amount.');
-
-  const ts = Date.now();
-  const outEn = {
-    id: 'ent-' + ts + '-out', date, type: 'Debit', account: from,
-    person: 'Self', category: 'Self Transfer Out', amount,
-    note: note ? `To ${to} - ${note}` : `To ${to}`
-  };
-  const inEn = {
-    id: 'ent-' + ts + '-in', date, type: 'Credit', account: to,
-    person: 'Self', category: 'Self Transfer In', amount,
-    note: note ? `From ${from} - ${note}` : `From ${from}`
-  };
-
-  state.entries.unshift(inEn, outEn);
-  document.getElementById('tAmt').value = '';
-  document.getElementById('tNote').value = '';
-  saveState();
-  const b = computeBalances();
-  alert(`Transferred ${fmt(amount)} from ${from} to ${to}.\n${from} Balance: ${fmt(b.runMap[outEn.id] ?? 0)}\n${to} Balance: ${fmt(b.runMap[inEn.id] ?? 0)}`);
-}
-
-function openEdit(id) {
-  const en = state.entries.find(x => x.id === id);
-  if (!en) return;
-  editingId = id;
-  document.getElementById('edDate').value = en.date;
-  document.getElementById('edType').value = en.type;
-  document.getElementById('edAcc').value = en.account;
-  document.getElementById('edPer').value = en.person;
-  document.getElementById('edCat').value = en.category;
-  document.getElementById('edAmt').value = en.amount;
-  document.getElementById('edNote').value = en.note;
-  document.getElementById('editModal').classList.add('open');
-}
-function closeEdit() { document.getElementById('editModal').classList.remove('open'); editingId = null; }
-function saveEditEntry(ev) {
-  ev.preventDefault();
-  const en = state.entries.find(x => x.id === editingId);
-  if (!en) return;
-  en.date = document.getElementById('edDate').value;
-  en.type = document.getElementById('edType').value;
-  en.account = document.getElementById('edAcc').value;
-  en.person = document.getElementById('edPer').value;
-  en.category = document.getElementById('edCat').value;
-  en.amount = Number(document.getElementById('edAmt').value) || 0;
-  en.note = document.getElementById('edNote').value.trim();
-  closeEdit();
-  saveState();
-}
-
-function openEditAcc(id) {
-  const a = state.accounts.find(x => x.id === id);
-  if (!a) return;
-  editingAccId = id;
-  document.getElementById('edAccName').value = a.name;
-  document.getElementById('edAccType').value = a.type;
-  document.getElementById('edAccOpen').value = a.opening;
-  document.getElementById('edAccAlert').value = a.alert || '';
-  document.getElementById('editAccModal').classList.add('open');
-}
-function closeEditAcc() { document.getElementById('editAccModal').classList.remove('open'); editingAccId = null; }
-function saveEditAcc(ev) {
-  ev.preventDefault();
-  const a = state.accounts.find(x => x.id === editingAccId);
-  if (!a) return;
-  const oldName = a.name;
-  a.name = document.getElementById('edAccName').value.trim();
-  a.type = document.getElementById('edAccType').value;
-  a.opening = Number(document.getElementById('edAccOpen').value) || 0;
-  a.alert = document.getElementById('edAccAlert').value.trim();
-  if (oldName !== a.name) {
-    state.entries.forEach(en => { if (en.account === oldName) en.account = a.name; });
-  }
-  closeEditAcc();
-  saveState();
-}
-
-function openEditPer(id) {
-  const p = state.persons.find(x => x.id === id);
-  if (!p) return;
-  editingPerId = id;
-  document.getElementById('edPerName').value = p.name;
-  document.getElementById('edPerPhone').value = p.contact || '';
-  document.getElementById('edPerOpen').value = p.opening;
-  document.getElementById('edPerNotes').value = p.notes || '';
-  document.getElementById('editPerModal').classList.add('open');
-}
-function closeEditPer() { document.getElementById('editPerModal').classList.remove('open'); editingPerId = null; }
-function saveEditPer(ev) {
-  ev.preventDefault();
-  const p = state.persons.find(x => x.id === editingPerId);
-  if (!p) return;
-  const oldName = p.name;
-  p.name = document.getElementById('edPerName').value.trim();
-  p.contact = document.getElementById('edPerPhone').value.trim();
-  p.opening = Number(document.getElementById('edPerOpen').value) || 0;
-  p.notes = document.getElementById('edPerNotes').value.trim();
-  if (oldName !== p.name) {
-    state.entries.forEach(en => { if (en.person === oldName) en.person = p.name; });
-  }
-  closeEditPer();
-  saveState();
-}
-
-function openEditCat(id) {
-  const c = state.categories.find(x => x.id === id);
-  if (!c) return;
-  editingCatId = id;
-  document.getElementById('edCatName').value = c.name;
-  document.getElementById('edCatType').value = c.type;
-  document.getElementById('editCatModal').classList.add('open');
-}
-function closeEditCat() { document.getElementById('editCatModal').classList.remove('open'); editingCatId = null; }
-function saveEditCat(ev) {
-  ev.preventDefault();
-  const c = state.categories.find(x => x.id === editingCatId);
-  if (!c) return;
-  const oldName = c.name;
-  c.name = document.getElementById('edCatName').value.trim();
-  c.type = document.getElementById('edCatType').value;
-  if (oldName !== c.name) {
-    state.entries.forEach(en => { if (en.category === oldName) en.category = c.name; });
-  }
-  closeEditCat();
-  saveState();
-}
-
-function delEntry(id) {
-  if (!confirm('Delete this entry?')) return;
-  state.entries = state.entries.filter(x => x.id !== id);
-  saveState();
-}
-function addAccount(ev) {
-  ev.preventDefault();
-  state.accounts.push({ id: 'acc-' + Date.now(), name: document.getElementById('aName').value.trim(), type: document.getElementById('aType').value, opening: Number(document.getElementById('aOpen').value) || 0, alert: '' });
-  ev.target.reset(); saveState();
-}
-function delAcc(id) { if (confirm('Delete account?')) { state.accounts = state.accounts.filter(x => x.id !== id); saveState(); } }
-function addPerson(ev) {
-  ev.preventDefault();
-  state.persons.push({ id: 'per-' + Date.now(), name: document.getElementById('pName').value.trim(), contact: document.getElementById('pPhone').value.trim(), opening: Number(document.getElementById('pOpen').value) || 0, notes: '' });
-  ev.target.reset(); saveState();
-}
-function delPer(id) { if (confirm('Delete person?')) { state.persons = state.persons.filter(x => x.id !== id); saveState(); } }
-function addCategory(ev) {
-  ev.preventDefault();
-  state.categories.push({ id: 'cat-' + Date.now(), name: document.getElementById('cName').value.trim(), type: document.getElementById('cType').value, opening: 0 });
-  ev.target.reset(); saveState();
-}
-function delCat(id) { if (confirm('Delete category?')) { state.categories = state.categories.filter(x => x.id !== id); saveState(); } }
-
-function exportJSON() {
-  const stamp = new Date().toISOString().slice(0, 10);
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
-  a.download = `income_expense_backup_${stamp}.json`;
-  a.click();
-}
-
-function importJSON(ev) {
-  const file = ev.target.files?.[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = () => {
-    try {
-      const p = JSON.parse(reader.result);
-      if (!p || !Array.isArray(p.accounts) || !Array.isArray(p.entries)) {
-        return alert('Invalid JSON backup file!');
-      }
-      state = {
-        accounts: p.accounts || [],
-        persons: p.persons || [],
-        categories: p.categories || [],
-        entries: p.entries || []
-      };
-      saveState();
-      alert('JSON Backup restored successfully!');
-    } catch (err) {
-      alert('Error reading JSON file.');
     }
-    ev.target.value = '';
-  };
-  reader.readAsText(file);
-}
 
-function exportCSV() {
-  if (!state.entries || state.entries.length === 0) {
-    return alert('Export करण्यासाठी कोणतीही entry नाही.');
-  }
+    function renderCategoryChips() {
+      document.getElementById('expenseCatChips').innerHTML = db.expenseCats.map((c, i) =>
+        `<span class="chip">${c}
+          <button onclick="editCategory('expense', ${i})" title="Edit" style="color:var(--primary); font-size:0.8rem;">✎</button>
+          <button onclick="deleteCategory('expense', ${i})" title="हटवा">×</button>
+        </span>`
+      ).join('');
+      document.getElementById('incomeCatChips').innerHTML = db.incomeCats.map((c, i) =>
+        `<span class="chip">${c}
+          <button onclick="editCategory('income', ${i})" title="Edit" style="color:var(--primary); font-size:0.8rem;">✎</button>
+          <button onclick="deleteCategory('income', ${i})" title="हटवा">×</button>
+        </span>`
+      ).join('');
+    }
 
-  const headers = ['Date', 'Type', 'Account', 'Person', 'Category', 'Amount', 'Running Balance', 'Note'];
-  const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const b = computeBalances();
+    function editCategory(type, idx) {
+      const arr = type === 'income' ? db.incomeCats : db.expenseCats;
+      const oldName = arr[idx];
+      const newName = prompt('कॅटेगरीचे नवीन नाव टाका:', oldName);
+      if (!newName || !newName.trim() || newName.trim() === oldName) return;
 
-  const rows = state.entries.map(e => [
-    e.date, e.type, e.account, e.person, e.category, e.amount, (b.runMap[e.id] ?? 0).toFixed(2), e.note
-  ].map(csvEsc).join(','));
+      const trimmed = newName.trim();
+      if (arr.includes(trimmed)) {
+        alert('ही कॅटेगरी आधीच अस्तित्वात आहे.');
+        return;
+      }
 
-  const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
-  const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
+      arr[idx] = trimmed;
 
-  const stamp = new Date().toISOString().slice(0, 10);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `income_expense_${stamp}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-}
+      // Update old transactions
+      db.txs.forEach(t => {
+        if (t.type === type && t.category === oldName) {
+          t.category = trimmed;
+        }
+      });
 
-function clearAllData() {
-  if (!confirm('सर्व Entries डिलीट करून फाईल पूर्णपणे क्लिअर करायची का?')) return;
-  if (!confirm('ही कृती परत फिरवता (Undo) येणार नाही. तुम्हाला नक्की पुढे जायचे आहे का?')) return;
+      // Update budget key for expense
+      if (type === 'expense' && db.budgets[oldName] !== undefined) {
+        db.budgets[trimmed] = db.budgets[oldName];
+        delete db.budgets[oldName];
+      }
 
-  state.entries = [];
-  saveState();
+      persist();
+    }
 
-  const statusEl = document.getElementById('entryStatus');
-  if (statusEl) statusEl.style.display = 'none';
+    function addCategory(e) {
+      e.preventDefault();
+      const name = document.getElementById('newCatName').value.trim();
+      const type = document.getElementById('newCatType').value;
+      if (!name) return;
+      const arr = type === 'income' ? db.incomeCats : db.expenseCats;
+      if (arr.includes(name)) return alert('ही कॅटेगरी आधीच आहे.');
+      arr.push(name);
+      document.getElementById('newCatName').value = '';
+      persist();
+    }
 
-  alert('सर्व Entries यशस्वीरीत्या डिलीट झाल्या आहेत!');
-}
+    function deleteCategory(type, idx) {
+      if (!confirm('ही कॅटेगरी हटवायची का?')) return;
+      if (type === 'income') db.incomeCats.splice(idx, 1);
+      else db.expenseCats.splice(idx, 1);
+      persist();
+    }
 
-const today = new Date().toISOString().slice(0, 10);
-document.getElementById('eDate').value = today;
-document.getElementById('tDate').value = today;
-renderAll();
-</script>
+    function renderBudgets(catSpend) {
+      document.getElementById('budgetList').innerHTML = db.expenseCats.map(cat => {
+        const limit = Number(db.budgets[cat] || 0);
+        const spent = Number(catSpend[cat] || 0);
+        const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
+        const color = spent > limit && limit > 0 ? 'var(--expense)' : pct > 80 ? 'var(--warn)' : 'var(--income)';
+        return `
+          <div style="margin-bottom:16px; padding-bottom:12px; border-bottom:1px solid var(--border);">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:6px; flex-wrap:wrap;">
+              <strong>${cat}</strong>
+              <div style="display:flex; align-items:center; gap:8px;">
+                <span style="font-size:0.85rem;color:var(--muted);">खर्च: ${fmt(spent)} / मर्यादा:</span>
+                <input type="number" value="${limit}" style="width:100px;padding:5px 8px;" onchange="setBudget('${cat}', this.value)" />
+              </div>
+            </div>
+            <div class="bar-track"><div class="bar-fill" style="width:${pct}%; background:${color};"></div></div>
+          </div>`;
+      }).join('');
+    }
+
+    function setBudget(cat, val) {
+      db.budgets[cat] = Number(val) || 0;
+      persist();
+    }
+
+    function renderAccountsManage(balances) {
+      document.getElementById('accountsManageList').innerHTML = db.accounts.map((a, idx) => {
+        const bal = balances[a.name] || 0;
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>${a.name}</strong>
+              <div style="font-size:0.8rem;color:var(--muted);">Opening Balance: ${fmt(a.opening)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong class="${bal < 0 ? 'c-exp' : ''}" style="font-size:1.1rem; margin-right:6px;">${fmt(bal)}</strong>
+              <button class="btn btn-outline no-print" style="padding:5px 10px;font-size:0.8rem;" onclick="viewStatement('account', '${a.name.replace(/'/g, "\\'")}')">📄 Statement</button>
+              <button class="btn btn-outline no-print" style="padding:5px 10px;font-size:0.8rem;" onclick="openAccountModal(${idx})">Edit</button>
+              <button class="btn btn-danger no-print" style="padding:5px 10px;font-size:0.8rem;" onclick="deleteAccount(${idx})">हटवा</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderPersonsManage() {
+      const pMap = getPersonBalances();
+      const el = document.getElementById('personsManageList');
+      if (db.persons.length === 0) {
+        el.innerHTML = '<p style="color:var(--muted);font-size:0.9rem;">अजून कोणतीही व्यक्ती जोडलेली नाही.</p>';
+        return;
+      }
+      el.innerHTML = db.persons.map((p, idx) => {
+        const info = pMap[p.name] || { group: p.group, sub: p.sub || '', bal: 0, total: 0 };
+        let balText = '';
+        if (p.group === 'Other') {
+          balText = info.bal > 0 ? `<span class="c-inc">${fmt(info.bal)} (येणे)</span>` : info.bal < 0 ? `<span class="c-exp">${fmt(Math.abs(info.bal))} (देणे)</span>` : `<span>₹0 (Clear)</span>`;
+        } else {
+          balText = `<span style="color:var(--muted);">एकूण व्यवहार: ${fmt(info.total)}</span>`;
+        }
+        const subBadge = (p.group === 'Vendor' && p.sub) ? ` <span class="pill pill-sub">${p.sub}</span>` : '';
+        return `
+          <div style="display:flex; justify-content:space-between; align-items:center; padding:12px 0; border-bottom:1px solid var(--border); flex-wrap:wrap; gap:8px;">
+            <div>
+              <strong>${p.name}</strong> <span class="pill pill-group">${p.group}</span>${subBadge}
+              <div style="font-size:0.8rem;color:var(--muted);">Opening: ${fmt(p.opening)}</div>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <strong style="margin-right:6px;">${balText}</strong>
+              <button class="btn btn-outline no-print" style="padding:5px 10px;font-size:0.8rem;" onclick="viewStatement('person', '${p.name.replace(/'/g, "\\'")}')">📄 Statement</button>
+              <button class="btn btn-outline no-print" style="padding:5px 10px;font-size:0.8rem;" onclick="openPersonModal(${idx})">Edit</button>
+              <button class="btn btn-danger no-print" style="padding:5px 10px;font-size:0.8rem;" onclick="deletePerson(${idx})">हटवा</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function addAccount(e) {
+      e.preventDefault();
+      const name = document.getElementById('newAccName').value.trim();
+      const opening = parseFloat(document.getElementById('newAccBal').value) || 0;
+      if (!name) return;
+      if (db.accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) return alert('हे अकाउंट आधीच आहे.');
+      db.accounts.push({ name, opening });
+      document.getElementById('newAccName').value = '';
+      document.getElementById('newAccBal').value = '0';
+      persist();
+    }
+
+    function openAccountModal(idx = null) {
+      if (idx !== null) {
+        const a = db.accounts[idx];
+        document.getElementById('accModalTitle').textContent = 'अकाउंट संपादित करा (Edit)';
+        document.getElementById('editAccIdx').value = idx;
+        document.getElementById('qAccName').value = a.name;
+        document.getElementById('qAccBal').value = a.opening;
+      } else {
+        document.getElementById('accModalTitle').textContent = 'नवीन अकाउंट जोडा';
+        document.getElementById('editAccIdx').value = '';
+        document.getElementById('qAccName').value = '';
+        document.getElementById('qAccBal').value = '0';
+      }
+      document.getElementById('accModal').classList.add('open');
+    }
+
+    function saveAccountModal(e) {
+      e.preventDefault();
+      const idx = document.getElementById('editAccIdx').value;
+      const name = document.getElementById('qAccName').value.trim();
+      const opening = parseFloat(document.getElementById('qAccBal').value) || 0;
+      if (!name) return;
+      if (idx !== '') {
+        const i = Number(idx);
+        const oldName = db.accounts[i].name;
+        db.accounts[i] = { name, opening };
+        if (oldName !== name) {
+          db.txs.forEach(t => {
+            if (t.account === oldName) t.account = name;
+            if (t.toAccount === oldName) t.toAccount = name;
+          });
+        }
+      } else {
+        if (db.accounts.some(a => a.name.toLowerCase() === name.toLowerCase())) return alert('हे अकाउंट आधीच आहे.');
+        db.accounts.push({ name, opening });
+      }
+      closeModal('accModal');
+      persist();
+    }
+
+    function deleteAccount(idx) {
+      if (!confirm('हे अकाउंट हटवायचे का?')) return;
+      db.accounts.splice(idx, 1);
+      persist();
+    }
+
+    function addPerson(e) {
+      e.preventDefault();
+      const name = document.getElementById('newPersonName').value.trim();
+      const group = document.getElementById('newPersonGroup').value;
+      const sub = group === 'Vendor' ? document.getElementById('newPersonSub').value : '';
+      const opening = parseFloat(document.getElementById('newPersonBal').value) || 0;
+      if (!name) return;
+      if (db.persons.some(p => p.name.toLowerCase() === name.toLowerCase())) return alert('ही व्यक्ती आधीच आहे.');
+      db.persons.push({ name, group, sub, opening });
+      document.getElementById('newPersonName').value = '';
+      document.getElementById('newPersonBal').value = '0';
+      document.getElementById('newPersonGroup').value = 'Family';
+      toggleSubcat('newPersonGroup', 'newVendorSubWrap');
+      persist();
+    }
+
+    function openPersonModal(idx = null) {
+      if (idx !== null && idx !== undefined) {
+        const p = db.persons[idx];
+        document.getElementById('personModalTitle').textContent = 'व्यक्ती संपादित करा (Edit)';
+        document.getElementById('editPersonIdx').value = String(idx);
+        document.getElementById('qPersonName').value = p.name;
+        document.getElementById('qPersonGroup').value = p.group;
+        toggleSubcat('qPersonGroup', 'qVendorSubWrap');
+        if (p.group === 'Vendor' && p.sub) {
+          document.getElementById('qPersonSub').value = p.sub;
+        }
+        document.getElementById('qPersonBal').value = p.opening;
+      } else {
+        document.getElementById('personModalTitle').textContent = 'नवीन व्यक्ती जोडा';
+        document.getElementById('editPersonIdx').value = '';
+        document.getElementById('qPersonName').value = '';
+        document.getElementById('qPersonGroup').value = 'Family';
+        toggleSubcat('qPersonGroup', 'qVendorSubWrap');
+        document.getElementById('qPersonBal').value = '0';
+      }
+      document.getElementById('personModal').classList.add('open');
+    }
+
+    function savePersonModal(e) {
+      e.preventDefault();
+      const idx = document.getElementById('editPersonIdx').value;
+      const name = document.getElementById('qPersonName').value.trim();
+      const group = document.getElementById('qPersonGroup').value;
+      const sub = group === 'Vendor' ? document.getElementById('qPersonSub').value : '';
+      const opening = parseFloat(document.getElementById('qPersonBal').value) || 0;
+      if (!name) return;
+
+      if (idx !== '') {
+        const i = Number(idx);
+        const oldName = db.persons[i].name;
+        db.persons[i] = { name, group, sub, opening };
+        if (oldName !== name) {
+          db.txs.forEach(t => { if (t.person === oldName) t.person = name; });
+        }
+      } else {
+        if (db.persons.some(p => p.name.toLowerCase() === name.toLowerCase())) return alert('ही व्यक्ती आधीच आहे.');
+        db.persons.push({ name, group, sub, opening });
+      }
+      closeModal('personModal');
+      persist();
+    }
+
+    function deletePerson(idx) {
+      if (!confirm('ही व्यक्ती हटवायची का?')) return;
+      db.persons.splice(idx, 1);
+      persist();
+    }
+
+    function openModal(id = null, isRepeat = false) {
+      const accSel = document.getElementById('txAccount');
+      const toSel = document.getElementById('txToAccount');
+      const opts = db.accounts.map(a => `<option value="${a.name}">${a.name}</option>`).join('');
+      accSel.innerHTML = opts;
+      toSel.innerHTML = opts;
+      if (db.accounts.length > 1) toSel.selectedIndex = 1;
+
+      const pSel = document.getElementById('txPerson');
+      pSel.innerHTML = `<option value="">-- कोणीही नाही --</option>` + db.persons.map(p => {
+        const extra = (p.group === 'Vendor' && p.sub) ? ` - ${p.sub}` : '';
+        return `<option value="${p.name}">${p.name} (${p.group}${extra})</option>`;
+      }).join('');
+
+      if (id) {
+        const t = db.txs.find(x => x.id === id);
+        document.getElementById('modalTitle').textContent = isRepeat ? 'नोंद पुन्हा करा (Repeat Entry)' : 'नोंद संपादित करा (Edit)';
+        document.getElementById('editId').value = isRepeat ? '' : t.id;
+        document.getElementById('txType').value = t.type;
+        document.getElementById('txDate').value = isRepeat ? new Date().toISOString().split('T')[0] : t.date;
+        document.getElementById('txAmount').value = t.amount;
+        document.getElementById('txAccount').value = t.account;
+        document.getElementById('txPerson').value = t.person || '';
+        document.getElementById('txNote').value = t.note || '';
+        toggleTxFields();
+        if (t.type === 'transfer') document.getElementById('txToAccount').value = t.toAccount;
+        else document.getElementById('txCategory').value = t.category;
+      } else {
+        document.getElementById('modalTitle').textContent = 'नवीन नोंद';
+        document.getElementById('editId').value = '';
+        document.getElementById('txType').value = 'expense';
+        document.getElementById('txDate').value = new Date().toISOString().split('T')[0];
+        document.getElementById('txAmount').value = '';
+        document.getElementById('txPerson').value = '';
+        document.getElementById('txNote').value = '';
+        toggleTxFields();
+      }
+      document.getElementById('txModal').classList.add('open');
+    }
+
+    function repeatTx(id) {
+      openModal(id, true);
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function toggleTxFields() {
+      const type = document.getElementById('txType').value;
+      const catWrap = document.getElementById('txCatWrap');
+      const toWrap = document.getElementById('txToAccWrap');
+      const personWrap = document.getElementById('txPersonWrap');
+      const accLabel = document.getElementById('txAccLabel');
+      const catSel = document.getElementById('txCategory');
+
+      if (type === 'transfer') {
+        catWrap.style.display = 'none';
+        personWrap.style.display = 'none';
+        toWrap.style.display = 'block';
+        accLabel.textContent = 'From Account';
+      } else {
+        catWrap.style.display = 'block';
+        personWrap.style.display = 'block';
+        toWrap.style.display = 'none';
+        accLabel.textContent = 'अकाउंट';
+        const list = type === 'income' ? db.incomeCats : db.expenseCats;
+        catSel.innerHTML = list.map(c => `<option value="${c}">${c}</option>`).join('');
+      }
+    }
+
+    function saveTx(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editId').value;
+      const type = document.getElementById('txType').value;
+      const account = document.getElementById('txAccount').value;
+      const toAccount = document.getElementById('txToAccount').value;
+      if (type === 'transfer' && account === toAccount) return alert('From आणि To अकाउंट वेगवेगळे निवडा.');
+
+      const obj = {
+        id: editId ? Number(editId) : Date.now(),
+        type,
+        date: document.getElementById('txDate').value,
+        amount: parseFloat(document.getElementById('txAmount').value),
+        category: type === 'transfer' ? 'Self Transfer' : document.getElementById('txCategory').value,
+        account,
+        toAccount: type === 'transfer' ? toAccount : '',
+        person: type === 'transfer' ? '' : document.getElementById('txPerson').value,
+        note: document.getElementById('txNote').value.trim()
+      };
+
+      if (editId) {
+        const idx = db.txs.findIndex(x => x.id === Number(editId));
+        if (idx > -1) db.txs[idx] = obj;
+      } else {
+        db.txs.push(obj);
+      }
+      closeModal('txModal');
+      persist();
+    }
+
+    function deleteTx(id) {
+      if (!confirm('ही नोंद हटवायची का?')) return;
+      db.txs = db.txs.filter(x => x.id !== id);
+      persist();
+    }
+
+    function exportCSV() {
+      const headers = ['Date', 'Type', 'Category', 'Account', 'ToAccount', 'Person', 'Amount', 'Note'];
+      const rows = db.txs.map(t => [
+        t.date, t.type, `"${t.category}"`, `"${t.account}"`, `"${t.toAccount || ''}"`, `"${t.person || ''}"`, t.amount, `"${(t.note || '').replace(/"/g, '""')}"`
+      ].join(','));
+      const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+      const data = new TextEncoder().encode([headers.join(','), ...rows].join('\n'));
+      const blob = new Blob([bom, data], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `finance-os-${new Date().toISOString().split('T')[0]}.csv`;
+      a.click();
+    }
+
+    function exportJSON() {
+      const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `finance-os-full-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+    }
+
+    function importJSON(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = ev => {
+        try {
+          const parsed = JSON.parse(ev.target.result);
+          if (parsed.accounts && parsed.txs) {
+            db = parsed;
+            if (!db.persons) db.persons = [];
+            if (!db.expenseCats) db.expenseCats = [...DEFAULT_EXP_CATS];
+            if (!db.incomeCats) db.incomeCats = [...DEFAULT_INC_CATS];
+            persist();
+            alert('संपूर्ण डेटा यशस्वीरित्या रिस्टोअर झाला!');
+          } else alert('चुकीची JSON फाईल.');
+        } catch { alert('फाईल वाचता आली नाही.'); }
+      };
+      r.readAsText(file);
+      e.target.value = '';
+    }
+
+    init();
+  </script>
 </body>
 </html>

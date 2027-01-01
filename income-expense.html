@@ -377,7 +377,7 @@
             <select id="newPersonGroup" onchange="toggleSubcat('newPersonGroup', 'newVendorSubWrap')">
               <option value="Family">Family (परिवार - Not Recoverable)</option>
               <option value="Tenant">Tenant (भाडेकरू - Not Repayable)</option>
-              <option value="Vendor">Vendor (विक्रेता - Not Recoverable)</option>
+              <option value="Vendor">Vendor (विक्रेता - Advance/Recovery सपोर्ट)</option>
               <option value="Other">Other (इतर - देणे-घेणे ट्रॅक करा)</option>
             </select>
           </div>
@@ -499,7 +499,7 @@
           <select id="qPersonGroup" onchange="toggleSubcat('qPersonGroup', 'qVendorSubWrap')">
             <option value="Family">Family (परिवार - Not Recoverable)</option>
             <option value="Tenant">Tenant (भाडेकरू - Not Repayable)</option>
-            <option value="Vendor">Vendor (विक्रेता - Not Recoverable)</option>
+            <option value="Vendor">Vendor (विक्रेता - Advance/Recovery सपोर्ट)</option>
             <option value="Other">Other (इतर - देणे-घेणे ट्रॅक करा)</option>
           </select>
         </div>
@@ -526,8 +526,10 @@
 
   <script>
     const DB_KEY = 'finance_os_v3';
-    const DEFAULT_EXP_CATS = ['किराणा / दूध', 'इंधन / प्रवास', 'बिल / रिचार्ज', 'आरोग्य', 'शिक्षण', 'घरगुती खर्च', 'खरेदी', 'पगार / मजुरी', 'इतर'];
-    const DEFAULT_INC_CATS = ['पगार', 'भाडे', 'व्याज', 'इतर उत्पन्न'];
+    const ADV_CAT = 'ॲडव्हान्स (Advance)';
+    const REC_CAT = 'ॲडव्हान्स कपात (Recovery)';
+    const DEFAULT_EXP_CATS = ['किराणा / दूध', 'इंधन / प्रवास', 'बिल / रिचार्ज', 'आरोग्य', 'शिक्षण', 'घरगुती खर्च', 'खरेदी', 'पगार / मजुरी', ADV_CAT, 'इतर'];
+    const DEFAULT_INC_CATS = ['पगार', 'भाडे', 'व्याज', REC_CAT, 'इतर उत्पन्न'];
 
     const DEFAULT_DB = () => ({
       accounts: [
@@ -547,6 +549,8 @@
     if (!db.persons) db.persons = [];
     if (!db.expenseCats) db.expenseCats = [...DEFAULT_EXP_CATS];
     if (!db.incomeCats) db.incomeCats = [...DEFAULT_INC_CATS];
+    if (!db.expenseCats.includes(ADV_CAT)) db.expenseCats.push(ADV_CAT);
+    if (!db.incomeCats.includes(REC_CAT)) db.incomeCats.push(REC_CAT);
 
     function persist() {
       localStorage.setItem(DB_KEY, JSON.stringify(db));
@@ -622,9 +626,16 @@
       db.txs.forEach(t => {
         if (!t.person || !map[t.person]) return;
         const p = map[t.person];
-        if (p.group === 'Other') {
-          if (t.type === 'expense') p.bal += t.amount;
-          if (t.type === 'income') p.bal -= t.amount;
+        if (p.group === 'Other' || p.group === 'Vendor') {
+          if (t.category === ADV_CAT) {
+            p.bal += t.amount;
+          } else if (t.category === REC_CAT) {
+            p.bal -= t.amount;
+          } else if (p.group === 'Other') {
+            if (t.type === 'expense') p.bal += t.amount;
+            if (t.type === 'income') p.bal -= t.amount;
+          }
+          if (p.group === 'Vendor') p.total += t.amount;
         } else {
           p.total += t.amount;
         }
@@ -773,9 +784,9 @@
           document.getElementById('stmtClosing').className = allBal < 0 ? 'c-exp' : '';
         } else if (pFilter !== 'all') {
           const pInfo = getPersonBalances()[pFilter];
-          if (pInfo && pInfo.group === 'Other') {
+          if (pInfo && (pInfo.group === 'Other' || pInfo.group === 'Vendor')) {
             closingWrap.style.display = 'block';
-            document.getElementById('stmtClosing').textContent = fmt(pInfo.bal) + (pInfo.bal > 0 ? ' (येणे)' : pInfo.bal < 0 ? ' (देणे)' : '');
+            document.getElementById('stmtClosing').textContent = fmt(Math.abs(pInfo.bal)) + (pInfo.bal > 0 ? ' (ॲडव्हान्स येणे)' : pInfo.bal < 0 ? ' (देणे)' : ' (Clear)');
             document.getElementById('stmtClosing').className = pInfo.bal < 0 ? 'c-exp' : 'c-inc';
           } else {
             closingWrap.style.display = 'none';
@@ -843,14 +854,12 @@
 
       arr[idx] = trimmed;
 
-      // Update old transactions
       db.txs.forEach(t => {
         if (t.type === type && t.category === oldName) {
           t.category = trimmed;
         }
       });
 
-      // Update budget key for expense
       if (type === 'expense' && db.budgets[oldName] !== undefined) {
         db.budgets[trimmed] = db.budgets[oldName];
         delete db.budgets[oldName];
@@ -932,8 +941,15 @@
       el.innerHTML = db.persons.map((p, idx) => {
         const info = pMap[p.name] || { group: p.group, sub: p.sub || '', bal: 0, total: 0 };
         let balText = '';
-        if (p.group === 'Other') {
-          balText = info.bal > 0 ? `<span class="c-inc">${fmt(info.bal)} (येणे)</span>` : info.bal < 0 ? `<span class="c-exp">${fmt(Math.abs(info.bal))} (देणे)</span>` : `<span>₹0 (Clear)</span>`;
+        if (p.group === 'Other' || (p.group === 'Vendor' && info.bal !== 0)) {
+          balText = info.bal > 0
+            ? `<span class="c-inc">${fmt(info.bal)} (ॲडव्हान्स येणे)</span>`
+            : info.bal < 0
+              ? `<span class="c-exp">${fmt(Math.abs(info.bal))} (देणे)</span>`
+              : `<span>₹0 (Clear)</span>`;
+          if (p.group === 'Vendor') {
+            balText += ` <span style="font-size:0.8rem;color:var(--muted);">| एकूण: ${fmt(info.total)}</span>`;
+          }
         } else {
           balText = `<span style="color:var(--muted);">एकूण व्यवहार: ${fmt(info.total)}</span>`;
         }
@@ -1222,6 +1238,8 @@
             if (!db.persons) db.persons = [];
             if (!db.expenseCats) db.expenseCats = [...DEFAULT_EXP_CATS];
             if (!db.incomeCats) db.incomeCats = [...DEFAULT_INC_CATS];
+            if (!db.expenseCats.includes(ADV_CAT)) db.expenseCats.push(ADV_CAT);
+            if (!db.incomeCats.includes(REC_CAT)) db.incomeCats.push(REC_CAT);
             persist();
             alert('संपूर्ण डेटा यशस्वीरित्या रिस्टोअर झाला!');
           } else alert('चुकीची JSON फाईल.');

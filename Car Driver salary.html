@@ -79,8 +79,19 @@
       background: #fff;
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); }
+    .combo-box {
+      margin-top: 10px;
+      padding: 12px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      border-radius: 10px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 10px;
+    }
+    .combo-box.hidden { display: none; }
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    button {
+    button, a.btn-link {
       padding: 9px 14px;
       border: none;
       border-radius: 8px;
@@ -88,8 +99,12 @@
       font-weight: 600;
       cursor: pointer;
       transition: opacity 0.15s;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    button:hover { opacity: 0.9; }
+    button:hover, a.btn-link:hover { opacity: 0.9; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
@@ -196,7 +211,6 @@
       .col-action { display: none !important; }
       #printMonthTitle { display: block !important; font-size: 0.95rem; font-weight: 700; margin-top: 4px; color: #000; }
 
-      /* When printing only the All-Months Statement modal */
       body.printing-statement .container { display: none !important; }
       body.printing-statement #driverModal { display: none !important; }
       body.printing-statement #statementModal {
@@ -227,6 +241,7 @@
         <div id="printMonthTitle"></div>
       </div>
       <div class="header-actions no-print">
+        <a href="index.html" class="btn-link btn-light">🏠 मुख्य मेनू</a>
         <div>
           <label style="color:#e2e8f0; margin-bottom:2px;">महिना निवडा</label>
           <input type="month" id="monthPicker" style="padding:6px 8px; font-weight:600;" />
@@ -319,6 +334,7 @@
         <div>
           <label>प्रकार (Type)</label>
           <select id="entryType">
+            <option value="Combo">एकत्रित पगार + कपात (Salary + Deductions)</option>
             <option value="Salary">पगार दिला (Salary Paid)</option>
             <option value="Advance">उचल दिली (Advance Given)</option>
             <option value="AdvanceRecovery">उचल कपात / वसुली (Advance Deduction/Recovery)</option>
@@ -327,7 +343,7 @@
           </select>
         </div>
         <div>
-          <label>रक्कम (Amount ₹)</label>
+          <label id="entryAmountLabel">एकूण पगार / देय रक्कम (Gross Salary ₹)</label>
           <input type="number" id="entryAmount" placeholder="0" />
         </div>
         <div>
@@ -340,6 +356,23 @@
           </select>
         </div>
       </div>
+
+      <!-- Combo Deduction Fields -->
+      <div id="comboFields" class="combo-box">
+        <div>
+          <label style="color:#5b21b6;">उचल कपात (Advance Recovery ₹)</label>
+          <input type="number" id="comboAdvRec" placeholder="0" value="0" min="0" />
+        </div>
+        <div>
+          <label style="color:#dc2626;">सुट्टी / इतर कपात (Deduction ₹)</label>
+          <input type="number" id="comboDeduct" placeholder="0" value="0" min="0" />
+        </div>
+        <div>
+          <label style="color:#166534;">प्रत्यक्ष दिलेला पगार (Net Paid ₹)</label>
+          <input type="number" id="comboNetPaid" readonly style="background:#f0fdf4; font-weight:700; color:#166534;" />
+        </div>
+      </div>
+
       <div style="margin-top:10px;">
         <label>तपशील / शेरा (Note)</label>
         <input type="text" id="entryNote" placeholder="उदा. ५००० उचल दिली, किंवा १००० चा पहिला हप्ता कपात..." />
@@ -626,6 +659,35 @@
         : '<tr><td colspan="6" style="text-align:center;color:#64748b;">अजून कोणतीही नोंद नाही.</td></tr>';
     }
 
+    function updateComboUI() {
+      const isCombo = document.getElementById('entryType').value === 'Combo';
+      const isEdit = !!document.getElementById('editId').value;
+      const showCombo = isCombo && !isEdit;
+      const box = document.getElementById('comboFields');
+      const label = document.getElementById('entryAmountLabel');
+      const amtEl = document.getElementById('entryAmount');
+
+      if (showCombo) {
+        box.classList.remove('hidden');
+        label.textContent = 'एकूण पगार / देय रक्कम (Gross Salary ₹)';
+        const baseSal = Number(document.getElementById('monthlySalaryInput').value) || 0;
+        if ((!amtEl.value || amtEl.value === '0') && baseSal > 0) {
+          amtEl.value = baseSal;
+        }
+        calcComboNet();
+      } else {
+        box.classList.add('hidden');
+        label.textContent = 'रक्कम (Amount ₹)';
+      }
+    }
+
+    function calcComboNet() {
+      const gross = parseFloat(document.getElementById('entryAmount').value) || 0;
+      const adv = parseFloat(document.getElementById('comboAdvRec').value) || 0;
+      const ded = parseFloat(document.getElementById('comboDeduct').value) || 0;
+      document.getElementById('comboNetPaid').value = Math.max(0, gross - adv - ded);
+    }
+
     function init() {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
@@ -657,16 +719,25 @@
           document.getElementById('entryMonth').value = getCurrentMonth();
         }
         render();
+        updateComboUI();
       });
 
       document.getElementById('entryType').addEventListener('change', (e) => {
         const modeEl = document.getElementById('entryMode');
         if (e.target.value === 'AdvanceRecovery' || e.target.value === 'Deduction' || e.target.value === 'Bonus') {
           modeEl.value = 'N/A';
+        } else if (modeEl.value === 'N/A') {
+          modeEl.value = 'PhonePe/UPI';
         }
+        updateComboUI();
       });
 
+      document.getElementById('entryAmount').addEventListener('input', calcComboNet);
+      document.getElementById('comboAdvRec').addEventListener('input', calcComboNet);
+      document.getElementById('comboDeduct').addEventListener('input', calcComboNet);
+
       render();
+      updateComboUI();
     }
 
     function saveState() {
@@ -693,6 +764,7 @@
       state.defaultSalary = val;
       saveState();
       render();
+      updateComboUI();
       showStatus(`${m} साठी मासिक पगार ₹${val} सेव्ह झाला!`, 'ok');
     }
 
@@ -707,6 +779,42 @@
 
       if (!date || !month || isNaN(amount) || amount <= 0) {
         alert('कृपया तारीख, महिना आणि योग्य रक्कम भरा.');
+        return;
+      }
+
+      // एकत्रित पगार + कपात (Combo Save Logic)
+      if (type === 'Combo' && !id) {
+        const adv = parseFloat(document.getElementById('comboAdvRec').value) || 0;
+        const ded = parseFloat(document.getElementById('comboDeduct').value) || 0;
+        const netPaid = Math.max(0, amount - adv - ded);
+        const ts = Date.now();
+
+        if (adv > 0) {
+          state.entries.push({
+            id: 'drv_' + ts + '_adv', date, month, type: 'AdvanceRecovery',
+            amount: adv, mode: 'N/A', note: note ? `उचल कपात (${note})` : 'पगारातून उचल कपात'
+          });
+        }
+        if (ded > 0) {
+          state.entries.push({
+            id: 'drv_' + ts + '_ded', date, month, type: 'Deduction',
+            amount: ded, mode: 'N/A', note: note ? `इतर कपात (${note})` : 'सुट्टी / इतर कपात'
+          });
+        }
+        if (netPaid > 0) {
+          const autoNote = `एकत्रित पगार (कपात: उचल ₹${adv}${ded > 0 ? ', इतर ₹' + ded : ''})`;
+          state.entries.push({
+            id: 'drv_' + ts + '_sal', date, month, type: 'Salary',
+            amount: netPaid, mode: mode === 'N/A' ? 'Cash' : mode,
+            note: note ? `${note} | ${autoNote}` : autoNote
+          });
+        }
+
+        saveState();
+        document.getElementById('monthPicker').value = month;
+        resetForm();
+        render();
+        showStatus('पगार आणि कपात एकत्रितपणे सेव्ह झाले!', 'ok');
         return;
       }
 
@@ -743,6 +851,7 @@
       document.getElementById('formTitle').innerText = 'नोंद बदला (Edit Entry)';
       document.getElementById('saveBtn').innerText = 'अपडेट करा';
       document.getElementById('cancelEditBtn').classList.remove('hidden');
+      updateComboUI();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -757,11 +866,15 @@
     function resetForm() {
       document.getElementById('editId').value = '';
       document.getElementById('entryMonth').value = getCurrentMonth();
+      document.getElementById('entryType').value = 'Combo';
+      document.getElementById('comboAdvRec').value = '0';
+      document.getElementById('comboDeduct').value = '0';
       document.getElementById('entryAmount').value = '';
       document.getElementById('entryNote').value = '';
       document.getElementById('formTitle').innerText = 'नवीन नोंद करा (Add Entry)';
       document.getElementById('saveBtn').innerText = 'नोंद सेव्ह करा';
       document.getElementById('cancelEditBtn').classList.add('hidden');
+      updateComboUI();
     }
 
     function render() {
@@ -931,6 +1044,7 @@
             };
             saveState();
             render();
+            updateComboUI();
             showStatus('JSON बॅकअप यशस्वीपणे रिस्टोर झाला!', 'ok');
           } else {
             alert('चुकीची JSON फाईल.');

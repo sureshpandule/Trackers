@@ -127,7 +127,7 @@
     /* View Tabs */
     .view-tabs {
       display: inline-flex; background: var(--panel-2); border: 1px solid var(--border);
-      border-radius: 10px; padding: 3px; gap: 3px;
+      border-radius: 10px; padding: 3px; gap: 3px; flex-wrap: wrap;
     }
     .view-tab {
       border: none; background: transparent; color: var(--muted); padding: 6px 12px;
@@ -170,6 +170,7 @@
       padding: 10px 11px; border-top: 2px solid var(--accent); white-space: nowrap;
     }
     tbody tr:hover td { background: var(--row-hover); }
+    tbody tr.clickable-row { cursor: pointer; }
     tbody tr.zero-row td { color: var(--red); background: var(--cal-zero-bg); }
     tbody tr.paid-row td { background: var(--cal-milk-bg); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -257,11 +258,14 @@
       header { background: #fff !important; color: #000 !important; border: 1px solid #999; box-shadow: none; padding: 10px 14px; margin-bottom: 10px; }
       header .sub { color: #555 !important; }
       .kpi-grid { grid-template-columns: repeat(5, 1fr) !important; gap: 8px; margin-bottom: 10px; }
-      .card, .kpi-card { border: 1px solid #999; background: #fff !important; color: #000 !important; box-shadow: none; break-inside: avoid; padding: 8px 10px; }
+      .card { border: none !important; background: #fff !important; color: #000 !important; box-shadow: none; break-inside: auto !important; page-break-inside: auto !important; padding: 0 !important; }
+      .kpi-card { border: 1px solid #999; background: #fff !important; color: #000 !important; box-shadow: none; break-inside: avoid; padding: 8px 10px; }
       .kpi-value { font-size: 1.05rem !important; color: #000 !important; }
       .kpi-label, .kpi-sub { color: #333 !important; }
       .amt-orange, .amt-green { color: #000 !important; }
+      thead { display: table-header-group; }
       thead th { background: #eee !important; color: #000 !important; position: static; border-bottom: 1px solid #666; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
       tbody td { border-bottom: 1px solid #ddd; color: #000 !important; padding: 6px 8px; }
       tfoot td { background: #e2e8f0 !important; color: #000 !important; border-top: 2px solid #000 !important; padding: 8px !important; }
       .table-wrap { max-height: none; overflow: visible; border: none; }
@@ -274,7 +278,7 @@
   <header>
     <div>
       <h1>🥛 Daily Milk Sheet</h1>
-      <div class="sub">Morning / Evening • Calendar View • Light / Dark Mode</div>
+      <div class="sub">Morning / Evening • Calendar View • Monthly Summary</div>
     </div>
     <div class="top-actions no-print">
       <button id="themeToggleBtn" onclick="toggleTheme()" title="Switch Light/Dark Mode">☀️ Light</button>
@@ -357,12 +361,13 @@
     </form>
   </div>
 
-  <!-- Ledger & Calendar Card -->
+  <!-- Ledger, Monthly Summary & Calendar Card -->
   <div class="card">
     <div class="card-header no-print">
       <div class="card-title">
         <div class="view-tabs">
           <button type="button" class="view-tab active" id="tabLedger" onclick="switchView('ledger')">📋 Ledger</button>
+          <button type="button" class="view-tab" id="tabMonthly" onclick="switchView('monthly')">📊 Monthly Summary</button>
           <button type="button" class="view-tab" id="tabCalendar" onclick="switchView('calendar')">📅 Calendar</button>
         </div>
       </div>
@@ -410,6 +415,31 @@
           <tbody id="milkBody"></tbody>
           <tfoot id="milkFoot"></tfoot>
         </table>
+      </div>
+    </div>
+
+    <!-- Monthly Summary View -->
+    <div id="monthlyView" style="display:none;">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Month</th>
+              <th class="num">Entries</th>
+              <th class="num">Total Milk (L)</th>
+              <th class="num">Avg Rate (₹/L)</th>
+              <th class="num">Total Bill (₹)</th>
+              <th class="num">Total Paid (₹)</th>
+              <th class="num">Balance (₹)</th>
+              <th class="no-print">Action</th>
+            </tr>
+          </thead>
+          <tbody id="monthlyBody"></tbody>
+          <tfoot id="monthlyFoot"></tfoot>
+        </table>
+      </div>
+      <div class="no-print" style="font-size:0.76rem;color:var(--muted);margin-top:8px;">
+        💡 कोणत्याही महिन्यापुढील <strong>View</strong> वर क्लिक केल्यास त्या महिन्याचे दररोजचे तपशील Ledger मध्ये उघडतील.
       </div>
     </div>
 
@@ -617,10 +647,21 @@ function toggleTheme() {
 function switchView(view) {
   currentView = view;
   document.getElementById('tabLedger').classList.toggle('active', view === 'ledger');
+  document.getElementById('tabMonthly').classList.toggle('active', view === 'monthly');
   document.getElementById('tabCalendar').classList.toggle('active', view === 'calendar');
   document.getElementById('ledgerView').style.display = view === 'ledger' ? 'block' : 'none';
+  document.getElementById('monthlyView').style.display = view === 'monthly' ? 'block' : 'none';
   document.getElementById('calendarView').style.display = view === 'calendar' ? 'block' : 'none';
   if (view === 'calendar') renderCalendar();
+  if (view === 'monthly') renderMonthlySummary();
+}
+
+function openMonthInLedger(monthStr) {
+  document.getElementById('fromDateFilter').value = '';
+  document.getElementById('toDateFilter').value = '';
+  document.getElementById('monthFilter').value = monthStr;
+  switchView('ledger');
+  renderAll();
 }
 
 function shiftCalMonth(delta) {
@@ -777,6 +818,14 @@ function fmtDateIN(iso) {
   if (!iso || !iso.includes('-')) return iso || '';
   const [y, m, d] = iso.split('-');
   return `${d}/${m}/${y}`;
+}
+
+function fmtMonthLabel(ym) {
+  if (!ym || !ym.includes('-')) return ym || 'Unknown';
+  const [y, m] = ym.split('-');
+  const names = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const idx = Number(m) - 1;
+  return `${names[idx] || m} ${y} (${ym})`;
 }
 
 function esc(s) {
@@ -969,6 +1018,75 @@ function renderStatement() {
       }).join('');
 }
 
+function renderMonthlySummary() {
+  const supFilterVal = document.getElementById('supplierFilter').value;
+  const shiftFilterVal = document.getElementById('shiftFilter').value;
+  let subset = supFilterVal === 'ALL' ? entries : entries.filter(e => e.supplierId === supFilterVal);
+  if (shiftFilterVal !== 'ALL') {
+    subset = subset.filter(e => (e.shift || 'All Day') === shiftFilterVal);
+  }
+
+  const byMonth = {};
+  let grandEntries = 0, grandL = 0, grandBill = 0, grandPaid = 0;
+
+  subset.forEach(e => {
+    const m = (e.date || '').slice(0, 7) || 'Unknown';
+    if (!byMonth[m]) byMonth[m] = { count: 0, liters: 0, bill: 0, paid: 0 };
+    const liters = Number(e.liters) || 0;
+    const rate = Number(e.rate) || 80;
+    const bill = liters * rate;
+    const paid = Number(e.paidAmount) || 0;
+
+    byMonth[m].count += 1;
+    byMonth[m].liters += liters;
+    byMonth[m].bill += bill;
+    byMonth[m].paid += paid;
+
+    grandEntries += 1;
+    grandL += liters;
+    grandBill += bill;
+    grandPaid += paid;
+  });
+
+  const months = Object.keys(byMonth).sort();
+  if (sortOrder === 'desc') months.reverse();
+
+  document.getElementById('monthlyBody').innerHTML = months.length === 0
+    ? `<tr><td colspan="8" style="text-align:center;color:var(--muted);padding:20px;">No monthly records found.</td></tr>`
+    : months.map(m => {
+        const d = byMonth[m];
+        const bal = d.bill - d.paid;
+        const avg = d.liters > 0 ? (d.bill / d.liters) : 0;
+        return `
+          <tr class="clickable-row" onclick="openMonthInLedger('${esc(m)}')">
+            <td><strong>${esc(fmtMonthLabel(m))}</strong></td>
+            <td class="num">${d.count}</td>
+            <td class="num">${d.liters.toFixed(2)} L</td>
+            <td class="num">₹${avg.toFixed(2)}</td>
+            <td class="num amt-orange">${fmtINR(d.bill)}</td>
+            <td class="num amt-green">${fmtINR(d.paid)}</td>
+            <td class="num ${bal > 0 ? 'amt-orange' : 'amt-green'}">${fmtINR(bal)}</td>
+            <td class="no-print"><button type="button" class="sm primary" onclick="event.stopPropagation(); openMonthInLedger('${esc(m)}')">View</button></td>
+          </tr>
+        `;
+      }).join('');
+
+  const grandBal = grandBill - grandPaid;
+  const grandAvg = grandL > 0 ? (grandBill / grandL) : 0;
+  document.getElementById('monthlyFoot').innerHTML = months.length === 0 ? '' : `
+    <tr>
+      <td>All Months Total (${months.length} months)</td>
+      <td class="num">${grandEntries}</td>
+      <td class="num">${grandL.toFixed(2)} L</td>
+      <td class="num">₹${grandAvg.toFixed(2)}</td>
+      <td class="num">${fmtINR(grandBill)}</td>
+      <td class="num">${fmtINR(grandPaid)}</td>
+      <td class="num">${fmtINR(grandBal)}</td>
+      <td class="no-print"></td>
+    </tr>
+  `;
+}
+
 function computeRows(subset) {
   const shiftRank = s => s === 'Morning' ? 1 : (s === 'Evening' ? 2 : 3);
   const sorted = [...subset].sort((a, b) => {
@@ -1083,7 +1201,6 @@ function renderAll() {
     });
   }
 
-  // निवडलेल्या कालावधीसाठी Total (L), Total Amt आणि Due Amt (0 पासून) मोजणे:
   let selCumL = 0, selCumAmt = 0, selCumPaid = 0;
   const periodRows = filteredRows.map(r => {
     selCumL += r.liters;
@@ -1108,7 +1225,6 @@ function renderAll() {
   const overallPaid = rows.reduce((s, r) => s + r.paid, 0);
   const overallDue = overallAmt - overallPaid;
 
-  // Print Metadata Strip
   const supLabel = supFilterVal === 'ALL' ? 'All Suppliers' : getSupplierName(supFilterVal);
   let periodLabel = 'All Dates';
   if (fromDate || toDate) {
@@ -1180,7 +1296,6 @@ function renderAll() {
       `;
     }).join('');
 
-  // Selected Period Totals in Table Footer (Visible on Screen & Print)
   document.getElementById('milkFoot').innerHTML = filteredRows.length === 0 ? '' : `
     <tr>
       <td colspan="3">Selected Period Total (${filteredRows.length} entries)</td>
@@ -1196,6 +1311,7 @@ function renderAll() {
   `;
 
   if (currentView === 'calendar') renderCalendar();
+  if (currentView === 'monthly') renderMonthlySummary();
 }
 
 function addEntry(e) {

@@ -322,7 +322,7 @@
       <div class="card" style="margin-bottom:0;">
         <div class="stat-label">पगार दिला (Salary Paid)</div>
         <div class="stat-val text-green" id="sumPaid">₹0</div>
-        <div class="stat-sub">या महिन्याचा पगार</div>
+        <div class="stat-sub" id="sumPaidSub">रोख/UPI: ₹0 + उचल कपात: ₹0</div>
       </div>
       <div class="card" style="margin-bottom:0;">
         <div class="stat-label">उचल कपात (Advance Recovery)</div>
@@ -471,7 +471,8 @@
               <th class="num">बोनस/OT</th>
               <th class="num">इतर कपात</th>
               <th class="num">उचल कपात</th>
-              <th class="num">पगार दिला</th>
+              <th class="num">पगार दिला (रोख)</th>
+              <th class="num">एकूण निकाली</th>
               <th class="num">शिल्लक देणे</th>
               <th>स्थिती</th>
               <th class="num">उचल दिली</th>
@@ -598,10 +599,10 @@
       window.print();
     }
 
-    function statusBadge(balance, salaryPaid) {
-      if (balance === 0 && salaryPaid >= 0) return '<span class="badge badge-salary">Paid</span>';
+    function statusBadge(balance, totalSettled) {
+      if (balance === 0 && totalSettled >= 0) return '<span class="badge badge-salary">Paid</span>';
       if (balance < 0) return '<span class="badge badge-deduct">Overpaid</span>';
-      if (salaryPaid > 0) return '<span class="badge badge-advance">Partial</span>';
+      if (totalSettled > 0) return '<span class="badge badge-advance">Partial</span>';
       return '<span class="badge badge-bonus">Pending</span>';
     }
 
@@ -617,7 +618,7 @@
       });
       const months = Array.from(monthsSet).filter(Boolean).sort();
 
-      let grandPayable = 0, grandPaid = 0, grandDeduct = 0, grandAdvGiven = 0, grandAdvRec = 0, grandBalance = 0;
+      let grandPayable = 0, grandPaid = 0, grandSettled = 0, grandDeduct = 0, grandAdvGiven = 0, grandAdvRec = 0, grandBalance = 0;
 
       const monthlyRows = months.map(m => {
         const base = (state.monthlySalary[m] !== undefined) ? Number(state.monthlySalary[m]) : (Number(state.defaultSalary) || 0);
@@ -631,9 +632,11 @@
           if (e.type === 'Salary') salaryPaid += amt;
           if (e.type === 'Advance') advGiven += amt;
         });
-        const bal = base + bonus - deduct - advRec - salaryPaid;
+        const settled = salaryPaid + advRec;
+        const bal = base + bonus - deduct - settled;
         grandPayable += (base + bonus);
         grandPaid += salaryPaid;
+        grandSettled += settled;
         grandDeduct += deduct;
         grandAdvGiven += advGiven;
         grandAdvRec += advRec;
@@ -646,8 +649,9 @@
           <td class="num text-red">₹${deduct.toLocaleString('en-IN')}</td>
           <td class="num text-purple">₹${advRec.toLocaleString('en-IN')}</td>
           <td class="num text-green">₹${salaryPaid.toLocaleString('en-IN')}</td>
+          <td class="num text-green"><strong>₹${settled.toLocaleString('en-IN')}</strong></td>
           <td class="num ${bal < 0 ? 'text-red' : 'text-blue'}"><strong>₹${bal.toLocaleString('en-IN')}</strong></td>
-          <td>${statusBadge(bal, salaryPaid)}</td>
+          <td>${statusBadge(bal, settled)}</td>
           <td class="num text-amber">₹${advGiven.toLocaleString('en-IN')}</td>
         </tr>`;
       }).join('');
@@ -659,16 +663,17 @@
             <td class="num text-red">₹${grandDeduct.toLocaleString('en-IN')}</td>
             <td class="num text-purple">₹${grandAdvRec.toLocaleString('en-IN')}</td>
             <td class="num text-green">₹${grandPaid.toLocaleString('en-IN')}</td>
+            <td class="num text-green">₹${grandSettled.toLocaleString('en-IN')}</td>
             <td class="num">₹${grandBalance.toLocaleString('en-IN')}</td>
             <td></td>
             <td class="num text-amber">₹${grandAdvGiven.toLocaleString('en-IN')}</td>
           </tr>`
-        : '<tr><td colspan="9" style="text-align:center;color:var(--muted);">अजून कोणतीही नोंद नाही.</td></tr>';
+        : '<tr><td colspan="10" style="text-align:center;color:var(--muted);">अजून कोणतीही नोंद नाही.</td></tr>';
 
       const pendingAdv = grandAdvGiven - grandAdvRec;
       document.getElementById('stmtKpiGrid').innerHTML = `
         <div class="stmt-kpi"><span>एकूण पगार + बोनस देय</span><strong class="text-blue">₹${grandPayable.toLocaleString('en-IN')}</strong></div>
-        <div class="stmt-kpi"><span>एकूण पगार दिला</span><strong class="text-green">₹${grandPaid.toLocaleString('en-IN')}</strong></div>
+        <div class="stmt-kpi"><span>एकूण पगार निकाली (रोख+उचल)</span><strong class="text-green">₹${grandSettled.toLocaleString('en-IN')}</strong></div>
         <div class="stmt-kpi"><span>एकूण पगार शिल्लक</span><strong class="${grandBalance < 0 ? 'text-red' : 'text-blue'}">₹${grandBalance.toLocaleString('en-IN')}</strong></div>
         <div class="stmt-kpi"><span>एकूण उचल दिली</span><strong class="text-amber">₹${grandAdvGiven.toLocaleString('en-IN')}</strong></div>
         <div class="stmt-kpi"><span>एकूण उचल वसुली</span><strong class="text-purple">₹${grandAdvRec.toLocaleString('en-IN')}</strong></div>
@@ -981,21 +986,24 @@
           </tr>`;
         }).join('');
 
+        const totalSettledMonth = salaryPaid + advRecovery;
         document.getElementById('entriesFoot').innerHTML = `
           <tr>
             <td colspan="3">महिना एकूण (${list.length} नोंदी)</td>
-            <td class="num">पगार: ₹${salaryPaid.toLocaleString('en-IN')}</td>
-            <td colspan="3">उचल: ₹${advGivenMonth.toLocaleString('en-IN')} | वसुली: ₹${advRecovery.toLocaleString('en-IN')} | कपात: ₹${deduct.toLocaleString('en-IN')}</td>
+            <td class="num">निकाली: ₹${totalSettledMonth.toLocaleString('en-IN')}</td>
+            <td colspan="3">रोख/UPI: ₹${salaryPaid.toLocaleString('en-IN')} | उचल कपात: ₹${advRecovery.toLocaleString('en-IN')} | उचल दिली: ₹${advGivenMonth.toLocaleString('en-IN')} | इतर कपात: ₹${deduct.toLocaleString('en-IN')}</td>
           </tr>
         `;
       }
 
       const payable = Number(baseSalary) + bonus;
-      const balance = payable - deduct - advRecovery - salaryPaid;
+      const totalSettled = salaryPaid + advRecovery;
+      const balance = payable - deduct - totalSettled;
 
       document.getElementById('sumPayable').innerText = '₹' + payable.toLocaleString('en-IN');
       document.getElementById('sumPayableSub').innerText = `Salary ₹${Number(baseSalary).toLocaleString('en-IN')} + Bonus ₹${bonus.toLocaleString('en-IN')}`;
-      document.getElementById('sumPaid').innerText = '₹' + salaryPaid.toLocaleString('en-IN');
+      document.getElementById('sumPaid').innerText = '₹' + totalSettled.toLocaleString('en-IN');
+      document.getElementById('sumPaidSub').innerText = `रोख/UPI: ₹${salaryPaid.toLocaleString('en-IN')} + उचल कपात: ₹${advRecovery.toLocaleString('en-IN')}`;
       document.getElementById('sumAdvRecovery').innerText = '₹' + advRecovery.toLocaleString('en-IN');
       document.getElementById('sumDeduct').innerText = '₹' + deduct.toLocaleString('en-IN');
 
@@ -1027,7 +1035,8 @@
         if (e.type === 'Deduction') deduct += amt;
         return `• ${e.date} (${e.month}): ${typeLabel(e.type)} - ₹${amt} (${e.mode})${e.note ? ' [' + e.note + ']' : ''}`;
       });
-      const balance = Number(baseSalary) + bonus - deduct - advRecovery - salaryPaid;
+      const totalSettled = salaryPaid + advRecovery;
+      const balance = Number(baseSalary) + bonus - deduct - totalSettled;
       const msg = `*ड्रायव्हर पगार हिशोब (${m})*\n` +
                   `ड्रायव्हर: ${dName}\n` +
                   `गाडी: ${veh}\n` +
@@ -1036,7 +1045,8 @@
                   `बोनस/OT: ₹${bonus}\n` +
                   `सुट्टी / इतर कपात: ₹${deduct}\n` +
                   `उचल कपात (EMI/Recovery): ₹${advRecovery}\n` +
-                  `पगार दिला (Salary Paid): ₹${salaryPaid}\n` +
+                  `पगार दिला (रोख/UPI): ₹${salaryPaid}\n` +
+                  `*एकूण पगार निकाली: ₹${totalSettled}*\n` +
                   `*शिल्लक देणे: ₹${balance}*\n` +
                   `--------------------------\n` +
                   `एकूण उचल बाकी: ₹${pendingAdv} (दिलेले ₹${totalAdvGiven} - वसूल ₹${totalAdvRecovered})\n` +

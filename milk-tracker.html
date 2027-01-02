@@ -63,6 +63,18 @@
     header .sub { font-size: 0.78rem; color: #e0f2fe; margin-top: 2px; }
     .top-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 
+    .print-only-meta {
+      display: none;
+      margin-bottom: 12px;
+      padding: 8px 12px;
+      border: 1px solid #999;
+      background: #f8fafc;
+      color: #000;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border-radius: 6px;
+    }
+
     button {
       background: var(--panel-2); color: var(--text); border: 1px solid var(--border);
       padding: 8px 13px; border-radius: 10px; cursor: pointer; font-size: 0.82rem; font-weight: 600;
@@ -153,6 +165,10 @@
       padding: 10px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap;
     }
     tbody td { padding: 8px 11px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; vertical-align: middle; }
+    tfoot td {
+      background: var(--panel-3); color: var(--text); font-weight: 800;
+      padding: 10px 11px; border-top: 2px solid var(--accent); white-space: nowrap;
+    }
     tbody tr:hover td { background: var(--row-hover); }
     tbody tr.zero-row td { color: var(--red); background: var(--cal-zero-bg); }
     tbody tr.paid-row td { background: var(--cal-milk-bg); }
@@ -236,14 +252,20 @@
 
     @media print {
       .top-actions, .no-print, .modal-backdrop { display: none !important; }
+      .print-only-meta { display: block !important; }
       body { background: #fff !important; color: #000 !important; padding: 0; }
-      header { background: #fff !important; color: #000 !important; border: 1px solid #ccc; box-shadow: none; padding: 10px 14px; }
+      header { background: #fff !important; color: #000 !important; border: 1px solid #999; box-shadow: none; padding: 10px 14px; margin-bottom: 10px; }
       header .sub { color: #555 !important; }
-      .card, .kpi-card { border: 1px solid #ccc; background: #fff !important; color: #000 !important; box-shadow: none; break-inside: avoid; }
-      .kpi-value, .amt-orange, .amt-green { color: #000 !important; }
-      thead th { background: #eee !important; color: #000 !important; position: static; border-bottom: 1px solid #999; }
-      tbody td { border-bottom: 1px solid #ddd; color: #000 !important; }
+      .kpi-grid { grid-template-columns: repeat(5, 1fr) !important; gap: 8px; margin-bottom: 10px; }
+      .card, .kpi-card { border: 1px solid #999; background: #fff !important; color: #000 !important; box-shadow: none; break-inside: avoid; padding: 8px 10px; }
+      .kpi-value { font-size: 1.05rem !important; color: #000 !important; }
+      .kpi-label, .kpi-sub { color: #333 !important; }
+      .amt-orange, .amt-green { color: #000 !important; }
+      thead th { background: #eee !important; color: #000 !important; position: static; border-bottom: 1px solid #666; }
+      tbody td { border-bottom: 1px solid #ddd; color: #000 !important; padding: 6px 8px; }
+      tfoot td { background: #e2e8f0 !important; color: #000 !important; border-top: 2px solid #000 !important; padding: 8px !important; }
       .table-wrap { max-height: none; overflow: visible; border: none; }
+      .badge { border: 1px solid #999; color: #000 !important; background: transparent !important; }
     }
   </style>
 </head>
@@ -267,6 +289,7 @@
     </div>
   </header>
 
+  <div id="printMeta" class="print-only-meta"></div>
   <div id="statusBar" class="no-print"></div>
   <div id="kpiGrid" class="kpi-grid"></div>
 
@@ -336,14 +359,14 @@
 
   <!-- Ledger & Calendar Card -->
   <div class="card">
-    <div class="card-header">
+    <div class="card-header no-print">
       <div class="card-title">
-        <div class="view-tabs no-print">
+        <div class="view-tabs">
           <button type="button" class="view-tab active" id="tabLedger" onclick="switchView('ledger')">📋 Ledger</button>
           <button type="button" class="view-tab" id="tabCalendar" onclick="switchView('calendar')">📅 Calendar</button>
         </div>
       </div>
-      <div class="filters-row no-print">
+      <div class="filters-row">
         <select id="supplierFilter" onchange="renderAll()" style="width:150px;">
           <option value="ALL">All Suppliers</option>
         </select>
@@ -385,6 +408,7 @@
             </tr>
           </thead>
           <tbody id="milkBody"></tbody>
+          <tfoot id="milkFoot"></tfoot>
         </table>
       </div>
     </div>
@@ -1070,26 +1094,39 @@ function renderAll() {
   const overallPaid = rows.reduce((s, r) => s + r.paid, 0);
   const overallDue = overallAmt - overallPaid;
 
+  // Print Metadata Strip
+  const supLabel = supFilterVal === 'ALL' ? 'All Suppliers' : getSupplierName(supFilterVal);
+  let periodLabel = 'All Dates';
+  if (fromDate || toDate) {
+    periodLabel = `${fromDate ? fmtDateIN(fromDate) : 'Start'} to ${toDate ? fmtDateIN(toDate) : 'End'}`;
+  } else if (monthFilterVal !== 'ALL') {
+    periodLabel = `Month: ${monthFilterVal}`;
+  }
+  const printMeta = document.getElementById('printMeta');
+  if (printMeta) {
+    printMeta.textContent = `Supplier: ${supLabel} | Period: ${periodLabel} | Shift: ${shiftFilterVal} | Printed: ${fmtDateIN(new Date().toISOString().slice(0, 10))}`;
+  }
+
   document.getElementById('kpiGrid').innerHTML = `
     <div class="kpi-card">
-      <div class="kpi-label">Total Milk Taken</div>
+      <div class="kpi-label">Selected Milk</div>
       <div class="kpi-value">${filtL.toFixed(2)} L</div>
       <div class="kpi-sub">${filteredRows.length} entries shown</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Total Amount</div>
+      <div class="kpi-label">Selected Amount</div>
       <div class="kpi-value amber">${fmtINR(filtAmt)}</div>
       <div class="kpi-sub">All-time: ${fmtINR(overallAmt)}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Total Paid</div>
+      <div class="kpi-label">Selected Paid</div>
       <div class="kpi-value green">${fmtINR(filtPaid)}</div>
       <div class="kpi-sub">All-time: ${fmtINR(overallPaid)}</div>
     </div>
     <div class="kpi-card">
-      <div class="kpi-label">Overall Due</div>
-      <div class="kpi-value ${overallDue > 0 ? 'red' : 'green'}">${fmtINR(overallDue)}</div>
-      <div class="kpi-sub">Selected Period: ${fmtINR(filtDue)}</div>
+      <div class="kpi-label">Selected Due</div>
+      <div class="kpi-value ${filtDue > 0 ? 'red' : 'green'}">${fmtINR(filtDue)}</div>
+      <div class="kpi-sub">Overall Due: ${fmtINR(overallDue)}</div>
     </div>
     <div class="kpi-card">
       <div class="kpi-label">Avg Rate</div>
@@ -1128,6 +1165,21 @@ function renderAll() {
         </tr>
       `;
     }).join('');
+
+  // Selected Period Totals in Table Footer (Visible on Screen & Print)
+  document.getElementById('milkFoot').innerHTML = filteredRows.length === 0 ? '' : `
+    <tr>
+      <td colspan="3">Selected Period Total (${filteredRows.length} entries)</td>
+      <td class="num">${filtL.toFixed(2)} L</td>
+      <td class="num">—</td>
+      <td class="num">${fmtINR(filtAmt)}</td>
+      <td class="num">—</td>
+      <td class="num">${fmtINR(filtDue)}</td>
+      <td class="num">${fmtINR(filtPaid)}</td>
+      <td colspan="2"></td>
+      <td class="no-print"></td>
+    </tr>
+  `;
 
   if (currentView === 'calendar') renderCalendar();
 }
@@ -1247,7 +1299,7 @@ function shareWhatsApp() {
   const overallDue = lastAll ? (lastAll.cumAmount - totalPaidAll) : 0;
 
   const firstDate = monthRows[0] ? fmtDateIN(monthRows[0].date) : '-';
-const lastDate = monthRows[monthRows.length - 1] ? fmtDateIN(monthRows[monthRows.length - 1].date) : '-';
+  const lastDate = monthRows[monthRows.length - 1] ? fmtDateIN(monthRows[monthRows.length - 1].date) : '-';
 
   const msg =
     `*दूध हिशोब (${periodLabel})*\n` +

@@ -10,17 +10,44 @@
       --primary-light: #3b82f6;
       --bg: #f1f5f9;
       --card: #ffffff;
+      --card-2: #f8fafc;
       --text: #0f172a;
       --muted: #64748b;
       --border: #e2e8f0;
+      --input-border: #cbd5e1;
       --success: #16a34a;
       --danger: #dc2626;
       --warning: #d97706;
       --purple: #7c3aed;
+      --adv-bg: #fffbeb;
+      --adv-border: #fde68a;
+      --adv-text: #92400e;
+      --adv-strong: #78350f;
+      --combo-bg: #eff6ff;
+      --combo-border: #bfdbfe;
+      --net-bg: #f0fdf4;
     }
+
+    body.dark {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --card-2: #0f172a;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+      --input-border: #475569;
+      --adv-bg: rgba(245, 158, 11, 0.14);
+      --adv-border: rgba(245, 158, 11, 0.4);
+      --adv-text: #fcd34d;
+      --adv-strong: #fde68a;
+      --combo-bg: rgba(59, 130, 246, 0.12);
+      --combo-border: rgba(59, 130, 246, 0.35);
+      --net-bg: rgba(22, 163, 74, 0.18);
+    }
+
     * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); }
-    .container { max-width: 980px; margin: 0 auto; }
+    body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); transition: background 0.2s, color 0.2s; }
+    .container { max-width: 1020px; margin: 0 auto; }
     .header {
       background: linear-gradient(135deg, #1e3a8a, #2563eb);
       color: #fff;
@@ -34,14 +61,14 @@
       gap: 10px;
     }
     .header h1 { margin: 0; font-size: 1.35rem; }
-    .header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.9; }
+    .header p { margin: 4px 0 0; font-size: 0.9rem; opacity: 0.92; }
     .header-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
     .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 10px; margin-bottom: 14px; }
     .card {
       background: var(--card);
       border-radius: 12px;
       padding: 14px 16px;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
       border: 1px solid var(--border);
       margin-bottom: 14px;
     }
@@ -50,12 +77,15 @@
     .stat-sub { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
     .text-green { color: var(--success); }
     .text-red { color: var(--danger); }
-    .text-blue { color: var(--primary); }
+    .text-blue { color: #3b82f6; }
+    body:not(.dark) .text-blue { color: var(--primary); }
     .text-amber { color: var(--warning); }
-    .text-purple { color: var(--purple); }
+    .text-purple { color: #a78bfa; }
+    body:not(.dark) .text-purple { color: var(--purple); }
+
     .advance-box {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
+      background: var(--adv-bg);
+      border: 1px solid var(--adv-border);
       border-radius: 12px;
       padding: 12px 16px;
       margin-bottom: 14px;
@@ -66,36 +96,40 @@
       gap: 10px;
     }
     .advance-metrics { display: flex; flex-wrap: wrap; gap: 18px; }
-    .advance-metrics div span { display: block; font-size: 0.76rem; color: #92400e; text-transform: uppercase; }
-    .advance-metrics div strong { font-size: 1.15rem; color: #78350f; }
-    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
-    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: #334155; }
+    .advance-metrics div span { display: block; font-size: 0.76rem; color: var(--adv-text); text-transform: uppercase; }
+    .advance-metrics div strong { font-size: 1.15rem; color: var(--adv-strong); }
+
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; }
+    label { display: block; font-size: 0.82rem; font-weight: 600; margin-bottom: 4px; color: var(--muted); }
     input, select, textarea {
       width: 100%;
       padding: 9px 10px;
-      border: 1px solid #cbd5e1;
+      border: 1px solid var(--input-border);
       border-radius: 8px;
-      font-size: 0.95rem;
-      background: #fff;
+      font-size: 0.94rem;
+      background: var(--card-2);
+      color: var(--text);
     }
     input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary-light); }
+
     .combo-box {
       margin-top: 10px;
       padding: 12px;
-      background: #eff6ff;
-      border: 1px solid #bfdbfe;
+      background: var(--combo-bg);
+      border: 1px solid var(--combo-border);
       border-radius: 10px;
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
       gap: 10px;
     }
     .combo-box.hidden { display: none; }
+
     .btn-group { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
     button, a.btn-link {
       padding: 9px 14px;
       border: none;
       border-radius: 8px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
       transition: opacity 0.15s;
@@ -103,27 +137,30 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 5px;
     }
     button:hover, a.btn-link:hover { opacity: 0.9; }
     button:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-success { background: var(--success); color: #fff; }
     .btn-danger { background: var(--danger); color: #fff; }
-    .btn-warning { background: var(--warning); color: #fff; }
     .btn-purple { background: var(--purple); color: #fff; }
-    .btn-outline { background: #fff; border: 1px solid #cbd5e1; color: var(--text); }
+    .btn-outline { background: var(--card-2); border: 1px solid var(--input-border); color: var(--text); }
     .btn-light { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.35); }
     .btn-sm { padding: 5px 9px; font-size: 0.78rem; }
+
     table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
-    th, td { padding: 8px 8px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
-    th { background: #f8fafc; font-weight: 600; color: #334155; }
+    th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+    th { background: var(--card-2); font-weight: 600; color: var(--muted); }
+    tfoot td { background: var(--card-2); font-weight: 700; border-top: 2px solid var(--primary-light); }
     .num { text-align: right; font-variant-numeric: tabular-nums; }
     .table-wrap { overflow-x: auto; }
+
     .badge {
       display: inline-block;
       padding: 2px 7px;
       border-radius: 999px;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       font-weight: 600;
       white-space: nowrap;
     }
@@ -132,6 +169,7 @@
     .badge-recovery { background: #ede9fe; color: #5b21b6; }
     .badge-bonus { background: #dbeafe; color: #1e40af; }
     .badge-deduct { background: #fee2e2; color: #991b1b; }
+
     .controls-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 10px; }
     .status-bar {
       font-size: 0.85rem;
@@ -141,27 +179,28 @@
       background: #e0f2fe;
       color: #0369a1;
       display: none;
+      font-weight: 600;
     }
     .status-bar.ok { background: #dcfce7; color: #166534; display: block; }
     .status-bar.err { background: #fee2e2; color: #991b1b; display: block; }
-    .status-bar.info { background: #e0f2fe; color: #0369a1; display: block; }
     .hidden { display: none; }
 
     /* Modal */
     .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.55);
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.65);
       display: none; align-items: center; justify-content: center; padding: 14px; z-index: 999;
     }
     .modal-backdrop.open { display: flex; }
     .modal {
-      background: #fff; border-radius: 14px; padding: 18px; width: 100%; max-width: 520px;
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; width: 100%; max-width: 520px;
       max-height: 90vh; overflow-y: auto;
-      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
     }
-    .modal.modal-lg { max-width: 960px; }
+    .modal.modal-lg { max-width: 980px; }
     .modal h3 { margin: 0 0 10px; }
     .stmt-header {
-      border-bottom: 2px solid #0f172a;
+      border-bottom: 2px solid var(--border);
       padding-bottom: 8px;
       margin-bottom: 12px;
       display: flex;
@@ -177,17 +216,17 @@
       margin-bottom: 14px;
     }
     .stmt-kpi {
-      background: #f8fafc;
-      border: 1px solid #cbd5e1;
+      background: var(--card-2);
+      border: 1px solid var(--border);
       border-radius: 8px;
       padding: 8px 10px;
     }
-    .stmt-kpi span { display: block; font-size: 0.72rem; color: #475569; text-transform: uppercase; }
+    .stmt-kpi span { display: block; font-size: 0.72rem; color: var(--muted); text-transform: uppercase; }
     .stmt-kpi strong { font-size: 1.05rem; }
 
     /* Print Styles */
     @media print {
-      body { background: #fff; padding: 0; color: #000; }
+      body { background: #fff !important; padding: 0; color: #000 !important; }
       .container { max-width: 100%; }
       .no-print, .header-actions, .status-bar { display: none !important; }
       .header {
@@ -204,11 +243,16 @@
         box-shadow: none;
         border: 1px solid #cbd5e1;
         background: #fff !important;
-        break-inside: avoid;
+        color: #000 !important;
+        break-inside: auto;
       }
       .grid-3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
       th { background: #f1f5f9 !important; color: #000 !important; }
+      tfoot td { background: #e2e8f0 !important; color: #000 !important; border-top: 2px solid #000 !important; }
       .col-action { display: none !important; }
+      .badge { border: 1px solid #999; background: transparent !important; color: #000 !important; }
       #printMonthTitle { display: block !important; font-size: 0.95rem; font-weight: 700; margin-top: 4px; color: #000; }
 
       body.printing-statement .container { display: none !important; }
@@ -226,6 +270,8 @@
         box-shadow: none !important;
         border: none !important;
         padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
       }
       body:not(.printing-statement) .modal-backdrop { display: none !important; }
     }
@@ -242,16 +288,18 @@
       </div>
       <div class="header-actions no-print">
         <a href="index.html" class="btn-link btn-light">🏠 मुख्य मेनू</a>
+        <button type="button" class="btn-light" id="themeBtn" onclick="toggleTheme()">🌙 Dark</button>
         <div>
           <label style="color:#e2e8f0; margin-bottom:2px;">महिना निवडा</label>
-          <input type="month" id="monthPicker" style="padding:6px 8px; font-weight:600;" />
+          <input type="month" id="monthPicker" style="padding:6px 8px; font-weight:600; background:#fff; color:#0f172a;" />
         </div>
-        <button type="button" class="btn-light" onclick="openDriverModal()">👤 Driver नाव जोडा</button>
-        <button type="button" class="btn-light" onclick="openStatement()">📊 सर्व महिन्यांचे स्टेटमेंट</button>
+        <button type="button" class="btn-light" onclick="openDriverModal()">👤 Driver तपशील</button>
+        <button type="button" class="btn-light" onclick="openStatement()">📊 स्टेटमेंट</button>
         <button type="button" class="btn-success" onclick="exportCSV()">Export CSV</button>
-        <button type="button" class="btn-light" onclick="exportBackup()">⬇ Backup (JSON)</button>
-        <button type="button" class="btn-light" onclick="document.getElementById('importFile').click()">⬆ Restore (JSON)</button>
-        <button type="button" class="btn-light" onclick="printReport()">🖨️ Print / PDF</button>
+        <button type="button" class="btn-light" onclick="exportBackup()">⬇ Backup</button>
+        <button type="button" class="btn-light" onclick="document.getElementById('importFile').click()">⬆ Restore</button>
+        <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
+        <button type="button" class="btn-light" onclick="printReport()">🖨️ Print</button>
       </div>
     </div>
 
@@ -266,11 +314,11 @@
         </div>
         <div>
           <span>आत्तापर्यंत वसुली (Total Recovered)</span>
-          <strong id="advTotalRecovered" style="color:#5b21b6;">₹0</strong>
+          <strong id="advTotalRecovered" class="text-purple">₹0</strong>
         </div>
         <div>
           <span>उचल बाकी (Pending Advance)</span>
-          <strong id="advPending" style="color:#dc2626;">₹0</strong>
+          <strong id="advPending" class="text-red">₹0</strong>
         </div>
       </div>
       <div class="no-print">
@@ -301,7 +349,7 @@
       <div class="card" style="margin-bottom:0;">
         <div class="stat-label">पगार दिला (Salary Paid)</div>
         <div class="stat-val text-green" id="sumPaid">₹0</div>
-        <div class="stat-sub" id="sumPaidSub">या महिन्याचा पगार</div>
+        <div class="stat-sub">या महिन्याचा पगार</div>
       </div>
       <div class="card" style="margin-bottom:0;">
         <div class="stat-label">उचल कपात (Advance Recovery)</div>
@@ -330,7 +378,7 @@
           <input type="date" id="entryDate" />
         </div>
         <div>
-          <label>कोणत्या महिन्यासाठी (Salary Paid For Month)</label>
+          <label>कोणत्या महिन्यासाठी (For Month)</label>
           <input type="month" id="entryMonth" />
         </div>
         <div>
@@ -339,7 +387,7 @@
             <option value="Combo">एकत्रित पगार + कपात (Salary + Deductions)</option>
             <option value="Salary">पगार दिला (Salary Paid)</option>
             <option value="Advance">उचल दिली (Advance Given)</option>
-            <option value="AdvanceRecovery">उचल कपात / वसुली (Advance Deduction/Recovery)</option>
+            <option value="AdvanceRecovery">उचल कपात / वसुली (Advance Recovery)</option>
             <option value="Bonus">बोनस / ओव्हरटाइम (Bonus/OT)</option>
             <option value="Deduction">कपात / सुट्टी (Deduction)</option>
           </select>
@@ -359,19 +407,23 @@
         </div>
       </div>
 
-      <!-- Combo Deduction Fields -->
+      <!-- Combo Deduction Fields with Absent Days Auto-Calc -->
       <div id="comboFields" class="combo-box">
         <div>
-          <label style="color:#5b21b6;">उचल कपात (Advance Recovery ₹)</label>
-          <input type="number" id="comboAdvRec" placeholder="0" value="0" min="0" />
+          <label class="text-red">सुट्ट्या (Absent Days)</label>
+          <input type="number" id="comboAbsentDays" placeholder="0" value="0" min="0" step="0.5" oninput="calcAbsentDeduct()" />
         </div>
         <div>
-          <label style="color:#dc2626;">सुट्टी / इतर कपात (Deduction ₹)</label>
+          <label class="text-red">सुट्टी / इतर कपात (Deduction ₹)</label>
           <input type="number" id="comboDeduct" placeholder="0" value="0" min="0" />
         </div>
         <div>
-          <label style="color:#166534;">प्रत्यक्ष दिलेला पगार (Net Paid ₹)</label>
-          <input type="number" id="comboNetPaid" readonly style="background:#f0fdf4; font-weight:700; color:#166534;" />
+          <label class="text-purple">उचल कपात (Advance Recovery ₹)</label>
+          <input type="number" id="comboAdvRec" placeholder="0" value="0" min="0" />
+        </div>
+        <div>
+          <label class="text-green">प्रत्यक्ष दिलेला पगार (Net Paid ₹)</label>
+          <input type="number" id="comboNetPaid" readonly style="background:var(--net-bg); font-weight:700; color:var(--success);" />
         </div>
       </div>
 
@@ -395,7 +447,6 @@
         <div class="btn-group no-print" style="margin:0;">
           <button type="button" class="btn-success btn-sm" onclick="exportCSV()">Export CSV</button>
           <button type="button" class="btn-outline btn-sm" onclick="printReport()">🖨️ Print</button>
-          <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
         </div>
       </div>
       <div class="table-wrap">
@@ -412,8 +463,9 @@
             </tr>
           </thead>
           <tbody id="entriesBody">
-            <tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>
+            <tr><td colspan="7" style="text-align:center; color:var(--muted);">या महिन्यात कोणतीही नोंद नाही.</td></tr>
           </tbody>
+          <tfoot id="entriesFoot"></tfoot>
         </table>
       </div>
     </div>
@@ -425,10 +477,10 @@
       <div class="stmt-header">
         <div>
           <h3 style="margin:0;">📊 सर्व महिन्यांचा एकत्रित Advance व Salary स्टेटमेंट</h3>
-          <div style="font-size:0.84rem; color:#475569; margin-top:2px;">
+          <div style="font-size:0.84rem; color:var(--muted); margin-top:2px;">
             ड्रायव्हर: <strong id="stmtDriverName">Shinde Mama</strong> | गाडी: <strong id="stmtVehicle">Maruti Dzire Plus (MH22AM0521)</strong>
           </div>
-          <div style="font-size:0.78rem; color:#64748b;" id="stmtPrintDate"></div>
+          <div style="font-size:0.78rem; color:var(--muted);" id="stmtPrintDate"></div>
         </div>
         <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
           <button type="button" class="btn-primary btn-sm" onclick="printStatement()">🖨️ स्टेटमेंट प्रिंट करा</button>
@@ -450,6 +502,7 @@
               <th class="num">उचल कपात</th>
               <th class="num">पगार दिला</th>
               <th class="num">शिल्लक देणे</th>
+              <th>स्थिती</th>
               <th class="num">उचल दिली</th>
             </tr>
           </thead>
@@ -481,13 +534,17 @@
     </div>
   </div>
 
-  <!-- Driver Name Modal -->
+  <!-- Driver Name & WhatsApp Modal -->
   <div class="modal-backdrop" id="driverModal" onclick="if(event.target===this) closeDriverModal()">
     <div class="modal">
       <h3>👤 ड्रायव्हर व गाडी तपशील</h3>
       <div style="margin-bottom:10px;">
         <label>ड्रायव्हरचे नाव (Driver Name)</label>
         <input type="text" id="driverNameInput" placeholder="उदा. Shinde Mama" />
+      </div>
+      <div style="margin-bottom:10px;">
+        <label>मोबाईल / WhatsApp नंबर (ऐच्छिक)</label>
+        <input type="tel" id="driverMobileInput" placeholder="उदा. 9876543210" />
       </div>
       <div style="margin-bottom:12px;">
         <label>गाडीचे नाव व नंबर (Vehicle)</label>
@@ -502,26 +559,39 @@
 
   <script>
     const STORAGE_KEY = 'car_driver_salary_v1';
+    const THEME_KEY = 'driver_salary_theme_v1';
 
     let state = {
       driverName: 'Shinde Mama',
+      driverMobile: '',
       vehicle: 'Maruti Dzire Plus (MH22AM0521)',
       monthlySalary: {},
       defaultSalary: 12000,
       entries: []
     };
 
-    function showStatus(msg, type = 'info') {
+    function applyTheme(mode) {
+      const isDark = mode === 'dark';
+      document.body.classList.toggle('dark', isDark);
+      const btn = document.getElementById('themeBtn');
+      if (btn) btn.textContent = isDark ? '☀️ Light' : '🌙 Dark';
+    }
+    function toggleTheme() {
+      const next = document.body.classList.contains('dark') ? 'light' : 'dark';
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    }
+
+    function showStatus(msg, type = 'ok') {
       const bar = document.getElementById('statusBar');
       bar.textContent = msg;
       bar.className = 'status-bar ' + type;
-      if (type === 'ok') {
-        setTimeout(() => { bar.className = 'status-bar'; }, 4000);
-      }
+      if (type === 'ok') setTimeout(() => { bar.className = 'status-bar'; }, 3500);
     }
 
     function openDriverModal() {
       document.getElementById('driverNameInput').value = state.driverName || 'Shinde Mama';
+      document.getElementById('driverMobileInput').value = state.driverMobile || '';
       document.getElementById('vehicleInput').value = state.vehicle || 'Maruti Dzire Plus (MH22AM0521)';
       document.getElementById('driverModal').classList.add('open');
     }
@@ -532,12 +602,11 @@
 
     function saveDriverDetails() {
       const dName = document.getElementById('driverNameInput').value.trim();
+      const dMobile = document.getElementById('driverMobileInput').value.trim();
       const veh = document.getElementById('vehicleInput').value.trim();
-      if (!dName) {
-        alert('कृपया ड्रायव्हरचे नाव टाका.');
-        return;
-      }
+      if (!dName) return alert('कृपया ड्रायव्हरचे नाव टाका.');
       state.driverName = dName;
+      state.driverMobile = dMobile;
       state.vehicle = veh || 'Maruti Dzire Plus (MH22AM0521)';
       saveState();
       render();
@@ -565,9 +634,14 @@
       renderStatement();
       document.body.classList.add('printing-statement');
       window.print();
-      setTimeout(() => {
-        document.body.classList.remove('printing-statement');
-      }, 400);
+      setTimeout(() => { document.body.classList.remove('printing-statement'); }, 400);
+    }
+
+    function statusBadge(balance, salaryPaid) {
+      if (balance === 0 && salaryPaid >= 0) return '<span class="badge badge-salary">Paid</span>';
+      if (balance < 0) return '<span class="badge badge-deduct">Overpaid</span>';
+      if (salaryPaid > 0) return '<span class="badge badge-advance">Partial</span>';
+      return '<span class="badge badge-bonus">Pending</span>';
     }
 
     function renderStatement() {
@@ -612,21 +686,23 @@
           <td class="num text-purple">₹${advRec.toLocaleString('en-IN')}</td>
           <td class="num text-green">₹${salaryPaid.toLocaleString('en-IN')}</td>
           <td class="num ${bal < 0 ? 'text-red' : 'text-blue'}"><strong>₹${bal.toLocaleString('en-IN')}</strong></td>
+          <td>${statusBadge(bal, salaryPaid)}</td>
           <td class="num text-amber">₹${advGiven.toLocaleString('en-IN')}</td>
         </tr>`;
       }).join('');
 
       document.getElementById('stmtMonthlyBody').innerHTML = monthlyRows
-        ? monthlyRows + `<tr style="background:#f1f5f9;font-weight:700;">
+        ? monthlyRows + `<tr style="background:var(--card-2);font-weight:700;">
             <td>एकूण (Total)</td>
             <td class="num" colspan="2">देय: ₹${grandPayable.toLocaleString('en-IN')}</td>
             <td class="num text-red">₹${grandDeduct.toLocaleString('en-IN')}</td>
             <td class="num text-purple">₹${grandAdvRec.toLocaleString('en-IN')}</td>
             <td class="num text-green">₹${grandPaid.toLocaleString('en-IN')}</td>
             <td class="num">₹${grandBalance.toLocaleString('en-IN')}</td>
+            <td></td>
             <td class="num text-amber">₹${grandAdvGiven.toLocaleString('en-IN')}</td>
           </tr>`
-        : '<tr><td colspan="8" style="text-align:center;color:#64748b;">अजून कोणतीही नोंद नाही.</td></tr>';
+        : '<tr><td colspan="9" style="text-align:center;color:var(--muted);">अजून कोणतीही नोंद नाही.</td></tr>';
 
       const pendingAdv = grandAdvGiven - grandAdvRec;
       document.getElementById('stmtKpiGrid').innerHTML = `
@@ -656,7 +732,7 @@
               <td>${e.note || '-'}</td>
             </tr>`;
           }).join('')
-        : '<tr><td colspan="6" style="text-align:center;color:#64748b;">अजून कोणतीही नोंद नाही.</td></tr>';
+        : '<tr><td colspan="6" style="text-align:center;color:var(--muted);">अजून कोणतीही नोंद नाही.</td></tr>';
     }
 
     function updateComboUI() {
@@ -671,14 +747,23 @@
         box.classList.remove('hidden');
         label.textContent = 'एकूण पगार / देय रक्कम (Gross Salary ₹)';
         const baseSal = Number(document.getElementById('monthlySalaryInput').value) || 0;
-        if ((!amtEl.value || amtEl.value === '0') && baseSal > 0) {
-          amtEl.value = baseSal;
-        }
+        if ((!amtEl.value || amtEl.value === '0') && baseSal > 0) amtEl.value = baseSal;
         calcComboNet();
       } else {
         box.classList.add('hidden');
         label.textContent = 'रक्कम (Amount ₹)';
       }
+    }
+
+    function calcAbsentDeduct() {
+      const gross = parseFloat(document.getElementById('entryAmount').value) || 0;
+      const days = parseFloat(document.getElementById('comboAbsentDays').value) || 0;
+      if (days > 0 && gross > 0) {
+        document.getElementById('comboDeduct').value = Math.round((gross / 30) * days);
+      } else if (days === 0) {
+        document.getElementById('comboDeduct').value = 0;
+      }
+      calcComboNet();
     }
 
     function calcComboNet() {
@@ -689,6 +774,7 @@
     }
 
     function init() {
+      applyTheme(localStorage.getItem(THEME_KEY) || 'light');
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) {
         try {
@@ -696,6 +782,7 @@
           if (parsed && typeof parsed === 'object') {
             state = {
               driverName: parsed.driverName || 'Shinde Mama',
+              driverMobile: parsed.driverMobile || '',
               vehicle: parsed.vehicle || 'Maruti Dzire Plus (MH22AM0521)',
               monthlySalary: parsed.monthlySalary || {},
               defaultSalary: Number(parsed.defaultSalary) || 12000,
@@ -732,7 +819,7 @@
         updateComboUI();
       });
 
-      document.getElementById('entryAmount').addEventListener('input', calcComboNet);
+      document.getElementById('entryAmount').addEventListener('input', () => { calcAbsentDeduct(); calcComboNet(); });
       document.getElementById('comboAdvRec').addEventListener('input', calcComboNet);
       document.getElementById('comboDeduct').addEventListener('input', calcComboNet);
 
@@ -778,12 +865,11 @@
       const note = document.getElementById('entryNote').value.trim();
 
       if (!date || !month || isNaN(amount) || amount <= 0) {
-        alert('कृपया तारीख, महिना आणि योग्य रक्कम भरा.');
-        return;
+        return alert('कृपया तारीख, महिना आणि योग्य रक्कम भरा.');
       }
 
-      // एकत्रित पगार + कपात (Combo Save Logic)
       if (type === 'Combo' && !id) {
+        const days = parseFloat(document.getElementById('comboAbsentDays').value) || 0;
         const adv = parseFloat(document.getElementById('comboAdvRec').value) || 0;
         const ded = parseFloat(document.getElementById('comboDeduct').value) || 0;
         const netPaid = Math.max(0, amount - adv - ded);
@@ -796,9 +882,10 @@
           });
         }
         if (ded > 0) {
+          const dLabel = days > 0 ? `${days} दिवस सुट्टी कपात` : 'सुट्टी / इतर कपात';
           state.entries.push({
             id: 'drv_' + ts + '_ded', date, month, type: 'Deduction',
-            amount: ded, mode: 'N/A', note: note ? `इतर कपात (${note})` : 'सुट्टी / इतर कपात'
+            amount: ded, mode: 'N/A', note: note ? `${dLabel} (${note})` : dLabel
           });
         }
         if (netPaid > 0) {
@@ -819,16 +906,14 @@
       }
 
       if (id) {
-        const entryObj = { id, date, month, type, amount, mode, note };
         const idx = state.entries.findIndex(e => e.id === id);
-        if (idx !== -1) state.entries[idx] = entryObj;
+        if (idx !== -1) state.entries[idx] = { id, date, month, type, amount, mode, note };
         showStatus('नोंद अपडेट झाली!', 'ok');
       } else {
-        const entryObj = {
+        state.entries.push({
           id: 'drv_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
           date, month, type, amount, mode, note
-        };
-        state.entries.push(entryObj);
+        });
         showStatus('नवीन नोंद सेव्ह झाली!', 'ok');
       }
 
@@ -867,6 +952,7 @@
       document.getElementById('editId').value = '';
       document.getElementById('entryMonth').value = getCurrentMonth();
       document.getElementById('entryType').value = 'Combo';
+      document.getElementById('comboAbsentDays').value = '0';
       document.getElementById('comboAdvRec').value = '0';
       document.getElementById('comboDeduct').value = '0';
       document.getElementById('entryAmount').value = '';
@@ -888,8 +974,7 @@
       const baseSalary = (state.monthlySalary[m] !== undefined) ? state.monthlySalary[m] : (state.defaultSalary || 0);
       document.getElementById('monthlySalaryInput').value = baseSalary;
 
-      let totalAdvGiven = 0;
-      let totalAdvRecovered = 0;
+      let totalAdvGiven = 0, totalAdvRecovered = 0;
       state.entries.forEach(e => {
         if (e.type === 'Advance') totalAdvGiven += Number(e.amount) || 0;
         if (e.type === 'AdvanceRecovery') totalAdvRecovered += Number(e.amount) || 0;
@@ -900,11 +985,12 @@
       document.getElementById('advPending').innerText = '₹' + pendingAdv.toLocaleString('en-IN');
 
       const list = state.entries.filter(e => e.month === m).sort((a, b) => a.date.localeCompare(b.date));
-      let salaryPaid = 0, bonus = 0, deduct = 0, advRecovery = 0;
+      let salaryPaid = 0, bonus = 0, deduct = 0, advRecovery = 0, advGivenMonth = 0;
 
       const tbody = document.getElementById('entriesBody');
       if (list.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#64748b;">या महिन्यात कोणतीही नोंद नाही.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--muted);">या महिन्यात कोणतीही नोंद नाही.</td></tr>';
+        document.getElementById('entriesFoot').innerHTML = '';
       } else {
         tbody.innerHTML = list.map(e => {
           const amt = Number(e.amount) || 0;
@@ -912,6 +998,7 @@
           if (e.type === 'AdvanceRecovery') advRecovery += amt;
           if (e.type === 'Bonus') bonus += amt;
           if (e.type === 'Deduction') deduct += amt;
+          if (e.type === 'Advance') advGivenMonth += amt;
 
           const badgeClass =
             e.type === 'Salary' ? 'badge-salary' :
@@ -932,6 +1019,14 @@
             </td>
           </tr>`;
         }).join('');
+
+        document.getElementById('entriesFoot').innerHTML = `
+          <tr>
+            <td colspan="3">महिना एकूण (${list.length} नोंदी)</td>
+            <td class="num">पगार: ₹${salaryPaid.toLocaleString('en-IN')}</td>
+            <td colspan="3">उचल: ₹${advGivenMonth.toLocaleString('en-IN')} | वसुली: ₹${advRecovery.toLocaleString('en-IN')} | कपात: ₹${deduct.toLocaleString('en-IN')}</td>
+          </tr>
+        `;
       }
 
       const payable = Number(baseSalary) + bonus;
@@ -986,33 +1081,33 @@
                   `एकूण उचल बाकी: ₹${pendingAdv} (दिलेले ₹${totalAdvGiven} - वसूल ₹${totalAdvRecovered})\n` +
                   `--------------------------\n` +
                   (lines.length ? lines.join('\n') : 'कोणतीही नोंद नाही.');
-      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+
+      let phone = '';
+      if (state.driverMobile) {
+        phone = state.driverMobile.replace(/\D/g, '');
+        if (phone.length === 10) phone = '91' + phone;
+      }
+      const url = phone
+        ? `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`
+        : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+      window.open(url, '_blank');
     }
 
     function exportCSV() {
-      if (state.entries.length === 0) {
-        return alert('निर्यात करण्यासाठी कोणतीही नोंद नाही.');
-      }
+      if (state.entries.length === 0) return alert('निर्यात करण्यासाठी कोणतीही नोंद नाही.');
       const csvEsc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
       const headers = ['Date', 'Month', 'Driver', 'Vehicle', 'Type', 'Amount', 'Mode', 'Note'];
       const sorted = [...state.entries].sort((a, b) => a.date.localeCompare(b.date));
       const dName = state.driverName || 'Shinde Mama';
       const veh = state.vehicle || 'Maruti Dzire Plus (MH22AM0521)';
       const rows = sorted.map(e => [
-        csvEsc(e.date),
-        csvEsc(e.month || e.date.slice(0, 7)),
-        csvEsc(dName),
-        csvEsc(veh),
-        csvEsc(typeLabel(e.type)),
-        Number(e.amount) || 0,
-        csvEsc(e.mode),
-        csvEsc(e.note || '')
+        csvEsc(e.date), csvEsc(e.month || e.date.slice(0, 7)), csvEsc(dName), csvEsc(veh),
+        csvEsc(typeLabel(e.type)), Number(e.amount) || 0, csvEsc(e.mode), csvEsc(e.note || '')
       ].join(','));
       const csv = '\uFEFF' + [headers.join(','), ...rows].join('\r\n');
-      const stamp = new Date().toISOString().slice(0, 10);
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8;' }));
-      a.download = `driver_salary_${stamp}.csv`;
+      a.download = `driver_salary_${new Date().toISOString().slice(0, 10)}.csv`;
       a.click();
       URL.revokeObjectURL(a.href);
       showStatus(`${state.entries.length} नोंदी CSV मध्ये एक्सपोर्ट झाल्या!`, 'ok');
@@ -1037,6 +1132,7 @@
           if (data && Array.isArray(data.entries)) {
             state = {
               driverName: data.driverName || state.driverName || 'Shinde Mama',
+              driverMobile: data.driverMobile || state.driverMobile || '',
               vehicle: data.vehicle || state.vehicle || 'Maruti Dzire Plus (MH22AM0521)',
               monthlySalary: data.monthlySalary || {},
               defaultSalary: Number(data.defaultSalary) || 12000,

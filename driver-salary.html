@@ -227,43 +227,16 @@
     /* Print Styles */
     @media print {
       body { background: #fff !important; padding: 0; color: #000 !important; }
-      .container { max-width: 100%; }
-      .no-print, .header-actions, .status-bar { display: none !important; }
-      .header {
-        background: #fff !important;
-        color: #000 !important;
-        border: none;
-        border-bottom: 2px solid #000;
-        border-radius: 0;
-        padding: 0 0 10px;
-        margin-bottom: 12px;
-      }
-      .header p { color: #333; opacity: 1; }
-      .card, .advance-box {
-        box-shadow: none;
-        border: 1px solid #cbd5e1;
-        background: #fff !important;
-        color: #000 !important;
-        break-inside: auto;
-      }
-      .grid-3 { grid-template-columns: repeat(3, 1fr); gap: 8px; }
-      thead { display: table-header-group; }
-      tr { break-inside: avoid; page-break-inside: avoid; }
-      th { background: #f1f5f9 !important; color: #000 !important; }
-      tfoot td { background: #e2e8f0 !important; color: #000 !important; border-top: 2px solid #000 !important; }
-      .col-action { display: none !important; }
-      .badge { border: 1px solid #999; background: transparent !important; color: #000 !important; }
-      #printMonthTitle { display: block !important; font-size: 0.95rem; font-weight: 700; margin-top: 4px; color: #000; }
-
-      body.printing-statement .container { display: none !important; }
-      body.printing-statement #driverModal { display: none !important; }
-      body.printing-statement #statementModal {
+      .container { display: none !important; }
+      .no-print { display: none !important; }
+      #driverModal { display: none !important; }
+      #statementModal {
         position: static !important;
         display: block !important;
         background: #fff !important;
         padding: 0 !important;
       }
-      body.printing-statement #statementModal .modal {
+      #statementModal .modal {
         max-width: 100% !important;
         max-height: none !important;
         overflow: visible !important;
@@ -273,9 +246,11 @@
         background: #fff !important;
         color: #000 !important;
       }
-      body:not(.printing-statement) .modal-backdrop { display: none !important; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+      th { background: #f1f5f9 !important; color: #000 !important; }
+      .badge { border: 1px solid #999; background: transparent !important; color: #000 !important; }
     }
-    #printMonthTitle { display: none; }
   </style>
 </head>
 <body>
@@ -284,7 +259,6 @@
       <div>
         <h1>🚗 Car Driver Salary Tracker</h1>
         <p>ड्रायव्हर: <strong id="headerDriverName">Shinde Mama</strong> | गाडी: <strong id="headerVehicle">Maruti Dzire Plus (MH22AM0521)</strong></p>
-        <div id="printMonthTitle"></div>
       </div>
       <div class="header-actions no-print">
         <a href="index.html" class="btn-link btn-light">🏠 मुख्य मेनू</a>
@@ -299,7 +273,6 @@
         <button type="button" class="btn-light" onclick="exportBackup()">⬇ Backup</button>
         <button type="button" class="btn-light" onclick="document.getElementById('importFile').click()">⬆ Restore</button>
         <input type="file" id="importFile" accept=".json" class="hidden" onchange="importBackup(event)" />
-        <button type="button" class="btn-light" onclick="printReport()">🖨️ Print</button>
       </div>
     </div>
 
@@ -436,7 +409,6 @@
         <button type="button" class="btn-outline hidden" onclick="resetForm()" id="cancelEditBtn">रद्द करा</button>
         <button type="button" class="btn-success" onclick="shareWhatsApp()">📲 WhatsApp वर हिशोब पाठवा</button>
         <button type="button" class="btn-purple" onclick="openStatement()">📊 सर्व महिन्यांचे स्टेटमेंट</button>
-        <button type="button" class="btn-outline" onclick="printReport()">🖨️ Print / PDF</button>
       </div>
     </div>
 
@@ -446,7 +418,6 @@
         <h3 style="margin:0; font-size:1.05rem;">महिन्याच्या नोंदी (Transactions)</h3>
         <div class="btn-group no-print" style="margin:0;">
           <button type="button" class="btn-success btn-sm" onclick="exportCSV()">Export CSV</button>
-          <button type="button" class="btn-outline btn-sm" onclick="printReport()">🖨️ Print</button>
         </div>
       </div>
       <div class="table-wrap">
@@ -483,7 +454,7 @@
           <div style="font-size:0.78rem; color:var(--muted);" id="stmtPrintDate"></div>
         </div>
         <div class="no-print" style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button type="button" class="btn-primary btn-sm" onclick="printStatement()">🖨️ स्टेटमेंट प्रिंट करा</button>
+          <button type="button" class="btn-primary btn-sm" onclick="printStatement()">🖨️ प्रिंट करा</button>
           <button type="button" class="btn-outline btn-sm" onclick="closeStatement()">✕ बंद करा</button>
         </div>
       </div>
@@ -529,7 +500,6 @@
 
       <div class="btn-group no-print" style="justify-content:flex-end; margin-top:14px;">
         <button type="button" class="btn-outline" onclick="closeStatement()">बंद करा</button>
-        <button type="button" class="btn-primary" onclick="printStatement()">🖨️ स्टेटमेंट प्रिंट करा</button>
       </div>
     </div>
   </div>
@@ -614,13 +584,6 @@
       showStatus(`ड्रायव्हर तपशील सेव्ह झाला: ${state.driverName}`, 'ok');
     }
 
-    function printReport() {
-      document.body.classList.remove('printing-statement');
-      const m = getCurrentMonth();
-      document.getElementById('printMonthTitle').textContent = `महिना: ${m} | प्रिंट तारीख: ${new Date().toLocaleDateString('en-IN')}`;
-      window.print();
-    }
-
     function openStatement() {
       renderStatement();
       document.getElementById('statementModal').classList.add('open');
@@ -632,9 +595,7 @@
 
     function printStatement() {
       renderStatement();
-      document.body.classList.add('printing-statement');
       window.print();
-      setTimeout(() => { document.body.classList.remove('printing-statement'); }, 400);
     }
 
     function statusBadge(balance, salaryPaid) {

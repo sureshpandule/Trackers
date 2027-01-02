@@ -1083,7 +1083,21 @@ function renderAll() {
     });
   }
 
-  const visible = sortOrder === 'desc' ? filteredRows.slice().reverse() : filteredRows;
+  // निवडलेल्या कालावधीसाठी Total (L), Total Amt आणि Due Amt (0 पासून) मोजणे:
+  let selCumL = 0, selCumAmt = 0, selCumPaid = 0;
+  const periodRows = filteredRows.map(r => {
+    selCumL += r.liters;
+    selCumAmt += r.amt;
+    selCumPaid += r.paid;
+    return {
+      ...r,
+      cumLiters: selCumL,
+      cumAmount: selCumAmt,
+      due: selCumAmt - selCumPaid
+    };
+  });
+
+  const visible = sortOrder === 'desc' ? periodRows.slice().reverse() : periodRows;
 
   const filtL = filteredRows.reduce((s, r) => s + r.liters, 0);
   const filtAmt = filteredRows.reduce((s, r) => s + r.amt, 0);

@@ -1099,9 +1099,9 @@ function renderAll() {
 
   const visible = sortOrder === 'desc' ? periodRows.slice().reverse() : periodRows;
 
-  const filtL = filteredRows.reduce((s, r) => s + r.liters, 0);
-  const filtAmt = filteredRows.reduce((s, r) => s + r.amt, 0);
-  const filtPaid = filteredRows.reduce((s, r) => s + r.paid, 0);
+  const filtL = selCumL;
+  const filtAmt = selCumAmt;
+  const filtPaid = selCumPaid;
   const filtDue = filtAmt - filtPaid;
 
   const overallAmt = rows.length ? rows[rows.length - 1].cumAmount : 0;
